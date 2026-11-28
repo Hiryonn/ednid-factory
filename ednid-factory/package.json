@@ -1,0 +1,47 @@
+{
+  "name": "ednid-factory",
+  "productName": "Ednid Factory",
+  "version": "1.0.0",
+  "description": "Launcher Ednid Factory : installe, met à jour et lance les logiciels Ednid Factory",
+  "main": "main.js",
+  "author": "Ednid Factory",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.ednidfactory.launcher",
+    "productName": "Ednid Factory",
+    "copyright": "© Ednid Factory",
+    "files": ["main.js", "preload.js", "src/**/*", "catalog.json", "build/icon.png"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "artifactName": "Ednid-Factory-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ednid Factory",
+      "uninstallDisplayName": "Ednid Factory",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerLanguages": ["fr_FR"],
+      "language": "1036",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

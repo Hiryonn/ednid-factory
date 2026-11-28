@@ -1,0 +1,429 @@
+// Ednid Factory — interface
+const api = window.ednid;
+
+const ui = {
+  view: 'library',
+  filter: 'all',
+  search: '',
+  selected: null,
+  catalog: [],
+  catalogSource: 'local',
+  state: null,
+  progress: {}, // id -> { phase, received, total, message }
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------------------------------------------------------------------------
+// Données
+// ---------------------------------------------------------------------------
+function cmpVersion(a, b) {
+  const pa = String(a || '0').split('.').map(Number);
+  const pb = String(b || '0').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** Fusionne catalogue, jeux exportés et ajouts manuels en une seule liste. */
+function allEntries() {
+  const s = ui.state;
+  const list = ui.catalog.map((a) => {
+    const inst = s.installed[a.id];
+    return {
+      ...a,
+      kind: a.kind || 'software',
+      source: 'catalog',
+      installed: !!inst,
+      installedVersion: inst?.version,
+      hasUpdate: !!inst && cmpVersion(a.version, inst.version) > 0,
+      playtime: inst?.playtime || 0,
+      lastPlayed: inst?.lastPlayed,
+    };
+  });
+  for (const g of s.exportedGames || []) list.push({ ...g, installed: true, icon: '🎮' });
+  for (const c of s.custom) {
+    list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true, icon: c.kind === 'software' ? '🛠️' : '🎮' });
+  }
+  return list;
+}
+
+const byId = (id) => allEntries().find((e) => e.id === id);
+const softwareName = (id) => ui.catalog.find((a) => a.id === id)?.name || id;
+
+async function refresh() {
+  ui.state = await api.getState();
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Formatage
+// ---------------------------------------------------------------------------
+function fmtTime(sec) {
+  if (!sec) return 'Jamais';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+function fmtDate(iso) {
+  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+}
+function fmtBytes(b) {
+  if (!b) return '0 Mo';
+  return (b / 1024 / 1024).toFixed(1) + ' Mo';
+}
+function visual(e) {
+  // Style d'image/couleur pour une vignette
+  const img = e.banner || e.cover;
+  if (img) return `background-image:url('${esc(img)}')`;
+  const c = e.color || '#334155';
+  return `background:linear-gradient(135deg, ${c}, #0f1117)`;
+}
+
+function toast(msg, isError = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+// ---------------------------------------------------------------------------
+// Barre latérale
+// ---------------------------------------------------------------------------
+function renderSidebar() {
+  const q = ui.search.toLowerCase();
+  const entries = allEntries()
+    .filter((e) => ui.filter === 'all' || e.kind === ui.filter)
+    .filter((e) => !q || e.name.toLowerCase().includes(q));
+
+  const groups = [
+    ['software', 'Logiciels'],
+    ['game', 'Jeux'],
+  ];
+  let html = '';
+  for (const [kind, label] of groups) {
+    const items = entries.filter((e) => e.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
+    if (!items.length) continue;
+    html += `<div class="group-title">${label} (${items.length})</div>`;
+    for (const e of items) {
+      const isRunning = ui.state.running.includes(e.id);
+      html += `
+        <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
+          <span class="mini" style="${e.cover ? visual(e) : `background:${esc(e.color || '#2a3042')}`}">${e.cover ? '' : esc(e.icon || '🎮')}</span>
+          <span class="name">${esc(e.name)}</span>
+          ${isRunning ? '<span class="dot" title="En cours"></span>' : ''}
+        </button>`;
+    }
+  }
+  $('#libraryList').innerHTML = html || `<div class="group-title">${q || ui.filter !== 'all' ? 'Aucun résultat' : 'Bibliothèque vide'}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Page détail
+// ---------------------------------------------------------------------------
+function actionButton(e) {
+  const p = ui.progress[e.id];
+  if (p && (p.phase === 'start' || p.phase === 'download' || p.phase === 'extract')) {
+    const pct = p.total ? Math.round((p.received / p.total) * 100) : 0;
+    const txt =
+      p.phase === 'extract'
+        ? 'Installation…'
+        : p.total
+        ? `${fmtBytes(p.received)} / ${fmtBytes(p.total)} (${pct} %)`
+        : `${fmtBytes(p.received)} téléchargés`;
+    return `
+      <div class="progress">
+        <div class="bar"><div class="fill" style="width:${p.phase === 'extract' ? 100 : pct}%"></div></div>
+        <div class="txt">${txt}</div>
+      </div>
+      ${p.phase !== 'extract' ? `<button class="btn cancel" data-act="cancel">Annuler</button>` : ''}`;
+  }
+  if (ui.state.running.includes(e.id)) return `<button class="btn running" disabled>En cours…</button>`;
+  if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
+  if (e.hasUpdate) return `<button class="btn update" data-act="install">Mettre à jour</button>`;
+  return `<button class="btn play" data-act="launch">${e.kind === 'game' ? 'Jouer' : 'Lancer'}</button>`;
+}
+
+function renderDetail(e) {
+  const kindLabel = e.kind === 'game' ? 'Jeu' : 'Logiciel';
+  const madeWith = e.madeWith
+    ? `<div class="made-with">Créé avec ${esc(softwareName(e.madeWith))}</div>`
+    : '';
+
+  // Pour un logiciel : les jeux qu'il a servi à créer
+  let createdGames = '';
+  if (e.kind === 'software') {
+    const games = allEntries().filter((g) => g.kind === 'game' && g.madeWith === e.id);
+    createdGames = `
+      <div class="card">
+        <h3>Jeux créés avec ${esc(e.name)}</h3>
+        ${
+          games.length
+            ? `<div class="games-list">${games.map((g) => `<button data-goto="${esc(g.id)}">🎮 ${esc(g.name)}</button>`).join('')}</div>`
+            : `<p style="color:var(--muted)">Aucun pour l'instant. Exporte un jeu depuis ${esc(e.name)} dans ton dossier de jeux et il apparaîtra ici.</p>`
+        }
+      </div>`;
+  }
+
+  const metas = [
+    ['Type', kindLabel],
+    e.installedVersion || e.version ? ['Version', e.installedVersion ? `${e.installedVersion}${e.hasUpdate ? ` → ${e.version}` : ''}` : e.version] : null,
+    e.author ? ['Auteur', e.author] : null,
+    e.size && !e.installed ? ['Taille', e.size] : null,
+    ['Source', { catalog: 'Catalogue Ednid Factory', exported: 'Jeu exporté', custom: 'Ajout manuel' }[e.source]],
+  ].filter(Boolean);
+
+  const p = ui.progress[e.id];
+  const errorLine = p?.phase === 'error' ? `<div style="color:var(--danger);padding:10px 36px 0">⚠ ${esc(p.message)}</div>` : '';
+
+  const extraBtns = [];
+  if (e.installed && (e.source === 'catalog' || e.source === 'exported')) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
+  if (e.installed && e.source === 'catalog') extraBtns.push(`<button class="icon-btn danger" data-act="uninstall" style="margin-left:0">Désinstaller</button>`);
+  if (e.source === 'custom') extraBtns.push(`<button class="icon-btn danger" data-act="remove">Retirer de la bibliothèque</button>`);
+
+  $('#content').innerHTML = `
+    <section class="hero" style="${visual(e)}">
+      ${e.banner || e.cover ? '' : `<div class="hero-icon">${esc(e.icon || '🎮')}</div>`}
+      <div>
+        <h1>${esc(e.name)}</h1>
+        ${e.tagline ? `<div class="tagline">${esc(e.tagline)}</div>` : ''}
+        ${madeWith}
+      </div>
+    </section>
+    <div class="action-bar">
+      ${actionButton(e)}
+      ${
+        e.installed
+          ? `<div class="stat"><span class="label">Temps d'utilisation</span><span class="value">${fmtTime(e.playtime)}</span></div>
+             <div class="stat"><span class="label">Dernière session</span><span class="value">${fmtDate(e.lastPlayed)}</span></div>`
+          : ''
+      }
+      ${extraBtns.join('')}
+    </div>
+    ${errorLine}
+    <div class="details">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="card"><h3>À propos</h3><p>${esc(e.description || 'Pas de description.')}</p></div>
+        ${e.changelog ? `<div class="card"><h3>Nouveautés</h3><p>${esc(e.changelog)}</p></div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
+        ${createdGames}
+      </div>
+    </div>`;
+}
+
+function renderLibrary() {
+  const entries = allEntries();
+  if (!ui.selected || !byId(ui.selected)) ui.selected = entries.find((e) => e.installed)?.id || entries[0]?.id;
+  const e = byId(ui.selected);
+  if (!e) {
+    $('#content').innerHTML = `<div class="empty">Ta bibliothèque est vide.<br>Va dans la Boutique pour installer tes logiciels.</div>`;
+    return;
+  }
+  renderDetail(e);
+}
+
+// ---------------------------------------------------------------------------
+// Boutique
+// ---------------------------------------------------------------------------
+function tile(e) {
+  const badge = e.hasUpdate
+    ? '<span class="badge upd">Mise à jour</span>'
+    : e.installed
+    ? '<span class="badge ok">Installé</span>'
+    : `<span class="badge">${esc(e.size || 'Gratuit')}</span>`;
+  return `
+    <button class="tile" data-goto="${esc(e.id)}">
+      <div class="cover" style="${visual(e)}">${e.cover || e.banner ? '' : esc(e.icon || '🎮')}</div>
+      <div class="body">
+        <div class="title">${esc(e.name)}</div>
+        <div class="tl">${esc(e.tagline || (e.madeWith ? 'Créé avec ' + softwareName(e.madeWith) : ''))}</div>
+        <div class="foot"><span style="color:var(--muted)">v${esc(e.version || '?')}</span>${badge}</div>
+      </div>
+    </button>`;
+}
+
+function renderStore() {
+  const entries = allEntries().filter((e) => e.source === 'catalog');
+  const soft = entries.filter((e) => e.kind === 'software');
+  const games = entries.filter((e) => e.kind === 'game');
+  $('#content').innerHTML = `
+    <div class="store">
+      <h2>Boutique Ednid Factory</h2>
+      <div class="sub">Tous les logiciels et jeux publiés par Ednid Factory.</div>
+      <div class="section-title">Logiciels</div>
+      <div class="grid">${soft.map(tile).join('') || '<div style="color:var(--muted)">Aucun logiciel publié.</div>'}</div>
+      <div class="section-title">Jeux</div>
+      <div class="grid">${games.map(tile).join('') || '<div style="color:var(--muted)">Aucun jeu publié pour l\'instant.</div>'}</div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Paramètres
+// ---------------------------------------------------------------------------
+function renderSettings() {
+  const s = ui.state;
+  $('#content').innerHTML = `
+    <div class="settings">
+      <h2 style="margin:0">Paramètres</h2>
+      <div class="card">
+        <h3>Dossier d'installation des logiciels</h3>
+        <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
+      </div>
+      <div class="card">
+        <h3>Dossier des jeux créés</h3>
+        <p style="color:var(--muted);margin-bottom:10px">Les jeux exportés par tes éditeurs dans ce dossier apparaissent automatiquement dans la bibliothèque.</p>
+        <div class="row"><code>${esc(s.gamesDir)}</code><button class="secondary" data-act="gamesdir">Changer</button><button class="secondary" data-act="opengames">Ouvrir</button></div>
+        <p style="color:var(--muted);margin-top:14px">Chaque jeu = un sous-dossier qui contient un fichier <b>ednid-game.json</b> :</p>
+        <pre>{
+  "name": "Mon fangame",
+  "executable": "Game.exe",
+  "madeWith": "ednid-pokemon-studio",
+  "version": "0.1.0",
+  "author": "Ednid",
+  "description": "Mon premier jeu",
+  "cover": "cover.png",
+  "banner": "banner.png"
+}</pre>
+      </div>
+      <div class="card">
+        <h3>Catalogue</h3>
+        <p>${ui.catalogSource === 'online' ? 'Catalogue en ligne chargé ✔' : 'Catalogue en ligne injoignable : catalogue intégré utilisé.'}</p>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Rendu global + événements
+// ---------------------------------------------------------------------------
+function render() {
+  if (!ui.state) return;
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
+  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
+  $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
+  renderSidebar();
+  if (ui.view === 'library') renderLibrary();
+  else if (ui.view === 'store') renderStore();
+  else renderSettings();
+}
+
+async function doAction(act) {
+  const e = byId(ui.selected);
+  let r;
+  switch (act) {
+    case 'install':
+      ui.progress[e.id] = { phase: 'start', received: 0, total: 0 };
+      render();
+      r = await api.install({ id: e.id, download: e.download, executable: e.executable, version: e.version, kind: e.kind });
+      if (r.ok) toast(`${e.name} est installé !`);
+      else if (r.error !== 'Annulé') toast(r.error, true);
+      delete ui.progress[e.id];
+      return refresh();
+    case 'cancel':
+      return api.cancelInstall(e.id);
+    case 'launch':
+      r = await api.launch(e.id);
+      if (!r.ok) toast(r.error, true);
+      return refresh();
+    case 'uninstall':
+      if (!confirmInline(`Désinstaller ${e.name} ?`)) return;
+      r = await api.uninstall(e.id);
+      r.ok ? toast(`${e.name} a été désinstallé.`) : toast(r.error, true);
+      return refresh();
+    case 'remove':
+      await api.removeCustom(e.id);
+      ui.selected = null;
+      return refresh();
+    case 'folder':
+      return e.source === 'exported' ? api.openPath(e.folder) : api.openFolder(e.id);
+    case 'installdir':
+      await api.chooseInstallDir();
+      return refresh();
+    case 'gamesdir':
+      await api.chooseGamesDir();
+      return refresh();
+    case 'opengames':
+      return api.openPath(ui.state.gamesDir);
+  }
+}
+
+// Confirmation à deux clics (évite les boîtes de dialogue bloquantes)
+function confirmInline(msg) {
+  if (confirmInline.pending === msg) {
+    confirmInline.pending = null;
+    return true;
+  }
+  confirmInline.pending = msg;
+  toast(msg + ' Clique à nouveau pour confirmer.');
+  setTimeout(() => (confirmInline.pending = null), 3500);
+  return false;
+}
+
+document.addEventListener('click', async (ev) => {
+  const tab = ev.target.closest('.tab');
+  if (tab) {
+    ui.view = tab.dataset.view;
+    if (ui.view === 'library') return refresh();
+    return render();
+  }
+  const chip = ev.target.closest('.chip');
+  if (chip) {
+    ui.filter = chip.dataset.filter;
+    return render();
+  }
+  const item = ev.target.closest('.lib-item, [data-goto]');
+  if (item) {
+    ui.selected = item.dataset.id || item.dataset.goto;
+    ui.view = 'library';
+    return render();
+  }
+  const act = ev.target.closest('[data-act]');
+  if (act) return doAction(act.dataset.act);
+});
+
+$('#search').addEventListener('input', (ev) => {
+  ui.search = ev.target.value;
+  renderSidebar();
+});
+
+$('#addGame').addEventListener('click', async () => {
+  const entry = await api.addCustom('game');
+  if (entry) {
+    ui.selected = entry.id;
+    ui.view = 'library';
+    refresh();
+  }
+});
+$('#addSoftware').addEventListener('click', async () => {
+  const entry = await api.addCustom('software');
+  if (entry) {
+    ui.selected = entry.id;
+    ui.view = 'library';
+    refresh();
+  }
+});
+
+api.onProgress((p) => {
+  if (p.phase === 'done') delete ui.progress[p.id];
+  else ui.progress[p.id] = { ...ui.progress[p.id], ...p };
+  if (ui.view === 'library' && ui.selected === p.id) renderLibrary();
+});
+api.onStatus((s) => {
+  if (s.error) toast(s.error, true);
+  refresh();
+});
+api.onGamesChanged(() => refresh());
+
+// Démarrage
+(async () => {
+  const cat = await api.getCatalog();
+  ui.catalog = cat.apps;
+  ui.catalogSource = cat.source;
+  await refresh();
+})();

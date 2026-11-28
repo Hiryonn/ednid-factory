@@ -1,0 +1,40 @@
+# Construit l'installateur Windows sur GitHub.
+# - À chaque push : l'installateur est téléchargeable dans l'onglet "Actions" (section Artifacts).
+# - En poussant un tag v1.0.0, v1.1.0… : il est publié automatiquement dans une Release.
+name: Installateur Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+
+      - run: npm run dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ednid-Factory-Setup
+          path: dist/*.exe
+
+      - name: Publier dans une Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
