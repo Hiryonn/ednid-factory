@@ -9,22 +9,48 @@ npm install
 npm start
 ```
 
-## Créer l'installateur (.exe)
+## Mises à jour automatiques du launcher
 
-**Méthode simple (sur ton PC Windows)** : installe [Node.js LTS](https://nodejs.org), puis double-clique sur `creer-installateur.bat`. À la fin, le dossier `dist` s'ouvre avec `Ednid-Factory-Setup-1.0.0.exe`.
+Le launcher vérifie tout seul (au démarrage puis toutes les heures) s'il existe une nouvelle version sur GitHub. Il la télécharge en arrière-plan, puis un bandeau bleu propose **Redémarrer maintenant**. S'il n'est pas redémarré, la mise à jour s'installe quand on le ferme.
 
-**Méthode automatique (GitHub)** : mets le projet dans un dépôt GitHub. À chaque push, l'onglet *Actions* construit l'installateur (à télécharger dans *Artifacts*). Pour le publier dans une Release :
+### Première mise en place (une seule fois)
+
+1. Installe [Git](https://git-scm.com) et [Node.js LTS](https://nodejs.org).
+2. Sur GitHub, crée un dépôt **public** nommé `ednid-factory` (compte `Hiryonn`). Il doit être public pour que les launchers puissent télécharger les mises à jour sans mot de passe.
+3. Dans ce dossier, ouvre un terminal et tape :
 
 ```bash
+git init
+git add -A
+git commit -m "Ednid Factory 1.0.0"
+git branch -M main
+git remote add origin https://github.com/Hiryonn/ednid-factory.git
+git push -u origin main
 git tag v1.0.0
-git push origin v1.0.0
+git push --tags
 ```
 
-L'installateur est en français, permet de choisir le dossier d'installation, crée les raccourcis Bureau et menu Démarrer, ajoute un désinstalleur dans les Paramètres Windows et lance Ednid Factory à la fin.
+4. GitHub construit la version 1.0.0 et la publie dans *Releases* (environ 5 minutes, suivi dans l'onglet *Actions*). Télécharge `Ednid-Factory-Setup-1.0.0.exe` depuis la Release et installe-le : **c'est le dernier installateur que tu auras à lancer à la main.**
 
-Pour une nouvelle version : augmente `"version"` dans `package.json`. Pour changer l'icône : remplace `build/icon.ico` et `build/icon.png`.
+### Publier une mise à jour
+
+Modifie le code, puis double-clique sur `publier-mise-a-jour.bat`. Il te demande le type de mise à jour et ce qui change, augmente le numéro de version, et envoie tout sur GitHub. GitHub construit et publie la nouvelle version, et tous les launchers installés se mettent à jour seuls.
+
+> Le dépôt GitHub doit s'appeler `Hiryonn/ednid-factory`. Pour un autre nom, change `owner`/`repo` dans `build.publish` de `package.json` et le lien dans `publier-mise-a-jour.bat`.
+
+### Construire un installateur à la main (optionnel)
+
+Double-clique sur `creer-installateur.bat` : l'installateur arrive dans `dist`. Pratique pour tester, mais ce n'est plus nécessaire pour les mises à jour.
 
 > Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » car l'installateur n'est pas signé : clique sur *Informations complémentaires* → *Exécuter quand même*.
+
+## Icônes et images de fond
+
+Quand un logiciel ou un jeu est ajouté (installé depuis la boutique, ajouté à la main ou exporté par un éditeur), le launcher :
+- récupère l'icône du `.exe` en haute définition ;
+- génère une image de fond à partir de cette icône (couleurs dominantes, halo, grande icône en filigrane).
+
+Sur la page de chaque logiciel, la carte *Personnaliser* permet de choisir une autre image de fond ou une autre icône, ou de tout recréer à partir du logiciel.
 
 ## Ce qu'il fait
 
@@ -37,7 +63,7 @@ Pour une nouvelle version : augmente `"version"` dans `package.json`. Pour chang
 
 ## Publier un logiciel (ou un jeu) dans la boutique
 
-1. Compile le logiciel, zippe le dossier (l'exe doit être à la racine du zip).
+1. Compile le logiciel. Deux formats possibles : un **zip** du dossier (l'exe à la racine du zip), ou directement le **.exe** si le logiciel tient en un seul fichier.
 2. Publie le zip dans une *Release* GitHub du dépôt du logiciel.
 3. Ajoute/modifie l'entrée dans `catalog.json` :
 
@@ -61,7 +87,7 @@ Pour une nouvelle version : augmente `"version"` dans `package.json`. Pour chang
 }
 ```
 
-4. Le launcher lit le catalogue en ligne à l'adresse `CATALOG_URL` (en haut de `main.js`). Crée un dépôt GitHub `ednid-factory-catalog` contenant ce `catalog.json`, ou change l'URL. Sans connexion, il utilise le `catalog.json` fourni avec le launcher.
+4. Envoie le changement sur GitHub (`git add -A`, `git commit -m "Catalogue"`, `git push`). Le launcher lit `catalog.json` directement dans le dépôt `Hiryonn/ednid-factory` (adresse `CATALOG_URL` en haut de `main.js`) : tous les launchers voient le nouveau logiciel au prochain démarrage, sans mise à jour du launcher. Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
 
 Le catalogue est vide au départ : ajoute une entrée par logiciel dans le tableau `"apps"`.
 

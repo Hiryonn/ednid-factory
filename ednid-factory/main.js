@@ -6,6 +6,8 @@ const fsp = fs.promises;
 const { spawn } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
+const { pathToFileURL } = require('url');
+const media = require('./media');
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -13,7 +15,7 @@ const { pipeline } = require('stream/promises');
 // URL du catalogue en ligne (fichier catalog.json publié sur GitHub).
 // Si elle est injoignable, le launcher utilise le catalog.json embarqué.
 const CATALOG_URL =
-  'https://raw.githubusercontent.com/Hiryonn/ednid-factory-catalog/main/catalog.json';
+  'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/catalog.json';
 
 const USER_DIR = app.getPath('userData');
 const STATE_FILE = path.join(USER_DIR, 'library.json');
@@ -36,6 +38,7 @@ let state = {
   installed: {},
   custom: [],
   stats: {}, // temps de jeu des jeux exportés : id -> { playtime, lastPlayed }
+  media: {}, // images : id -> { icon, banner, v }
 };
 let exportedGames = []; // jeux détectés dans gamesDir
 
@@ -191,17 +194,23 @@ async function extractZip(zipPath, destDir) {
 async function installApp(appInfo) {
   const { id, download, version } = appInfo;
   const appDir = path.join(state.installDir, id);
-  const tmpZip = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
+  // Deux formats : un .zip à décompresser, ou un .exe autonome téléchargé tel quel.
+  const isExe = /\.exe($|\?)/i.test(new URL(download).pathname) || appInfo.package === 'exe';
+  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}${isExe ? '.exe' : '.zip'}`);
 
   try {
     send('install-progress', { id, phase: 'start' });
-    await fsp.mkdir(path.dirname(tmpZip), { recursive: true });
-    await downloadFile(id, download, tmpZip);
+    await fsp.mkdir(path.dirname(tmpFile), { recursive: true });
+    await downloadFile(id, download, tmpFile);
 
     send('install-progress', { id, phase: 'extract' });
     await fsp.rm(appDir, { recursive: true, force: true });
     await fsp.mkdir(appDir, { recursive: true });
-    await extractZip(tmpZip, appDir);
+    if (isExe) {
+      await fsp.copyFile(tmpFile, path.join(appDir, appInfo.executable || path.basename(new URL(download).pathname)));
+    } else {
+      await extractZip(tmpFile, appDir);
+    }
 
     const prev = state.installed[id] || {};
     state.installed[id] = {
@@ -213,6 +222,7 @@ async function installApp(appInfo) {
       playtime: prev.playtime || 0,
       lastPlayed: prev.lastPlayed || null,
     };
+    if (state.media[id]) delete state.media[id].icon; // nouvelle version = icône à jour
     await saveState();
     send('install-progress', { id, phase: 'done' });
     return { ok: true };
@@ -221,7 +231,7 @@ async function installApp(appInfo) {
     send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
     return { ok: false, error: cancelled ? 'Annulé' : e.message };
   } finally {
-    fsp.rm(tmpZip, { force: true }).catch(() => {});
+    fsp.rm(tmpFile, { force: true }).catch(() => {});
   }
 }
 
@@ -231,6 +241,7 @@ async function uninstallApp(id) {
   if (running.has(id)) return { ok: false, error: 'Ferme le logiciel avant de le désinstaller' };
   await fsp.rm(info.path, { recursive: true, force: true });
   delete state.installed[id];
+  await forgetMedia(id);
   await saveState();
   return { ok: true };
 }
@@ -286,6 +297,76 @@ function launchApp(id) {
 }
 
 // ---------------------------------------------------------------------------
+// Icônes et images de fond
+// ---------------------------------------------------------------------------
+function mediaUrls() {
+  const out = {};
+  for (const [id, m] of Object.entries(state.media || {})) {
+    const url = (f) => (f && fs.existsSync(f) ? pathToFileURL(f).href + '?v=' + (m.v || 0) : null);
+    out[id] = { icon: url(m.icon), banner: url(m.banner) };
+  }
+  return out;
+}
+
+/** Extrait l'icône si besoin. Renvoie l'icône en data: URL pour générer le fond. */
+async function prepareMedia(id) {
+  const m = (state.media[id] = state.media[id] || {});
+  if (!m.icon || !fs.existsSync(m.icon)) {
+    const icon = await media.extractIcon(id, resolveExecutable(id));
+    if (icon) {
+      m.icon = icon;
+      m.v = Date.now();
+      await saveState();
+    }
+  }
+  return {
+    icon: await media.toDataUrl(m.icon),
+    needsBanner: !m.banner || !fs.existsSync(m.banner),
+  };
+}
+
+async function forgetMedia(id) {
+  await media.removeMedia(id);
+  delete state.media[id];
+}
+
+// ---------------------------------------------------------------------------
+// Mise à jour automatique du launcher (GitHub Releases via electron-updater)
+// ---------------------------------------------------------------------------
+let updater = null;
+let updateState = { status: 'idle', version: null, percent: 0, error: null };
+
+function setUpdate(patch) {
+  updateState = { ...updateState, ...patch };
+  send('updater', updateState);
+}
+
+function setupUpdater() {
+  if (!app.isPackaged) {
+    updateState.status = 'dev'; // pas de mise à jour avec "npm start"
+    return;
+  }
+  try {
+    updater = require('electron-updater').autoUpdater;
+  } catch (e) {
+    updateState = { ...updateState, status: 'error', error: 'electron-updater manquant' };
+    return;
+  }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('checking-for-update', () => setUpdate({ status: 'checking', error: null }));
+  updater.on('update-not-available', () => setUpdate({ status: 'uptodate' }));
+  updater.on('update-available', (i) => setUpdate({ status: 'downloading', version: i.version, percent: 0 }));
+  updater.on('download-progress', (p) => setUpdate({ status: 'downloading', percent: Math.round(p.percent) }));
+  updater.on('update-downloaded', (i) => setUpdate({ status: 'ready', version: i.version, percent: 100 }));
+  updater.on('error', (e) => setUpdate({ status: 'error', error: e?.message || String(e) }));
+
+  const check = () => updater.checkForUpdates().catch(() => {});
+  setTimeout(check, 3000);
+  setInterval(check, 60 * 60 * 1000); // toutes les heures
+}
+
+// ---------------------------------------------------------------------------
 // Fenêtre + IPC
 // ---------------------------------------------------------------------------
 function createWindow() {
@@ -311,6 +392,9 @@ ipcMain.handle('get-catalog', () => getCatalog());
 ipcMain.handle('get-state', async () => ({
   ...state,
   exportedGames: await scanExportedGames(),
+  mediaUrls: mediaUrls(),
+  appVersion: app.getVersion(),
+  update: updateState,
   running: [...running.keys()],
   downloading: [...downloads.keys()],
 }));
@@ -322,6 +406,48 @@ ipcMain.handle('choose-games-dir', async () => {
   return state.gamesDir;
 });
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p));
+
+// Images
+ipcMain.handle('media-prepare', (_e, id) => prepareMedia(id));
+ipcMain.handle('media-save-banner', async (_e, id, dataUrl) => {
+  const m = (state.media[id] = state.media[id] || {});
+  m.banner = await media.saveDataUrl(id, 'banner', dataUrl);
+  m.v = Date.now();
+  await saveState();
+  return { ok: true };
+});
+ipcMain.handle('media-choose', async (_e, id, kind) => {
+  const r = await dialog.showOpenDialog(mainWindow, {
+    title: kind === 'icon' ? "Choisir l'icône" : "Choisir l'image de fond",
+    properties: ['openFile'],
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }],
+  });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  const m = (state.media[id] = state.media[id] || {});
+  m[kind] = await media.copyImage(id, kind + '-perso', r.filePaths[0]);
+  m.v = Date.now();
+  await saveState();
+  return { ok: true };
+});
+ipcMain.handle('media-reset', async (_e, id) => {
+  await forgetMedia(id);
+  await saveState();
+  return { ok: true };
+});
+
+// Mise à jour du launcher
+ipcMain.handle('updater-check', async () => {
+  if (!updater) return updateState;
+  try {
+    await updater.checkForUpdates();
+  } catch (e) {
+    setUpdate({ status: 'error', error: e.message });
+  }
+  return updateState;
+});
+ipcMain.handle('updater-install', () => {
+  if (updater && updateState.status === 'ready') updater.quitAndInstall(false, true);
+});
 ipcMain.handle('install', (_e, appInfo) => installApp(appInfo));
 ipcMain.handle('cancel-install', (_e, id) => {
   downloads.get(id)?.abort();
@@ -362,6 +488,7 @@ ipcMain.handle('add-custom', async (_e, kind = 'game') => {
 });
 ipcMain.handle('remove-custom', async (_e, id) => {
   state.custom = state.custom.filter((c) => c.id !== id);
+  await forgetMedia(id);
   await saveState();
   return { ok: true };
 });
@@ -371,6 +498,7 @@ app.whenReady().then(async () => {
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
   await scanExportedGames();
   createWindow();
+  setupUpdater();
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.
   try {
     let t = null;

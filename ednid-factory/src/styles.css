@@ -82,7 +82,21 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--bg) 2%, transparent 70%); }
 .hero > * { position: relative; z-index: 1; }
-.hero-icon { font-size: 64px; margin-right: 20px; filter: drop-shadow(0 6px 18px #0008); }
+.hero-icon { margin-right: 22px; filter: drop-shadow(0 8px 22px #000a); display: flex; }
+.hero-icon .ico { width: 104px; height: 104px; object-fit: contain; }
+.hero-icon .ico-emoji { font-size: 72px; line-height: 1; }
+.mini .ico { width: 28px; height: 28px; object-fit: contain; display: block; }
+.mini .ico-emoji { font-size: 15px; }
+.cover .ico.big { width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 6px 16px #0009); }
+.cover .ico-emoji.big { font-size: 56px; }
+
+/* Bandeau de mise à jour du launcher */
+.update-bar {
+  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 16px;
+  background: linear-gradient(90deg, #1e3a8a, #3b82f6); font-size: 13px;
+}
+.update-bar button { background: #fff; color: #1e3a8a; font-weight: 700; padding: 5px 12px; border-radius: 6px; }
+.update-bar.hidden-bar { display: none; }
 .hero h1 { margin: 0; font-size: 34px; text-shadow: 0 2px 12px #000a; }
 .hero .tagline { color: #d6dbe7; margin-top: 4px; }
 

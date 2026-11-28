@@ -49,6 +49,13 @@ function allEntries() {
   for (const c of s.custom) {
     list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true, icon: c.kind === 'software' ? '🛠️' : '🎮' });
   }
+  const mu = s.mediaUrls || {};
+  for (const e of list) {
+    const m = mu[e.id] || {};
+    e.ownBanner = !!e.banner;
+    e.iconImage = m.icon || e.cover || null;
+    e.banner = m.banner || e.banner || null;
+  }
   return list;
 }
 
@@ -58,6 +65,7 @@ const softwareName = (id) => ui.catalog.find((a) => a.id === id)?.name || id;
 async function refresh() {
   ui.state = await api.getState();
   render();
+  ensureMedia();
 }
 
 // ---------------------------------------------------------------------------
@@ -77,11 +85,134 @@ function fmtBytes(b) {
   return (b / 1024 / 1024).toFixed(1) + ' Mo';
 }
 function visual(e) {
-  // Style d'image/couleur pour une vignette
-  const img = e.banner || e.cover;
+  // Style d'image/couleur pour un fond
+  const img = e.banner;
   if (img) return `background-image:url('${esc(img)}')`;
   const c = e.color || '#334155';
   return `background:linear-gradient(135deg, ${c}, #0f1117)`;
+}
+
+function iconHtml(e, cls = '') {
+  return e.iconImage
+    ? `<img class="ico ${cls}" src="${esc(e.iconImage)}" alt="" />`
+    : `<span class="ico-emoji ${cls}">${esc(e.icon || '🎮')}</span>`;
+}
+
+// ---------------------------------------------------------------------------
+// Génération automatique de l'icône + de l'image de fond
+// ---------------------------------------------------------------------------
+const mediaTried = new Set();
+let mediaBusy = false;
+
+function loadImg(src) {
+  return new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = src;
+  });
+}
+
+/** Couleur dominante de l'icône (moyenne pondérée par l'opacité et la saturation). */
+function dominantColor(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, 32, 32);
+  const d = x.getImageData(0, 0, 32, 32).data;
+  let r = 0, g = 0, b = 0, w = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255;
+    if (a < 0.3) continue;
+    const max = Math.max(d[i], d[i + 1], d[i + 2]), min = Math.min(d[i], d[i + 1], d[i + 2]);
+    const weight = a * (0.25 + (max - min) / 255); // privilégie les couleurs vives
+    r += d[i] * weight; g += d[i + 1] * weight; b += d[i + 2] * weight; w += weight;
+  }
+  return w ? [r / w, g / w, b / w] : [59, 74, 107];
+}
+
+const rgb = (c, k = 1) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join(',')})`;
+
+async function generateBanner(iconSrc, fallbackColor) {
+  const W = 1600, H = 560;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  let img = null;
+  try { img = iconSrc ? await loadImg(iconSrc) : null; } catch {}
+
+  let col = [59, 74, 107];
+  if (img) col = dominantColor(img);
+  else if (fallbackColor && /^#[0-9a-f]{6}$/i.test(fallbackColor)) {
+    col = [1, 3, 5].map((i) => parseInt(fallbackColor.slice(i, i + 2), 16));
+  }
+
+  // Dégradé de base
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, rgb(col, 0.55));
+  g.addColorStop(0.55, rgb(col, 0.28));
+  g.addColorStop(1, rgb(col, 0.1));
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+
+  if (img) {
+    x.imageSmoothingQuality = 'high';
+    // Halo : icône géante floutée
+    x.save();
+    x.globalAlpha = 0.6;
+    x.filter = 'blur(70px) saturate(1.5)';
+    x.drawImage(img, W * 0.42, -H * 0.55, H * 1.9, H * 1.9);
+    x.restore();
+    // Grande icône inclinée et discrète à droite
+    if (img.naturalWidth >= 96) {
+      x.save();
+      x.globalAlpha = 0.22;
+      x.translate(W * 0.8, H * 0.55);
+      x.rotate(-0.2);
+      const sz = H * 1.15;
+      x.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+      x.restore();
+    }
+  }
+
+  // Lumière en haut à gauche + assombrissement en bas pour la lisibilité du titre
+  const l = x.createRadialGradient(W * 0.15, 0, 0, W * 0.15, 0, W * 0.6);
+  l.addColorStop(0, 'rgba(255,255,255,0.14)');
+  l.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = l;
+  x.fillRect(0, 0, W, H);
+  const v = x.createLinearGradient(0, H * 0.35, 0, H);
+  v.addColorStop(0, 'rgba(10,12,17,0)');
+  v.addColorStop(1, 'rgba(10,12,17,0.65)');
+  x.fillStyle = v;
+  x.fillRect(0, 0, W, H);
+
+  return cv.toDataURL('image/png');
+}
+
+/** Pour chaque entrée installée sans icône/fond : extrait l'icône du .exe et crée le fond. */
+async function ensureMedia() {
+  if (mediaBusy) return;
+  const todo = allEntries().filter(
+    (e) => e.installed && !mediaTried.has(e.id) && (!(ui.state.mediaUrls || {})[e.id]?.icon || (!e.banner && !e.ownBanner))
+  );
+  if (!todo.length) return;
+  mediaBusy = true;
+  let changed = false;
+  for (const e of todo) {
+    mediaTried.add(e.id);
+    try {
+      const r = await api.mediaPrepare(e.id);
+      if (r.needsBanner && !e.ownBanner) {
+        await api.mediaSaveBanner(e.id, await generateBanner(r.icon || e.cover, e.color));
+      }
+      changed = true;
+    } catch (err) {
+      console.warn('Images impossibles pour', e.name, err);
+    }
+  }
+  mediaBusy = false;
+  if (changed) refresh();
 }
 
 function toast(msg, isError = false) {
@@ -114,7 +245,7 @@ function renderSidebar() {
       const isRunning = ui.state.running.includes(e.id);
       html += `
         <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
-          <span class="mini" style="${e.cover ? visual(e) : `background:${esc(e.color || '#2a3042')}`}">${e.cover ? '' : esc(e.icon || '🎮')}</span>
+          <span class="mini" style="${e.iconImage ? '' : `background:${esc(e.color || '#2a3042')}`}">${iconHtml(e)}</span>
           <span class="name">${esc(e.name)}</span>
           ${isRunning ? '<span class="dot" title="En cours"></span>' : ''}
         </button>`;
@@ -188,7 +319,7 @@ function renderDetail(e) {
 
   $('#content').innerHTML = `
     <section class="hero" style="${visual(e)}">
-      ${e.banner || e.cover ? '' : `<div class="hero-icon">${esc(e.icon || '🎮')}</div>`}
+      <div class="hero-icon">${iconHtml(e)}</div>
       <div>
         <h1>${esc(e.name)}</h1>
         ${e.tagline ? `<div class="tagline">${esc(e.tagline)}</div>` : ''}
@@ -214,6 +345,16 @@ function renderDetail(e) {
       <div style="display:flex;flex-direction:column;gap:24px">
         <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
         ${createdGames}
+        ${
+          e.installed
+            ? `<div class="card"><h3>Personnaliser</h3>
+                <div class="games-list">
+                  <button data-act="pick-banner">🖼️ Changer l'image de fond</button>
+                  <button data-act="pick-icon">🔷 Changer l'icône</button>
+                  <button data-act="reset-media">↺ Recréer depuis le logiciel</button>
+                </div></div>`
+            : ''
+        }
       </div>
     </div>`;
 }
@@ -240,7 +381,7 @@ function tile(e) {
     : `<span class="badge">${esc(e.size || 'Gratuit')}</span>`;
   return `
     <button class="tile" data-goto="${esc(e.id)}">
-      <div class="cover" style="${visual(e)}">${e.cover || e.banner ? '' : esc(e.icon || '🎮')}</div>
+      <div class="cover" style="${visual(e)}">${e.banner ? '' : iconHtml(e, 'big')}</div>
       <div class="body">
         <div class="title">${esc(e.name)}</div>
         <div class="tl">${esc(e.tagline || (e.madeWith ? 'Créé avec ' + softwareName(e.madeWith) : ''))}</div>
@@ -293,6 +434,14 @@ function renderSettings() {
 }</pre>
       </div>
       <div class="card">
+        <h3>Launcher</h3>
+        <div class="row"><span style="flex:1">Version ${esc(s.appVersion)} — ${esc(updateText(s.update))}</span>
+          ${s.update?.status === 'ready'
+            ? '<button class="secondary" data-act="update-install">Redémarrer et mettre à jour</button>'
+            : '<button class="secondary" data-act="update-check">Rechercher une mise à jour</button>'}
+        </div>
+      </div>
+      <div class="card">
         <h3>Catalogue</h3>
         <p>${ui.catalogSource === 'online' ? 'Catalogue en ligne chargé ✔' : 'Catalogue en ligne injoignable : catalogue intégré utilisé.'}</p>
       </div>
@@ -302,8 +451,34 @@ function renderSettings() {
 // ---------------------------------------------------------------------------
 // Rendu global + événements
 // ---------------------------------------------------------------------------
+function updateText(u) {
+  if (!u) return '';
+  return {
+    dev: 'mode développement (pas de mise à jour)',
+    idle: 'à jour',
+    checking: 'recherche de mise à jour…',
+    uptodate: 'à jour',
+    downloading: `téléchargement de la version ${u.version || ''} (${u.percent || 0} %)`,
+    ready: `version ${u.version} prête à être installée`,
+    error: 'impossible de vérifier les mises à jour' + (u.error ? ` (${u.error})` : ''),
+  }[u.status] || '';
+}
+
+function renderUpdateBar() {
+  const u = ui.state.update || {};
+  const bar = $('#updateBar');
+  if (u.status === 'ready') {
+    bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est prête. <button data-act="update-install">Redémarrer maintenant</button>`;
+    bar.classList.remove('hidden-bar');
+  } else if (u.status === 'downloading') {
+    bar.innerHTML = `⬇️ Téléchargement de la mise à jour ${esc(u.version || '')}… ${u.percent || 0} %`;
+    bar.classList.remove('hidden-bar');
+  } else bar.classList.add('hidden-bar');
+}
+
 function render() {
   if (!ui.state) return;
+  renderUpdateBar();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
@@ -350,6 +525,28 @@ async function doAction(act) {
       return refresh();
     case 'opengames':
       return api.openPath(ui.state.gamesDir);
+    case 'pick-banner':
+      await api.mediaChoose(e.id, 'banner');
+      return refresh();
+    case 'pick-icon':
+      r = await api.mediaChoose(e.id, 'icon');
+      if (r.ok && !e.ownBanner) {
+        // le fond suit la nouvelle icône
+        const st = await api.getState();
+        const src = st.mediaUrls?.[e.id]?.icon;
+        if (src) await api.mediaSaveBanner(e.id, await generateBanner(src, e.color));
+      }
+      return refresh();
+    case 'reset-media':
+      await api.mediaReset(e.id);
+      mediaTried.delete(e.id);
+      toast('Icône et fond recréés à partir du logiciel.');
+      return refresh();
+    case 'update-check':
+      await api.updaterCheck();
+      return render();
+    case 'update-install':
+      return api.updaterInstall();
   }
 }
 
@@ -419,6 +616,12 @@ api.onStatus((s) => {
   refresh();
 });
 api.onGamesChanged(() => refresh());
+api.onUpdater((u) => {
+  if (!ui.state) return;
+  ui.state.update = u;
+  renderUpdateBar();
+  if (ui.view === 'settings') renderSettings();
+});
 
 // Démarrage
 (async () => {

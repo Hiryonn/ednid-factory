@@ -1,7 +1,8 @@
-# Construit l'installateur Windows sur GitHub.
-# - À chaque push : l'installateur est téléchargeable dans l'onglet "Actions" (section Artifacts).
-# - En poussant un tag v1.0.0, v1.1.0… : il est publié automatiquement dans une Release.
-name: Installateur Windows
+# Construit le launcher sur GitHub.
+# - Push sur main : l'installateur est téléchargeable dans l'onglet "Actions" (Artifacts), rien n'est publié.
+# - Tag v1.0.1, v1.0.2… (créé par publier-mise-a-jour.bat) : une Release est publiée
+#   et tous les launchers installés se mettent à jour automatiquement.
+name: Launcher Ednid Factory
 
 on:
   push:
@@ -24,17 +25,19 @@ jobs:
 
       - run: npm install
 
-      - run: npm run dist
+      - name: Construire (test)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: npm run dist
+
+      - name: Construire et publier la mise à jour
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: Ednid-Factory-Setup
-          path: dist/*.exe
-
-      - name: Publier dans une Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/latest.yml

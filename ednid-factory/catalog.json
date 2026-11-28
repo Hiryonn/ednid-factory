@@ -1,3 +1,28 @@
 {
-  "apps": []
+  "apps": [
+    {
+      "id": "photoeditor",
+      "kind": "software",
+      "name": "PhotoEditor",
+      "tagline": "Retouche d'image dans l'esprit de Photoshop / Photopea",
+      "description": "Logiciel de retouche d'image pour Windows.\n\n• Onglets et calques : opacité, modes de fusion, réorganiser, dupliquer, fusionner, aplatir\n• Outils : sélection, pinceau, gomme, pot de peinture, dégradé, texte, formes, zoom\n• Réglages de couleurs et de tons, filtres flou, netteté, pixelisation, bruit\n• Redimensionner, recadrer, pivoter, retourner\n• Actions : enregistre des étapes et rejoue-les sur une image ou un dossier entier\n• Ouvre PNG, JPG, WebP, GIF, BMP, SVG — exporte en PNG, JPEG, WebP — projets .pforge",
+      "version": "1.0.0",
+      "color": "#4a6fa5",
+      "download": "https://github.com/Hiryonn/PhotoEditor/raw/main/PhotoEditor.exe",
+      "executable": "PhotoEditor.exe",
+      "changelog": "Première version disponible dans Ednid Factory."
+    },
+    {
+      "id": "ednid-music",
+      "kind": "software",
+      "name": "Ednid Music",
+      "tagline": "Lecteur de musique local façon Spotify",
+      "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
+      "version": "1.0.0",
+      "color": "#1db954",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/latest/download/Ednid-Music-Portable.exe",
+      "executable": "Ednid Music.exe",
+      "changelog": "Première version disponible dans Ednid Factory."
+    }
+  ]
 }

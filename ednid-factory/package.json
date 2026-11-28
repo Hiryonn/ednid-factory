@@ -6,9 +6,17 @@
   "main": "main.js",
   "author": "Ednid Factory",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hiryonn/ednid-factory.git"
+  },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --x64 --publish never"
+    "dist": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -18,13 +26,27 @@
     "appId": "com.ednidfactory.launcher",
     "productName": "Ednid Factory",
     "copyright": "© Ednid Factory",
-    "files": ["main.js", "preload.js", "src/**/*", "catalog.json", "build/icon.png"],
+    "files": [
+      "main.js",
+      "media.js",
+      "preload.js",
+      "src/**/*",
+      "catalog.json",
+      "build/icon.png"
+    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
     },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "artifactName": "Ednid-Factory-Setup-${version}.${ext}"
     },
@@ -38,10 +60,20 @@
       "uninstallDisplayName": "Ednid Factory",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "installerLanguages": ["fr_FR"],
+      "installerLanguages": [
+        "fr_FR"
+      ],
       "language": "1036",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Hiryonn",
+        "repo": "ednid-factory",
+        "releaseType": "release"
+      }
+    ]
   }
 }
