@@ -23,6 +23,18 @@
       "download": "https://github.com/Hiryonn/Ednid-Music/releases/latest/download/Ednid-Music-Portable.exe",
       "executable": "Ednid Music.exe",
       "changelog": "Première version disponible dans Ednid Factory."
+    },
+    {
+      "id": "ednid-anime",
+      "kind": "software",
+      "name": "Ednid Anime",
+      "tagline": "Lecteur d'animés local façon Crunchyroll",
+      "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
+      "version": "1.0.0",
+      "color": "#f47521",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/latest/download/Ednid-Anime-Portable.exe",
+      "executable": "Ednid Anime.exe",
+      "changelog": "Première version disponible dans Ednid Factory."
     }
   ]
 }
