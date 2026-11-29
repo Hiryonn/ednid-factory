@@ -279,7 +279,8 @@ function actionButton(e) {
       </div>
       ${p.phase !== 'extract' ? `<button class="btn cancel" data-act="cancel">Annuler</button>` : ''}`;
   }
-  if (ui.state.running.includes(e.id)) return `<button class="btn running" disabled>En cours…</button>`;
+  // Déjà lancé (par exemple réduit dans la zone de notification) : on peut le réafficher
+  if (ui.state.running.includes(e.id)) return `<button class="btn running" data-act="launch" title="Le logiciel tourne déjà : clique pour réafficher sa fenêtre">Afficher</button>`;
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
   if (e.hasUpdate) return `<button class="btn update" data-act="install">Mettre à jour</button>`;
   if (e.needsRepair) {

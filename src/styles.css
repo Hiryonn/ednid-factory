@@ -109,7 +109,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .btn.play:hover { filter: brightness(1.1); }
 .btn.install { background: #3b82f6; color: white; }
 .btn.update { background: var(--accent); color: #111; }
-.btn.running { background: #374151; color: #cbd5e1; cursor: default; }
+.btn.running { background: #374151; color: #cbd5e1; }
+.btn.running:hover { background: #4b5563; }
 .btn.cancel { background: #374151; color: #fff; min-width: 0; padding: 12px 18px; }
 .btn:disabled { opacity: .6; cursor: default; }
 .stat { display: flex; flex-direction: column; }

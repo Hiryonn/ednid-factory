@@ -329,9 +329,16 @@ function statsEntry(id) {
 }
 
 function launchApp(id) {
-  if (running.has(id)) return { ok: false, error: 'Déjà lancé' };
   const exe = resolveExecutable(id);
   if (!exe || !fs.existsSync(exe)) return { ok: false, error: 'Exécutable introuvable : ' + exe };
+  if (running.has(id)) {
+    // Déjà lancé : on le relance quand même. Un logiciel à instance unique
+    // (Ednid Chat) réaffiche alors sa fenêtre cachée dans la zone de notification.
+    const again = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+    again.on('error', () => {});
+    again.unref();
+    return { ok: true, shown: true };
+  }
 
   const proc = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
   const startedAt = Date.now();
