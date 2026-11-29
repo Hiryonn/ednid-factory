@@ -93,9 +93,10 @@ function visual(e) {
 }
 
 function iconHtml(e, cls = '') {
-  return e.iconImage
-    ? `<img class="ico ${cls}" src="${esc(e.iconImage)}" alt="" />`
-    : `<span class="ico-emoji ${cls}">${esc(e.icon || '🎮')}</span>`;
+  if (e.iconImage) return `<img class="ico ${cls}" src="${esc(e.iconImage)}" alt="" />`;
+  // Pas d'icône du tout tant que le logiciel n'est pas installé
+  if (!e.installed) return '';
+  return `<span class="ico-emoji ${cls}">${esc(e.icon || '🎮')}</span>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -245,7 +246,7 @@ function renderSidebar() {
       const isRunning = ui.state.running.includes(e.id);
       html += `
         <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
-          <span class="mini" style="${e.iconImage ? '' : `background:${esc(e.color || '#2a3042')}`}">${iconHtml(e)}</span>
+          <span class="mini" style="${e.iconImage || !e.installed ? '' : `background:${esc(e.color || '#2a3042')}`}">${iconHtml(e)}</span>
           <span class="name">${esc(e.name)}</span>
           ${isRunning ? '<span class="dot" title="En cours"></span>' : ''}
         </button>`;
@@ -319,7 +320,7 @@ function renderDetail(e) {
 
   $('#content').innerHTML = `
     <section class="hero" style="${visual(e)}">
-      <div class="hero-icon">${iconHtml(e)}</div>
+      ${e.iconImage || e.installed ? `<div class="hero-icon">${iconHtml(e)}</div>` : ''}
       <div>
         <h1>${esc(e.name)}</h1>
         ${e.tagline ? `<div class="tagline">${esc(e.tagline)}</div>` : ''}

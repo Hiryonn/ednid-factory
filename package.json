@@ -1,7 +1,7 @@
 {
   "name": "ednid-factory",
   "productName": "Ednid Factory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Launcher Ednid Factory : installe, met à jour et lance les logiciels Ednid Factory",
   "main": "main.js",
   "author": "Ednid Factory",
