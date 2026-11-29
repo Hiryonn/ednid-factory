@@ -41,13 +41,15 @@ function allEntries() {
       installed: !!inst,
       installedVersion: inst?.version,
       hasUpdate: !!inst && cmpVersion(a.version, inst.version) > 0,
+      // installé avant le correctif du téléchargement : le fichier peut être abîmé
+      needsRepair: !!inst && inst.dl !== 2,
       playtime: inst?.playtime || 0,
       lastPlayed: inst?.lastPlayed,
     };
   });
-  for (const g of s.exportedGames || []) list.push({ ...g, installed: true, icon: '🎮' });
+  for (const g of s.exportedGames || []) list.push({ ...g, installed: true });
   for (const c of s.custom) {
-    list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true, icon: c.kind === 'software' ? '🛠️' : '🎮' });
+    list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true });
   }
   const mu = s.mediaUrls || {};
   for (const e of list) {
@@ -92,10 +94,9 @@ function visual(e) {
   return `background:linear-gradient(135deg, ${c}, #0f1117)`;
 }
 
+// Seulement la vraie icône du logiciel ; rien du tout tant qu'on ne l'a pas.
 function iconHtml(e, cls = '') {
-  return e.iconImage
-    ? `<img class="ico ${cls}" src="${esc(e.iconImage)}" alt="" />`
-    : `<span class="ico-emoji ${cls}">${esc(e.icon || '🎮')}</span>`;
+  return e.iconImage ? `<img class="ico ${cls}" src="${esc(e.iconImage)}" alt="" />` : '';
 }
 
 // ---------------------------------------------------------------------------
@@ -228,7 +229,9 @@ function toast(msg, isError = false) {
 // ---------------------------------------------------------------------------
 function renderSidebar() {
   const q = ui.search.toLowerCase();
+  const showAll = ui.state.settings?.showUninstalled;
   const entries = allEntries()
+    .filter((e) => showAll || e.installed || ui.progress[e.id]) // non installés masqués par défaut
     .filter((e) => ui.filter === 'all' || e.kind === ui.filter)
     .filter((e) => !q || e.name.toLowerCase().includes(q));
 
@@ -245,13 +248,15 @@ function renderSidebar() {
       const isRunning = ui.state.running.includes(e.id);
       html += `
         <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
-          <span class="mini" style="${e.iconImage ? '' : `background:${esc(e.color || '#2a3042')}`}">${iconHtml(e)}</span>
+          <span class="mini ${e.iconImage ? '' : 'mini-empty'}">${iconHtml(e)}</span>
           <span class="name">${esc(e.name)}</span>
           ${isRunning ? '<span class="dot" title="En cours"></span>' : ''}
         </button>`;
     }
   }
-  $('#libraryList').innerHTML = html || `<div class="group-title">${q || ui.filter !== 'all' ? 'Aucun résultat' : 'Bibliothèque vide'}</div>`;
+  $('#libraryList').innerHTML = html || (q || ui.filter !== 'all'
+      ? '<div class="group-title">Aucun résultat</div>'
+      : '<div class="group-title">Bibliothèque vide</div><button class="ghost" data-goto-store>→ Parcourir la Boutique</button>');
 }
 
 // ---------------------------------------------------------------------------
@@ -277,6 +282,9 @@ function actionButton(e) {
   if (ui.state.running.includes(e.id)) return `<button class="btn running" disabled>En cours…</button>`;
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
   if (e.hasUpdate) return `<button class="btn update" data-act="install">Mettre à jour</button>`;
+  if (e.needsRepair) {
+    return `<button class="btn update" data-act="install" title="Installé avec l'ancienne version du launcher : le fichier peut être abîmé">Réparer</button>`;
+  }
   return `<button class="btn play" data-act="launch">${e.kind === 'game' ? 'Jouer' : 'Lancer'}</button>`;
 }
 
@@ -295,7 +303,7 @@ function renderDetail(e) {
         <h3>Jeux créés avec ${esc(e.name)}</h3>
         ${
           games.length
-            ? `<div class="games-list">${games.map((g) => `<button data-goto="${esc(g.id)}">🎮 ${esc(g.name)}</button>`).join('')}</div>`
+            ? `<div class="games-list">${games.map((g) => `<button data-goto="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div>`
             : `<p style="color:var(--muted)">Aucun pour l'instant. Exporte un jeu depuis ${esc(e.name)} dans ton dossier de jeux et il apparaîtra ici.</p>`
         }
       </div>`;
@@ -319,7 +327,7 @@ function renderDetail(e) {
 
   $('#content').innerHTML = `
     <section class="hero" style="${visual(e)}">
-      <div class="hero-icon">${iconHtml(e)}</div>
+      ${e.iconImage ? `<div class="hero-icon">${iconHtml(e)}</div>` : ''}
       <div>
         <h1>${esc(e.name)}</h1>
         ${e.tagline ? `<div class="tagline">${esc(e.tagline)}</div>` : ''}
@@ -361,10 +369,14 @@ function renderDetail(e) {
 
 function renderLibrary() {
   const entries = allEntries();
-  if (!ui.selected || !byId(ui.selected)) ui.selected = entries.find((e) => e.installed)?.id || entries[0]?.id;
-  const e = byId(ui.selected);
+  const showAll = ui.state.settings?.showUninstalled;
+  if (!ui.selected || !byId(ui.selected)) {
+    ui.selected = entries.find((e) => e.installed)?.id || (showAll ? entries[0]?.id : null);
+  }
+  const e = ui.selected ? byId(ui.selected) : null;
   if (!e) {
-    $('#content').innerHTML = `<div class="empty">Ta bibliothèque est vide.<br>Va dans la Boutique pour installer tes logiciels.</div>`;
+    $('#content').innerHTML = `<div class="empty"><div>Ta bibliothèque est vide.<br>Va dans la Boutique pour installer tes logiciels.<br><br>
+      <button class="btn install" data-goto-store>Parcourir la Boutique</button></div></div>`;
     return;
   }
   renderDetail(e);
@@ -413,6 +425,13 @@ function renderSettings() {
   $('#content').innerHTML = `
     <div class="settings">
       <h2 style="margin:0">Paramètres</h2>
+      <div class="card">
+        <h3>Affichage</h3>
+        <label class="toggle">
+          <input type="checkbox" id="optShowUninstalled" ${s.settings?.showUninstalled ? 'checked' : ''} />
+          <span>Afficher les logiciels et jeux non installés dans la bibliothèque</span>
+        </label>
+      </div>
       <div class="card">
         <h3>Dossier d'installation des logiciels</h3>
         <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
@@ -574,6 +593,10 @@ document.addEventListener('click', async (ev) => {
     ui.filter = chip.dataset.filter;
     return render();
   }
+  if (ev.target.closest('[data-goto-store]')) {
+    ui.view = 'store';
+    return render();
+  }
   const item = ev.target.closest('.lib-item, [data-goto]');
   if (item) {
     ui.selected = item.dataset.id || item.dataset.goto;
@@ -582,6 +605,13 @@ document.addEventListener('click', async (ev) => {
   }
   const act = ev.target.closest('[data-act]');
   if (act) return doAction(act.dataset.act);
+});
+
+document.addEventListener('change', async (ev) => {
+  if (ev.target.id === 'optShowUninstalled') {
+    ui.state.settings = await api.setSetting('showUninstalled', ev.target.checked);
+    renderSidebar();
+  }
 });
 
 $('#search').addEventListener('input', (ev) => {

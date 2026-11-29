@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { pathToFileURL } = require('url');
@@ -39,13 +40,15 @@ let state = {
   custom: [],
   stats: {}, // temps de jeu des jeux exportés : id -> { playtime, lastPlayed }
   media: {}, // images : id -> { icon, banner, v }
+  settings: { showUninstalled: false }, // préférences d'affichage
 };
 let exportedGames = []; // jeux détectés dans gamesDir
 
 async function loadState() {
   try {
     const raw = await fsp.readFile(STATE_FILE, 'utf8');
-    state = { ...state, ...JSON.parse(raw) };
+    const saved = JSON.parse(raw);
+    state = { ...state, ...saved, settings: { ...state.settings, ...(saved.settings || {}) } };
   } catch {
     /* premier lancement */
   }
@@ -131,30 +134,72 @@ async function scanExportedGames() {
 // ---------------------------------------------------------------------------
 // Installation
 // ---------------------------------------------------------------------------
+/**
+ * Télécharge url vers dest, morceau par morceau.
+ * Chaque morceau est COPIÉ puis écrit avant de lire le suivant : le tampon renvoyé
+ * par fetch peut être réutilisé, et l'écrire "en flux" abîmait les gros fichiers.
+ * Renvoie { size, sha256 }.
+ */
 async function downloadFile(id, url, dest) {
   const controller = new AbortController();
   downloads.set(id, controller);
+  let fh = null;
   try {
     const res = await fetch(url, { signal: controller.signal, redirect: 'follow' });
     if (!res.ok || !res.body) throw new Error('Téléchargement impossible (HTTP ' + res.status + ')');
 
     const total = Number(res.headers.get('content-length')) || 0;
+    const hash = crypto.createHash('sha256');
     let received = 0;
     let lastTick = 0;
 
-    const body = Readable.fromWeb(res.body);
-    body.on('data', (chunk) => {
+    fh = await fsp.open(dest, 'w');
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value); // copie
+      hash.update(chunk);
+      await fh.write(chunk);
       received += chunk.length;
       const now = Date.now();
       if (now - lastTick > 150) {
         lastTick = now;
         send('install-progress', { id, phase: 'download', received, total });
       }
-    });
-    await pipeline(body, fs.createWriteStream(dest));
+    }
+    await fh.close();
+    fh = null;
+    if (total && received !== total) throw new Error('Téléchargement incomplet');
     send('install-progress', { id, phase: 'download', received, total: total || received });
+    return { size: received, sha256: hash.digest('hex') };
   } finally {
+    if (fh) await fh.close().catch(() => {});
     downloads.delete(id);
+  }
+}
+
+/**
+ * Empreinte SHA-256 attendue : champ "sha256" du catalogue, sinon celle que GitHub
+ * publie pour les fichiers de Releases (…/releases/latest/download/… ou …/releases/download/<tag>/…).
+ */
+async function expectedSha256(appInfo) {
+  if (appInfo.sha256) return String(appInfo.sha256).toLowerCase().replace(/^sha256:/, '');
+  const m = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/(?:latest\/download|download\/([^/]+))\/([^/?#]+)/.exec(
+    appInfo.download || ''
+  );
+  if (!m) return null;
+  const [, owner, repo, tag, name] = m;
+  const api = `https://api.github.com/repos/${owner}/${repo}/releases/${tag ? 'tags/' + tag : 'latest'}`;
+  try {
+    const r = await fetch(api, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Ednid-Factory' } });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const asset = (j.assets || []).find((a) => a.name === decodeURIComponent(name));
+    const d = asset && asset.digest;
+    return d && d.startsWith('sha256:') ? d.slice(7).toLowerCase() : null;
+  } catch {
+    return null;
   }
 }
 
@@ -201,7 +246,15 @@ async function installApp(appInfo) {
   try {
     send('install-progress', { id, phase: 'start' });
     await fsp.mkdir(path.dirname(tmpFile), { recursive: true });
-    await downloadFile(id, download, tmpFile);
+    const expected = await expectedSha256(appInfo);
+    let got = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      got = await downloadFile(id, download, tmpFile);
+      if (!expected || got.sha256 === expected) break;
+      if (attempt === 2) {
+        throw new Error('Le fichier téléchargé est abîmé (empreinte différente de celle de GitHub). Réessaie plus tard.');
+      }
+    }
 
     send('install-progress', { id, phase: 'extract' });
     await fsp.rm(appDir, { recursive: true, force: true });
@@ -218,11 +271,18 @@ async function installApp(appInfo) {
       path: appDir,
       executable: appInfo.executable,
       kind: appInfo.kind || 'software',
+      sha256: got.sha256,
+      verified: !!expected,
+      dl: 2, // téléchargement corrigé (les installations plus anciennes peuvent être abîmées)
       installedAt: new Date().toISOString(),
       playtime: prev.playtime || 0,
       lastPlayed: prev.lastPlayed || null,
     };
-    if (state.media[id]) delete state.media[id].icon; // nouvelle version = icône à jour
+    if (state.media[id]) {
+      // nouvelle version : icône à jour, et fond recréé sauf s'il a été choisi à la main
+      delete state.media[id].icon;
+      if (state.media[id].banner && /-banner\.png$/.test(state.media[id].banner)) delete state.media[id].banner;
+    }
     await saveState();
     send('install-progress', { id, phase: 'done' });
     return { ok: true };
@@ -406,6 +466,15 @@ ipcMain.handle('choose-games-dir', async () => {
   return state.gamesDir;
 });
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p));
+
+// Préférences
+const SETTINGS_KEYS = ['showUninstalled'];
+ipcMain.handle('set-setting', async (_e, key, value) => {
+  if (!SETTINGS_KEYS.includes(key)) return state.settings;
+  state.settings[key] = value;
+  await saveState();
+  return state.settings;
+});
 
 // Images
 ipcMain.handle('media-prepare', (_e, id) => prepareMedia(id));

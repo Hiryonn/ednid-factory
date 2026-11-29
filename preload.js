@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('ednid', {
   chooseGamesDir: () => ipcRenderer.invoke('choose-games-dir'),
   addCustom: (kind) => ipcRenderer.invoke('add-custom', kind),
   removeCustom: (id) => ipcRenderer.invoke('remove-custom', id),
+  setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   mediaPrepare: (id) => ipcRenderer.invoke('media-prepare', id),
   mediaSaveBanner: (id, dataUrl) => ipcRenderer.invoke('media-save-banner', id, dataUrl),
   mediaChoose: (id, kind) => ipcRenderer.invoke('media-choose', id, kind),

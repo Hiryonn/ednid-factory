@@ -84,11 +84,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .hero > * { position: relative; z-index: 1; }
 .hero-icon { margin-right: 22px; filter: drop-shadow(0 8px 22px #000a); display: flex; }
 .hero-icon .ico { width: 104px; height: 104px; object-fit: contain; }
-.hero-icon .ico-emoji { font-size: 72px; line-height: 1; }
 .mini .ico { width: 28px; height: 28px; object-fit: contain; display: block; }
-.mini .ico-emoji { font-size: 15px; }
+.mini-empty { background: transparent; }
 .cover .ico.big { width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 6px 16px #0009); }
-.cover .ico-emoji.big { font-size: 56px; }
 
 /* Bandeau de mise à jour du launcher */
 .update-bar {
@@ -162,6 +160,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .settings .row { display: flex; align-items: center; gap: 14px; }
 .settings code { flex: 1; background: var(--bg); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; margin: 10px 0 0; }
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
 .secondary { padding: 8px 14px; border-radius: 7px; background: var(--panel-2); }
 .secondary:hover { background: #2a3042; }
 
