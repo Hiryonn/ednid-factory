@@ -42,11 +42,11 @@
       "name": "Ednid Chat",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec salons textuels et vocaux, invitation par code\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "color": "#7c5cff",
       "download": "https://github.com/Hiryonn/Ednid-Chat/releases/latest/download/Ednid-Chat-Portable.exe",
       "executable": "Ednid Chat.exe",
-      "changelog": "Première version disponible dans Ednid Factory."
+      "changelog": "Le serveur Ednid Chat est intégré : plus rien à configurer au premier lancement."
     }
   ]
 }
