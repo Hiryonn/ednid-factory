@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' file: https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+        content="default-src 'self'; img-src 'self' file: https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co" />
   <title>Ednid Factory</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -13,9 +13,11 @@
     <nav class="tabs">
       <button class="tab active" data-view="library">Bibliothèque</button>
       <button class="tab" data-view="store">Boutique</button>
+      <button class="tab" data-view="friends">Amis</button>
       <button class="tab" data-view="settings">Paramètres</button>
     </nav>
     <div class="catalog-source" id="catalogSource"></div>
+    <div id="account" class="account"></div>
   </header>
 
   <div id="updateBar" class="update-bar hidden-bar"></div>
@@ -39,6 +41,9 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <script src="vendor/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="social.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

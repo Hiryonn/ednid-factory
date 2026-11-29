@@ -10,6 +10,7 @@ const ui = {
   catalogSource: 'local',
   state: null,
   progress: {}, // id -> { phase, received, total, message }
+  friendId: null, // profil d'ami affiché dans l'onglet Amis (null = liste)
 };
 
 const $ = (s) => document.querySelector(s);
@@ -68,6 +69,60 @@ async function refresh() {
   ui.state = await api.getState();
   render();
   ensureMedia();
+  syncSocial();
+}
+
+// ---------------------------------------------------------------------------
+// Profils et amis (src/social.js)
+// ---------------------------------------------------------------------------
+const hasSocial = () => typeof window.Social !== 'undefined';
+
+// Envoie la bibliothèque et le logiciel en cours d'utilisation (si connecté)
+function syncSocial() {
+  if (!hasSocial() || !ui.state) return;
+  const entries = allEntries();
+  Social.syncLibrary(entries);
+  const names = new Map(entries.map((e) => [e.id, e.name]));
+  Social.setRunning(ui.state.running.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id) })));
+}
+
+function renderAccount() {
+  $('#account').innerHTML = hasSocial() ? Social.chipHtml() : '';
+}
+
+// Réécrit le contenu sans perdre ce qui est en train d'être tapé dans un formulaire
+function setContentKeepingInputs(html) {
+  const root = $('#content');
+  const saved = {};
+  root.querySelectorAll('form[data-sform] input').forEach((i) => {
+    if (i.type !== 'password' || i === document.activeElement) saved[i.form.dataset.sform + ':' + i.name] = i.value;
+  });
+  const a = document.activeElement;
+  const focus = a && a.form && a.form.dataset && a.form.dataset.sform ? a.form.dataset.sform + ':' + a.name : null;
+  const caret = focus && typeof a.selectionStart === 'number' ? a.selectionStart : null;
+  root.innerHTML = html;
+  root.querySelectorAll('form[data-sform] input').forEach((i) => {
+    const k = i.form.dataset.sform + ':' + i.name;
+    if (k in saved) i.value = saved[k];
+    if (k === focus) {
+      i.focus();
+      if (caret != null) try { i.setSelectionRange(caret, caret); } catch { /* type email */ }
+    }
+  });
+}
+
+function renderFriends() {
+  if (!hasSocial()) {
+    $('#content').innerHTML = `<div class="empty">Les profils ne sont pas disponibles dans cette version.</div>`;
+    return;
+  }
+  const html = ui.friendId
+    ? Social.friendProfileHtml(ui.friendId, {
+        catalog: ui.catalog,
+        installedIds: new Set(allEntries().filter((e) => e.installed).map((e) => e.id)),
+      })
+    : Social.friendsHtml();
+  setContentKeepingInputs(html);
 }
 
 // ---------------------------------------------------------------------------
@@ -433,6 +488,7 @@ function renderSettings() {
           <span>Afficher les logiciels et jeux non installés dans la bibliothèque</span>
         </label>
       </div>
+      ${hasSocial() ? Social.settingsHtml() : ''}
       <div class="card">
         <h3>Dossier d'installation des logiciels</h3>
         <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
@@ -502,9 +558,11 @@ function render() {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
+  renderAccount();
   renderSidebar();
   if (ui.view === 'library') renderLibrary();
   else if (ui.view === 'store') renderStore();
+  else if (ui.view === 'friends') renderFriends();
   else renderSettings();
 }
 
@@ -586,6 +644,7 @@ document.addEventListener('click', async (ev) => {
   const tab = ev.target.closest('.tab');
   if (tab) {
     ui.view = tab.dataset.view;
+    if (ui.view === 'friends') ui.friendId = null;
     if (ui.view === 'library') return refresh();
     return render();
   }
@@ -660,4 +719,26 @@ api.onUpdater((u) => {
   ui.catalog = cat.apps;
   ui.catalogSource = cat.source;
   await refresh();
+  if (hasSocial()) {
+    Social.init({
+      onChange() {
+        if (!ui.state) return;
+        renderAccount();
+        if (ui.view === 'friends') renderFriends();
+        else if (ui.view === 'settings') renderSettings();
+        syncSocial();
+      },
+      navigate(to) {
+        if (to.view === 'app') {
+          ui.selected = to.appId;
+          ui.view = 'library';
+        } else {
+          ui.view = 'friends';
+          ui.friendId = to.friendId || null;
+        }
+        render();
+      },
+      toast,
+    });
+  }
 })();
