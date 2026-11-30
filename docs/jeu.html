@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Jeu partagé · Ednid Factory</title>
+  <style>
+    :root { --bg: #0f1117; --panel: #161a23; --line: #262c3b; --text: #e6e9f0; --muted: #8b93a7; --accent: #f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 20% 0%, #1e2a4a, var(--bg) 60%); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; padding: 24px; }
+    .card { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px #0008; }
+    .cover { height: 180px; background: linear-gradient(135deg, #3b4a6b, #0f1117) center / cover; }
+    .body { padding: 22px 24px 24px; }
+    .brand { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    h1 { margin: 6px 0 2px; font-size: 26px; }
+    .meta { color: var(--muted); font-size: 13px; }
+    p.desc { margin: 14px 0 0; white-space: pre-wrap; color: #cbd2df; }
+    .btn { display: block; text-align: center; margin-top: 20px; padding: 13px; border-radius: 9px; background: var(--accent); color: #111; font-weight: 700; text-decoration: none; }
+    .btn:hover { filter: brightness(1.08); }
+    .small { margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .small a { color: #93c5fd; }
+    .warn { margin-top: 14px; font-size: 12.5px; color: #fcd34d; }
+    .error { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="cover" id="cover"></div>
+    <div class="body">
+      <div class="brand">Ednid Factory · jeu partagé</div>
+      <h1 id="name">Chargement…</h1>
+      <div class="meta" id="meta"></div>
+      <p class="desc" id="desc"></p>
+      <a class="btn" id="open" href="#">Ouvrir dans Ednid Factory</a>
+      <div class="small">Le jeu s'ajoute à ta bibliothèque, prêt à installer.
+        Pas encore Ednid Factory ? <a href="https://github.com/Hiryonn/ednid-factory/releases/latest">Télécharger le launcher</a>, puis reclique sur le lien.</div>
+      <div class="warn">N'installe un jeu que si tu fais confiance à la personne qui te l'a envoyé.</div>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var data = (location.hash || '').slice(1);
+      var $ = function (id) { return document.getElementById(id); };
+      function fail(msg) {
+        $('name').textContent = 'Lien incomplet';
+        $('name').className = 'error';
+        $('meta').textContent = msg;
+        $('open').style.display = 'none';
+      }
+      if (!/^[A-Za-z0-9_-]+$/.test(data)) return fail('Ce lien de partage est coupé ou abîmé : demande à ton ami de te le renvoyer.');
+      var info;
+      try {
+        var b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+        var bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        info = JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        return fail('Ce lien de partage est coupé ou abîmé : demande à ton ami de te le renvoyer.');
+      }
+      var name = String(info.n || 'Jeu').slice(0, 80);
+      document.title = name + ' · Ednid Factory';
+      $('name').textContent = name;
+      var bits = [];
+      if (info.v) bits.push('version ' + String(info.v).slice(0, 30));
+      if (info.a) bits.push('par ' + String(info.a).slice(0, 60));
+      if (info.z > 0) bits.push((info.z / 1048576).toFixed(info.z > 1073741824 ? 0 : 1).replace('.', ',') + ' Mo');
+      $('meta').textContent = bits.join(' · ');
+      $('desc').textContent = String(info.t || '').slice(0, 600);
+      if (typeof info.c === 'string' && /^https:\/\/(github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//.test(info.c)) {
+        $('cover').style.backgroundImage = 'url("' + info.c.replace(/["\\]/g, '') + '")';
+      }
+      var direct = 'ednidfactory://jeu/' + data;
+      $('open').href = direct;
+      // Essaie d'ouvrir le launcher tout de suite (le navigateur peut demander la permission)
+      setTimeout(function () { location.href = direct; }, 600);
+    })();
+  </script>
+</body>
+</html>

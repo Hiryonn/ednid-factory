@@ -20,6 +20,7 @@ const ui = {
   queue: [], // file de téléchargements [{ id, name, background, active }]
   collection: '', // filtre de la bibliothèque : '' (tout), 'fav' ou id d'une collection
   libraryHome: true, // vue grille : page d'accueil de la bibliothèque (sinon fiche d'un logiciel)
+  share: {}, // partage en cours : id -> { step, sent, total, message }
 };
 const Ver = window.EdnidVersion;
 
@@ -73,6 +74,22 @@ function allEntries() {
       lastPlayed: inst?.lastPlayed,
     };
   });
+  // Jeux reçus par lien ou installés depuis l'Atelier
+  for (const x of s.shared || []) {
+    const inst = s.installed[x.id];
+    list.push({
+      ...x,
+      kind: 'game',
+      source: 'shared',
+      installed: !!inst,
+      installedVersion: inst?.version,
+      installedSize: inst?.installedSize || 0,
+      hasUpdate: !!inst && cmpVersion(x.version, inst.version) > 0 && x.version !== inst.skippedVersion,
+      previous: inst?.previous || null,
+      playtime: inst?.playtime || 0,
+      lastPlayed: inst?.lastPlayed,
+    });
+  }
   for (const g of s.exportedGames || []) list.push({ ...g, installed: true });
   for (const c of s.custom) {
     list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true });
@@ -86,6 +103,14 @@ function allEntries() {
     e.launchArgs = pr.args || '';
     e.startup = !!pr.startup;
     e.hasShortcut = shortcuts.has(e.id);
+    // Succès et sauvegardes (jeux avec le SDK) : manifeste du jeu exporté ou installé
+    const man = (s.manifests || {})[e.id];
+    e.achievementDefs = (e.source === 'exported' ? e.achievements : man && man.achievements) || [];
+    const got = (s.achievements || {})[e.id] || {};
+    e.achievementsUnlocked = e.achievementDefs.filter((a) => got[a.id]).length;
+    e.achievementsTotal = e.achievementDefs.length;
+    e.unlockedAt = got;
+    e.cloudSaves = e.installed && !!(e.source === 'exported' ? e.saves : man && man.saves);
     const m = mu[e.id] || {};
     e.ownBanner = !!e.banner;
     e.iconImage = m.icon || e.cover || null;
@@ -115,7 +140,10 @@ function syncSocial() {
   const entries = allEntries();
   Social.syncLibrary(entries);
   const names = new Map(entries.map((e) => [e.id, e.name]));
-  Social.setRunning(ui.state.running.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id) })));
+  const pres = ui.state.presence || {};
+  Social.setRunning(
+    ui.state.running.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id), ...(pres[id] ? { detail: pres[id] } : {}) }))
+  );
 }
 
 function renderAccount() {
@@ -493,7 +521,7 @@ function fmtDateTime(iso) {
 }
 function maintenanceCard(e) {
   const entries = (ui.state.journal || {})[e.id] || [];
-  const managed = e.installed && e.source === 'catalog';
+  const managed = e.installed && (e.source === 'catalog' || e.source === 'shared');
   if (!managed && !entries.length) return '';
   const btns = [];
   if (managed) {
@@ -668,6 +696,17 @@ function launchCard(e) {
           : ''
       }
     </div>
+    ${
+      e.cloudSaves
+        ? `<div class="cloud-line">☁ ${
+            !ui.state.settings?.cloudSaves
+              ? 'Sauvegardes en ligne désactivées (Paramètres).'
+              : ui.state.cloudConnected
+              ? 'Sauvegardes en ligne : récupérées avant chaque partie, envoyées après. <button class="link" data-act="cloud-sync">Synchroniser maintenant</button>'
+              : 'Connecte-toi à ton compte Ednid Factory pour retrouver tes sauvegardes sur un autre PC.'
+          }</div>`
+        : ''
+    }
     <label class="toggle" style="margin-top:12px">
       <input type="checkbox" data-pref="startup" ${e.startup ? 'checked' : ''} ${win ? '' : 'disabled'} />
       <span>Lancer ${esc(e.name)} au démarrage de Windows</span>
@@ -693,6 +732,66 @@ function collectionsCard(e) {
       <button class="mini-btn" type="submit">Ajouter</button>
     </form>
   </div>`;
+}
+
+// Carte « Partager » (jeux exportés par tes éditeurs) : lien pour un ami, Atelier
+function shareCard(e) {
+  if (e.source !== 'exported') return '';
+  const gh = ui.state.github || {};
+  const pub = (ui.state.published || {})[e.id];
+  const p = ui.share[e.id];
+  const current = pub && pub.version === (e.version || '1.0.0');
+  let body;
+  if (p && !['done', 'error'].includes(p.step)) {
+    const pct = p.total ? Math.round((p.sent / p.total) * 100) : 0;
+    const txt = { zip: 'Préparation du zip…', release: 'Création de la Release sur GitHub…', upload: `Envoi sur GitHub… ${fmtBytes(p.sent)} / ${fmtBytes(p.total)} (${pct} %)`, atelier: "Publication dans l'Atelier…" }[p.step] || 'Envoi…';
+    body = `<div class="progress"><div class="bar"><div class="fill ${p.step === 'upload' ? '' : 'pulse'}" style="width:${p.step === 'upload' ? pct : 100}%"></div></div><div class="txt">${esc(txt)}</div></div>`;
+  } else if (!gh.configured) {
+    body = `<p class="muted">Le partage n'est pas encore activé dans cette version d'Ednid Factory.</p>`;
+  } else if (!gh.login) {
+    body = `<p class="muted small" style="margin:0 0 10px">Le jeu est mis en ligne sur <b>ton</b> compte GitHub (gratuit), puis tu reçois un lien à envoyer. Ton ami clique dessus : le jeu apparaît dans sa bibliothèque Ednid Factory, prêt à installer.</p>
+      <div class="games-list"><button data-act="github-connect">🔑 Connecter mon compte GitHub</button></div>`;
+  } else {
+    const link = current ? `<div class="row share-link"><input class="input" readonly value="${esc(pub.link)}" />
+        <button class="mini-btn ok" data-act="copy-share">Copier</button></div>
+        <p class="muted small">Lien de la version ${esc(pub.version)} · colle-le à un ami (Midcord, Discord…).</p>` : '';
+    const atelier = pub && pub.atelierId
+      ? `<button data-act="atelier-open" data-id="${esc(pub.atelierId)}">🏪 Voir dans l'Atelier</button>
+         ${current && pub.atelierVersion !== pub.version ? `<button data-act="atelier-publish">⬆ Mettre à jour dans l'Atelier (${esc(pub.version)})</button>` : ''}`
+      : `<button data-act="atelier-publish" class="${e.atelierRequest ? 'hl' : ''}">🏪 Publier dans l'Atelier${e.atelierRequest ? ' (proposé par l\'éditeur)' : ''}</button>`;
+    body = `${link}
+      <div class="games-list" style="margin-top:${current ? 10 : 0}px">
+        ${current ? '' : `<button data-act="share">🔗 ${pub ? `Créer le lien de la version ${esc(e.version || '1.0.0')}` : 'Envoyer à un ami (créer le lien)'}</button>`}
+        ${atelier}
+      </div>
+      <p class="muted small">GitHub : @${esc(gh.login)} · <button class="link" data-act="github-disconnect">se déconnecter</button></p>`;
+  }
+  return `<div class="card"><h3>Partager</h3>${body}${p && p.step === 'error' ? `<p class="form-error">${esc(p.message)}</p>` : ''}</div>`;
+}
+
+// Bandeau d'un jeu reçu par lien ou installé depuis l'Atelier
+function sharedBox(e) {
+  if (e.source !== 'shared') return '';
+  return `<div class="shared-box">${
+    e.origin === 'atelier'
+      ? `🏪 Jeu de l'Atelier${e.author ? ` · par <b>${esc(e.author)}</b>` : ''} · <button class="link" data-act="atelier-open" data-id="${esc(e.atelierId || '')}">voir sa page</button>`
+      : `🔗 Partagé par lien${e.author ? ` · par <b>${esc(e.author)}</b>` : ''}`
+  } · N'installe que si tu fais confiance à la personne qui l'a créé.</div>`;
+}
+
+// Carte « Succès » (jeux qui utilisent le SDK)
+function achievementsCard(e) {
+  if (!e.achievementsTotal) return '';
+  const rows = e.achievementDefs.map((a) => {
+    const at = e.unlockedAt[a.id];
+    if (!at && a.hidden) return `<li class="locked"><span class="ach-ic">🔒</span><div><b>Succès secret</b><span>Continue à jouer pour le découvrir.</span></div></li>`;
+    return `<li class="${at ? 'got' : 'locked'}"><span class="ach-ic">${at ? '🏆' : '🔒'}</span><div><b>${esc(a.name)}</b>
+      <span>${esc(a.description || '')}${at ? ` · ${esc(fmtDate(at))}` : ''}</span></div></li>`;
+  });
+  const pct = Math.round((e.achievementsUnlocked / e.achievementsTotal) * 100);
+  return `<div class="card"><h3>Succès · ${e.achievementsUnlocked} / ${e.achievementsTotal}</h3>
+    <div class="progress" style="margin-bottom:12px"><div class="bar"><div class="fill" style="width:${pct}%"></div></div></div>
+    <ul class="achievements">${rows.join('')}</ul></div>`;
 }
 
 function renderDetail(e) {
@@ -744,8 +843,10 @@ function renderDetail(e) {
   if (e.installed) {
     extraBtns.push(`<button class="icon-btn fav-btn ${e.favorite ? 'on' : ''}" data-act="favorite" title="${e.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${e.favorite ? '★' : '☆'}</button>`);
   }
-  if (e.installed && (e.source === 'catalog' || e.source === 'exported')) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
-  if (e.installed && e.source === 'catalog') extraBtns.push(`<button class="icon-btn danger" data-act="uninstall">Désinstaller</button>`);
+  if (e.installed && ['catalog', 'exported', 'shared'].includes(e.source)) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
+  if (e.installed && (e.source === 'catalog' || e.source === 'shared')) extraBtns.push(`<button class="icon-btn danger" data-act="uninstall">Désinstaller</button>`);
+  if (e.source === 'shared') extraBtns.push(`<button class="icon-btn" data-act="copy-share">🔗 Lien</button>`);
+  if (e.source === 'shared' && !e.installed) extraBtns.push(`<button class="icon-btn danger" data-act="remove-shared">Retirer</button>`);
   if (e.source === 'custom') extraBtns.push(`<button class="icon-btn danger" data-act="remove">Retirer de la bibliothèque</button>`);
 
   setContentKeepingInputs(`
@@ -769,6 +870,7 @@ function renderDetail(e) {
       <div class="extra-btns">${extraBtns.join('')}</div>
     </div>
     ${errorLine}
+    ${sharedBox(e)}
     ${
       e.pending && !p
         ? `<div class="pending-box">✓ La version <b>${esc(e.pending.version)}</b> est téléchargée : elle s'installera à la fermeture de ${esc(e.name)}.</div>`
@@ -777,12 +879,14 @@ function renderDetail(e) {
     <div class="details">
       <div style="display:flex;flex-direction:column;gap:24px">
         ${galleryCard(e)}
+        ${achievementsCard(e)}
         <div class="card"><h3>À propos</h3><p>${esc(e.description || 'Pas de description.')}</p></div>
         ${historyCard(e)}
       </div>
       <div style="display:flex;flex-direction:column;gap:24px">
         <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
         ${requirementsCard(e)}
+        ${shareCard(e)}
         ${launchCard(e)}
         ${updatesCard(e)}
         ${collectionsCard(e)}
@@ -899,6 +1003,15 @@ function renderStore() {
 // ---------------------------------------------------------------------------
 // Paramètres
 // ---------------------------------------------------------------------------
+const hasAtelier = () => typeof window.Atelier !== 'undefined' && hasSocial();
+function renderAtelier() {
+  if (!hasAtelier()) {
+    $('#content').innerHTML = `<div class="empty">L'Atelier n'est pas disponible dans cette version.</div>`;
+    return;
+  }
+  setContentKeepingInputs(Atelier.html());
+}
+
 function renderSettings() {
   const s = ui.state;
   $('#content').innerHTML = `
@@ -923,6 +1036,26 @@ function renderSettings() {
       </div>`
           : ''
       }
+      <div class="card">
+        <h3>Jeux : partage et sauvegardes</h3>
+        <div class="row"><span style="flex:1">${
+          s.github?.login
+            ? `Compte GitHub connecté : <b>@${esc(s.github.login)}</b> (pour partager tes jeux)`
+            : s.github?.configured
+            ? 'Compte GitHub : non connecté (nécessaire seulement pour partager tes jeux)'
+            : "Partage des jeux : pas encore activé dans cette version"
+        }</span>${
+          s.github?.login
+            ? '<button class="secondary" data-act="github-disconnect">Déconnecter</button>'
+            : s.github?.configured
+            ? '<button class="secondary" data-act="github-connect">Connecter</button>'
+            : ''
+        }</div>
+        <label class="toggle" style="margin-top:12px">
+          <input type="checkbox" id="optCloudSaves" ${s.settings?.cloudSaves !== false ? 'checked' : ''} />
+          <span>Sauvegardes en ligne des jeux qui le permettent (avec ton compte Ednid Factory)</span>
+        </label>
+      </div>
       <div class="card">
         <h3>Mises à jour des logiciels</h3>
         <label class="toggle">
@@ -1050,6 +1183,7 @@ function render() {
   if (ui.view === 'library') renderLibrary();
   else if (ui.view === 'store') renderStore();
   else if (ui.view === 'friends') renderFriends();
+  else if (ui.view === 'atelier') renderAtelier();
   else renderSettings();
 }
 
@@ -1079,6 +1213,89 @@ async function runInstall(e, { force = false, release = null, quiet = false } = 
     ui.progress[e.id] = { phase: 'error', message: r.error };
   }
   return r;
+}
+
+// Petite fenêtre (code GitHub, lien à coller)
+function openDialog(html) {
+  const d = $('#dialog');
+  d.innerHTML = `<div class="dialog-box">${html}</div>`;
+  d.classList.remove('hidden-bar');
+  const f = d.querySelector('input:not([readonly])');
+  if (f) f.focus();
+}
+function closeDialog() {
+  $('#dialog').classList.add('hidden-bar');
+  $('#dialog').innerHTML = '';
+}
+
+async function githubConnect() {
+  const r = await api.githubConnect();
+  if (!r.ok) return toast(r.error, true);
+  openDialog(`<h3>Connexion à GitHub</h3>
+    <p>La page GitHub vient de s'ouvrir dans ton navigateur. Tape ce code :</p>
+    <div class="gh-code">${esc(r.userCode)} <button class="mini-btn" data-act="copy-code" data-code="${esc(r.userCode)}">Copier</button></div>
+    <p class="muted small">Puis clique sur « Authorize ». Ednid Factory pourra seulement créer et remplir ton dépôt public de jeux.
+      Page pas ouverte ? <button class="link" data-link="${esc(r.url)}">L'ouvrir</button></p>
+    <div class="progress"><div class="bar"><div class="fill pulse" style="width:100%"></div></div><div class="txt">En attente de GitHub…</div></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="mini-btn" data-act="github-cancel">Annuler</button></div>`);
+}
+
+// Partage d'un jeu exporté : Release GitHub + lien
+async function shareExported(e, { quiet = false } = {}) {
+  ui.share[e.id] = { step: 'zip' };
+  render();
+  const r = await api.shareGame(e.id);
+  if (!r.ok) {
+    ui.share[e.id] = { step: 'error', message: r.error };
+    if (r.code === 'GITHUB') delete ui.share[e.id];
+    await refresh();
+    if (r.code === 'GITHUB') githubConnect();
+    return null;
+  }
+  delete ui.share[e.id];
+  await navigator.clipboard.writeText(r.link).catch(() => {});
+  if (!quiet) toast(`Lien de ${e.name} copié ! Colle-le à un ami : le jeu apparaîtra dans sa bibliothèque.`);
+  await refresh();
+  return r;
+}
+
+async function publishAtelier(e) {
+  if (!hasSocial() || !Social.signedIn) return toast("Connecte-toi à ton compte Ednid Factory (en haut à droite) pour publier dans l'Atelier.", true);
+  let pub = (ui.state.published || {})[e.id];
+  if (!pub || pub.version !== (e.version || '1.0.0')) {
+    const r = await shareExported(e, { quiet: true });
+    if (!r) return;
+    pub = (ui.state.published || {})[e.id];
+  }
+  ui.share[e.id] = { step: 'atelier' };
+  render();
+  try {
+    const id = await Atelier.publish(pub, pub.atelierId);
+    await api.setPublished(e.id, { atelierId: id });
+    pub.atelierVersion = pub.version;
+    delete ui.share[e.id];
+    toast(`${e.name} est publié dans l'Atelier !`);
+  } catch (err) {
+    ui.share[e.id] = { step: 'error', message: err.message };
+  }
+  return refresh();
+}
+
+// Depuis l'Atelier : ajoute le jeu à la bibliothèque (et l'installe)
+async function installFromAtelier(g, info, install) {
+  const r = await api.sharedUpsert(info, g.id);
+  if (!r.ok) return toast(r.error, true);
+  await refresh();
+  ui.selected = r.entry.id;
+  ui.view = 'library';
+  ui.libraryHome = false;
+  $('#content').scrollTop = 0;
+  render();
+  const e = byId(r.entry.id);
+  if (install && e && !e.installed) {
+    await runInstall(e);
+    return refresh();
+  }
 }
 
 async function saveLaunchArgs(e, value) {
@@ -1115,6 +1332,53 @@ async function doAction(act, el) {
       );
       return refresh();
     }
+    case 'github-connect':
+      return githubConnect();
+    case 'github-cancel':
+      await api.githubCancel();
+      return closeDialog();
+    case 'github-disconnect':
+      if (!confirmInline('Déconnecter ton compte GitHub ?')) return;
+      await api.githubDisconnect();
+      return refresh();
+    case 'copy-code':
+      await navigator.clipboard.writeText(el.dataset.code).catch(() => {});
+      return toast('Code copié.');
+    case 'share':
+      return shareExported(e);
+    case 'copy-share': {
+      const link = e.source === 'exported' ? (ui.state.published || {})[e.id]?.link : (await api.shareLinkOf(e)).link;
+      if (!link) return;
+      await navigator.clipboard.writeText(link).catch(() => {});
+      return toast('Lien copié : colle-le à un ami (Midcord, Discord…).');
+    }
+    case 'atelier-publish':
+      return publishAtelier(e);
+    case 'atelier-open':
+      ui.view = 'atelier';
+      $('#content').scrollTop = 0;
+      render();
+      if (el.dataset.id && hasAtelier()) {
+        await Atelier.load();
+        return Atelier.openGame(el.dataset.id);
+      }
+      return;
+    case 'cloud-sync':
+      r = await api.cloudSync(e.id);
+      if (!r.ok) return toast(r.error, true);
+      return toast(r.downloaded ? 'Sauvegarde récupérée en ligne.' : r.uploaded ? 'Sauvegarde envoyée en ligne.' : 'Sauvegarde déjà à jour.');
+    case 'remove-shared':
+      await api.sharedRemove(e.id);
+      ui.selected = null;
+      toast(`${e.name} a été retiré de la bibliothèque.`);
+      return refresh();
+    case 'add-link':
+      return openDialog(`<h3>Ajouter un jeu par lien</h3>
+        <form class="add-link" data-sform="addlink"><input class="input" name="link" placeholder="https://hiryonn.github.io/ednid-factory/jeu.html#…" spellcheck="false" />
+        <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="mini-btn" type="button" data-act="dialog-close">Annuler</button><button class="mini-btn ok" type="submit">Ajouter</button></div></form>
+        <p class="muted small">Colle le lien qu'un ami t'a envoyé. Astuce : cliquer directement sur le lien fait la même chose.</p>`);
+    case 'dialog-close':
+      return closeDialog();
     case 'favorite':
       await api.libraryMeta('favorite', e.id, !e.favorite);
       toast(e.favorite ? `${e.name} retiré des favoris.` : `${e.name} ajouté aux favoris ★`);
@@ -1303,6 +1567,9 @@ document.addEventListener('click', async (ev) => {
   }
   const act = ev.target.closest('[data-act]');
   if (act) return doAction(act.dataset.act, act);
+  const aact = ev.target.closest('[data-aact]');
+  if (aact && hasAtelier()) return Atelier.action(aact.dataset.aact, aact);
+  if (ev.target.id === 'dialog') return; // clic à côté : rien (évite de fermer par erreur)
   const colDel = ev.target.closest('[data-col-del]');
   if (colDel) {
     const col = (ui.state.collections || []).find((c) => c.id === colDel.dataset.colDel);
@@ -1350,6 +1617,10 @@ document.addEventListener('change', async (ev) => {
   } else if (t.id === 'sortSel') {
     ui.state.settings = await api.setSetting('librarySort', t.value);
     render();
+  } else if (hasAtelier() && ui.view === 'atelier' && Atelier.change(t)) {
+    return;
+  } else if (t.id === 'optCloudSaves') {
+    ui.state.settings = await api.setSetting('cloudSaves', t.checked);
   } else if (t.id === 'optLaunchAtStartup') {
     ui.state.settings = await api.setSetting('launchAtStartup', t.checked);
   } else if (t.id === 'launchArgs' && ui.selected) {
@@ -1379,7 +1650,13 @@ document.addEventListener('submit', async (ev) => {
   if (!f.dataset || !f.dataset.sform) return;
   ev.preventDefault();
   const e = byId(ui.selected);
-  if (!e) return;
+  if (!e && !f.classList.contains('add-link') && !f.classList.contains('at-comment') && !f.classList.contains('at-report')) return;
+  if (f.classList.contains('add-link')) {
+    const r = await api.openShareLink(f.elements.link.value.trim());
+    if (r.ok) closeDialog();
+    return;
+  }
+  if (hasAtelier() && (f.classList.contains('at-comment') || f.classList.contains('at-report'))) return Atelier.submit(f);
   if (f.classList.contains('launch-form')) return f.elements.args.blur(); // l'événement « change » enregistre
   if (f.classList.contains('new-col')) {
     const name = f.elements.colname.value.trim();
@@ -1392,6 +1669,13 @@ document.addEventListener('submit', async (ev) => {
 });
 
 $('#viewToggle').addEventListener('click', () => doAction('view-toggle'));
+$('#addLink').addEventListener('click', () => doAction('add-link'));
+document.addEventListener('input', (ev) => {
+  if (hasAtelier() && ui.view === 'atelier') Atelier.input(ev.target);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !$('#dialog').classList.contains('hidden-bar')) closeDialog();
+});
 
 $('#search').addEventListener('input', (ev) => {
   ui.search = ev.target.value;
@@ -1433,6 +1717,51 @@ if (api.onQueue) {
   });
 }
 if (api.onAutoUpdated) api.onAutoUpdated((u) => toast(`${u.name} a été mis à jour automatiquement (version ${u.version}).`));
+if (api.onGithub) {
+  api.onGithub(async (g) => {
+    if (g.connected) {
+      closeDialog();
+      toast(`Compte GitHub connecté : @${g.login}`);
+    } else if (g.error) {
+      closeDialog();
+      toast(g.error, true);
+    }
+    if (ui.state) ui.state.github = { configured: g.configured, login: g.login, connecting: g.connecting };
+    render();
+  });
+}
+if (api.onShareProgress) {
+  api.onShareProgress((p) => {
+    if (p.step === 'done') delete ui.share[p.id];
+    else ui.share[p.id] = { ...ui.share[p.id], ...p };
+    if (ui.view === 'library' && ui.selected === p.id) renderLibrary();
+  });
+}
+if (api.onOpenEntry) {
+  api.onOpenEntry(async (p) => {
+    await refresh();
+    const e = byId(p.id);
+    if (!e) return;
+    ui.selected = p.id;
+    ui.view = 'library';
+    ui.libraryHome = false;
+    $('#content').scrollTop = 0;
+    render();
+    toast(e.installed ? `${e.name} est déjà dans ta bibliothèque.` : `${e.name} a été ajouté à ta bibliothèque : clique sur « Installer ».`);
+  });
+}
+if (api.onNotice) api.onNotice((n) => toast(n.message, !!n.error));
+if (api.onAchievement) api.onAchievement((a) => {
+  toast(`🏆 Succès débloqué dans ${byId(a.id)?.name || 'ton jeu'} : ${a.name}`);
+  refresh();
+});
+if (api.onPresence) {
+  api.onPresence((p) => {
+    if (!ui.state) return;
+    ui.state.presence = p;
+    syncSocial();
+  });
+}
 let libTimer = null;
 if (api.onLibraryChanged) {
   api.onLibraryChanged(() => {
@@ -1477,8 +1806,44 @@ api.onUpdater((u) => {
       /* hors ligne */
     }
   }, 60 * 60 * 1000);
+  if (hasAtelier()) {
+    Atelier.setup({
+      esc,
+      fmtDate,
+      fmtBytes,
+      toast,
+      confirmInline,
+      softwareName,
+      api,
+      rerender: () => ui.view === 'atelier' && renderAtelier(),
+      libraryEntry: (atelierId) => byId(`atelier-${atelierId}`),
+      installFromAtelier,
+      onUnpublished: (atelierId) => {
+        for (const [id, pub] of Object.entries(ui.state.published || {})) if (pub.atelierId === atelierId) api.setPublished(id, { atelierId: null });
+      },
+      // Nouvelle version d'un jeu de l'Atelier déjà dans la bibliothèque : on met sa fiche à jour
+      onGames: async (games) => {
+        let changed = false;
+        for (const x of ui.state.shared || []) {
+          const g = x.origin === 'atelier' && games.find((y) => `atelier-${y.id}` === x.id);
+          if (g && cmpVersion(g.version, x.version) > 0) {
+            await api.sharedUpsert({ name: g.name, version: g.version, download: g.download, sha256: g.sha256, executable: g.executable, author: Social.nameOf(g.owner), description: g.description, madeWith: g.made_with, cover: g.cover_url, size: g.size }, g.id);
+            changed = true;
+          }
+        }
+        if (changed) refresh();
+      },
+    });
+  }
   if (hasSocial()) {
     Social.init({
+      // Session du compte : sert aussi aux sauvegardes cloud des jeux
+      onSession(session) {
+        const cfg = window.EDNID_CONFIG || {};
+        api.cloudSession && api.cloudSession(
+          session ? { url: cfg.supabaseUrl, anonKey: cfg.supabaseAnonKey, token: session.access_token, userId: session.user.id } : null
+        ).then(() => refresh());
+      },
       onChange() {
         if (!ui.state) return;
         renderAccount();

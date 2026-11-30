@@ -196,3 +196,26 @@ await exportToLauncher({
 ```
 
 Le jeu apparaît aussitôt dans la bibliothèque du launcher. Sans le module, il suffit de mettre le jeu dans un sous-dossier de `Documents/Ednid Factory/Jeux` avec un fichier `ednid-game.json` (format visible dans *Paramètres*).
+
+Options en plus de `exportToLauncher` : `saves` (dossier des sauvegardes, ex. `'%APPDATA%/MonFangame/Save'`, ou relatif au dossier du jeu), `achievements` (`[{ id, name, description, hidden }]`) et `atelier: true` (le launcher propose alors de publier le jeu dans l'Atelier).
+
+### SDK des jeux : `sdk/ednid-game.js`
+
+À intégrer **une fois** dans le moteur commun de tes éditeurs ; tous les jeux exportés en profitent ensuite.
+
+```js
+const ednid = require('./ednid-game');
+ednid.unlock('chap1');                       // succès déclaré dans ednid-game.json
+ednid.setPresence('Chapitre 3 — Le pont');   // les amis voient « Utilise Mon jeu — Chapitre 3 »
+ednid.saveDir();                             // dossier de sauvegarde synchronisé (ou null)
+```
+
+Sans code : le **temps de jeu** et « joue à … » fonctionnent dès que le jeu est lancé par Ednid Factory (ou par son raccourci), et les **sauvegardes** déclarées avec `saves` sont envoyées en ligne à la fin de chaque partie et récupérées avant la suivante, sur n'importe quel PC (il faut être connecté à son compte Ednid Factory). Si une sauvegarde plus récente arrive d'un autre PC, celle de ce PC est gardée dans `%APPDATA%\Ednid Factory\sauvegardes` (5 copies).
+
+## Partager un jeu et l'Atelier
+
+- **Envoyer à un ami** (carte *Partager* d'un jeu exporté) : le launcher zippe le jeu et le publie en Release dans le dépôt public `ednid-jeux` de **ton** compte GitHub (créé tout seul), puis copie un lien `https://hiryonn.github.io/ednid-factory/jeu.html#…`. Ton ami clique : Ednid Factory s'ouvre (lien `ednidfactory://`) et le jeu apparaît dans sa bibliothèque, prêt à installer. Aussi : *+ Ajouter un jeu par lien* en bas de la barre latérale. Les liens ne sont acceptés que s'ils pointent vers une Release GitHub, avec l'empreinte SHA-256 du zip (vérifiée à l'installation).
+- **Connexion GitHub** : une seule fois, avec un code à taper sur github.com (pas de mot de passe). Le jeton est chiffré par Windows. Il faut l'application OAuth d'Ednid Factory : `GITHUB_CLIENT_ID` en haut de `main.js` (github.com → Settings → Developer settings → OAuth Apps, *Enable Device Flow* coché).
+- **Atelier** (onglet) : jeux publiés par la communauté, filtres par éditeur, tri (récents, mieux notés, plus joués), notes de 1 à 5, commentaires, nombre de joueurs. Publier : *Publier dans l'Atelier* sur la carte *Partager*. Tout est visible par tous ; chaque joueur peut **signaler** un jeu, qui est masqué à partir de 3 signalements. Hiryonn (modérateur) voit « À modérer » et peut masquer, remettre en ligne ou supprimer. Autres modérateurs : voir le début de `supabase/atelier.sql`.
+- **Statistiques des créateurs** : sur la page de ton jeu dans l'Atelier (visible par toi seul) : installations, joueurs, temps moyen et total, versions installées. Elles sont calculées à partir des bibliothèques que le launcher envoie déjà pour les amis ; les bibliothèques réglées sur « privée » ne sont pas comptées.
+- **Serveur** : exécuter une fois `supabase/atelier.sql` dans le projet Supabase de Midcord (après `launcher.sql`). Page des liens : GitHub Pages du dépôt, dossier `docs/`.

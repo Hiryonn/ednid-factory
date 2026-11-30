@@ -32,6 +32,7 @@
       "main.js",
       "media.js",
       "maintenance.js",
+      "partage.js",
       "preload.js",
       "src/**/*",
       "catalog.json",
