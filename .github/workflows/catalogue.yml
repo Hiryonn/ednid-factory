@@ -7,12 +7,15 @@ on:
   push:
     paths:
       - catalog.json
+      - news.json
+      - src/version.js
       - scripts/verifier-catalogue.js
       - scripts/catalogue-lib.js
       - .github/workflows/catalogue.yml
   pull_request:
     paths:
       - catalog.json
+      - news.json
   workflow_dispatch:
 
 permissions:

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' file: https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co" />
+        content="default-src 'self'; img-src 'self' file: https: data:; media-src 'self' https:; frame-src https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co" />
   <title>Ednid Factory</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -11,11 +11,12 @@
   <header class="topbar">
     <div class="brand"><img class="logo" src="../build/icon.png" alt="" /> Ednid Factory</div>
     <nav class="tabs">
-      <button class="tab active" data-view="library">Bibliothèque</button>
-      <button class="tab" data-view="store">Boutique</button>
+      <button class="tab active" data-view="library">Bibliothèque<span id="badgeLibrary" class="tab-badge hidden"></span></button>
+      <button class="tab" data-view="store">Boutique<span id="badgeStore" class="tab-badge dot hidden" title="Nouvelles actualités"></span></button>
       <button class="tab" data-view="friends">Amis</button>
       <button class="tab" data-view="settings">Paramètres</button>
     </nav>
+    <button id="queueBox" class="queue-box hidden" title="File de téléchargements"></button>
     <div class="catalog-source" id="catalogSource"></div>
     <div id="account" class="account"></div>
   </header>
@@ -41,6 +42,8 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <div id="lightbox" class="lightbox hidden-bar"></div>
+  <script src="version.js"></script>
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="social.js"></script>

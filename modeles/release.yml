@@ -48,7 +48,7 @@ jobs:
           }
           if (-not $ver -and (Test-Path VERSION)) { $ver = (Get-Content VERSION -Raw).Trim() }
           if (-not $name) { throw "Nom du logiciel introuvable : ajoute productName dans package.json ou remplis APP_NAME en haut de ce fichier." }
-          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Version introuvable ou incorrecte ('$ver') : mets-la dans package.json ou dans un fichier VERSION (ex. 1.2.3)." }
+          if ($ver -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$') { throw "Version introuvable ou incorrecte ('$ver') : mets-la dans package.json ou dans un fichier VERSION (ex. 1.2.3, ou 1.3.0-beta.1 pour une version de test)." }
           $tag = '${{ github.ref_name }}'
           if ('${{ github.ref_type }}' -eq 'tag' -and $tag -ne "v$ver") {
             throw "Le tag $tag ne correspond pas à la version du logiciel ($ver). Mets la version à jour, puis publie le tag v$ver."
@@ -120,3 +120,5 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           files: dist/${{ env.ZIP }}
+          # 1.3.0-beta.1 : pré-version (le launcher ne la propose qu'aux testeurs)
+          prerelease: ${{ contains(github.ref_name, '-') }}

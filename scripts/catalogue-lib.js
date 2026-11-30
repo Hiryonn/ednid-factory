@@ -1,6 +1,7 @@
 // Outils communs à verifier-catalogue.js et maj-catalogue.js (Node 18+, sans dépendance).
 'use strict';
 const crypto = require('crypto');
+const V = require('../src/version');
 
 const GH_RELEASE = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/(latest\/download|download\/([^/]+))\/([^/?#]+)$/;
 
@@ -43,10 +44,13 @@ async function sha256Of(url, assetInfo) {
 }
 
 /**
- * Met une entrée du catalogue à jour depuis une Release : version, lien fixe, sha256.
- * tag = null -> dernière Release. Renvoie { entry, before, asset } ; écrit le fichier.
+ * Met une entrée du catalogue à jour depuis une Release : version, lien fixe, sha256,
+ * date et taille. L'ancienne version passe dans « history » (historique de la boutique).
+ * Une pré-version (tag v1.3.0-beta.1, ou opts.beta) va dans « beta » sans toucher la
+ * version normale ; une version normale au moins aussi récente retire la pré-version.
+ * tag = null -> dernière Release. Renvoie { entry, before, asset, beta } ; écrit le fichier.
  */
-async function updateEntry(catalogFile, id, tag, changelog) {
+async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const fs = require('fs');
   const data = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
   const entry = data.apps.find((a) => a.id === id);
@@ -65,13 +69,51 @@ async function updateEntry(catalogFile, id, tag, changelog) {
   }
   if (!asset) throw new Error(`Aucun ${zipName} dans la Release ${rel.tag_name} (le build est peut-être encore en cours)`);
 
-  const before = entry.version;
-  entry.version = rel.tag_name.replace(/^v/, '');
-  entry.download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(asset.name)}`;
-  entry.sha256 = await sha256Of(entry.download, asset);
-  if (changelog) entry.changelog = changelog;
+  const version = rel.tag_name.replace(/^v/, '');
+  const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(asset.name)}`;
+  const sha256 = await sha256Of(download, asset);
+  const date = String(rel.published_at || rel.created_at || new Date().toISOString()).slice(0, 10);
+  const isBeta = !!opts.beta || V.isPrerelease(version);
+
+  let before;
+  if (isBeta) {
+    before = entry.beta ? entry.beta.version : entry.version;
+    entry.beta = { version, download, sha256, changelog: changelog || (entry.beta && entry.beta.changelog) || '', date };
+  } else {
+    before = entry.version;
+    if (entry.version && entry.version !== version) {
+      const history = Array.isArray(entry.history) ? entry.history.filter((h) => h && h.version !== entry.version) : [];
+      const old = { version: entry.version };
+      if (entry.date) old.date = entry.date;
+      if (entry.changelog) old.changelog = entry.changelog;
+      entry.history = [old, ...history].slice(0, 30);
+    }
+    entry.version = version;
+    entry.download = download;
+    entry.sha256 = sha256;
+    entry.date = date;
+    if (asset.size) entry.size = asset.size >= 1073741824 ? (asset.size / 1073741824).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(asset.size / 1048576)) + ' Mo';
+    if (changelog) entry.changelog = changelog;
+    if (entry.beta && V.compare(entry.beta.version, version) <= 0) delete entry.beta; // la version normale l'a rattrapée
+  }
   fs.writeFileSync(catalogFile, JSON.stringify(data, null, 2) + '\n');
-  return { entry, before, asset };
+  return { entry, before, asset, beta: isBeta };
 }
 
-module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry };
+/** Ajoute une actualité en tête de news.json (40 gardées). */
+function addNews(newsFile, item) {
+  const fs = require('fs');
+  let data = { items: [] };
+  try {
+    data = JSON.parse(fs.readFileSync(newsFile, 'utf8'));
+    if (!Array.isArray(data.items)) data.items = [];
+  } catch {
+    /* fichier absent : créé */
+  }
+  const n = { date: new Date().toISOString().slice(0, 10), type: 'announce', ...item };
+  data.items = [n, ...data.items.filter((x) => !(x && x.app && x.app === n.app && x.title === n.title))].slice(0, 40);
+  fs.writeFileSync(newsFile, JSON.stringify(data, null, 2) + '\n');
+  return n;
+}
+
+module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews };

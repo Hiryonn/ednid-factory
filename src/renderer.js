@@ -13,7 +13,13 @@ const ui = {
   friendId: null, // profil d'ami affiché dans l'onglet Amis (null = liste)
   blocked: {}, // id -> { action: 'install' | 'uninstall' | 'repair' | 'rollback', names } : logiciel encore ouvert
   journalAll: false, // journal complet affiché
+  historyAll: false, // historique des versions complet affiché
+  news: [], // actualités (news.json)
+  newsAll: false,
+  newsSince: null, // actualités plus récentes que cette date : marquées « Nouveau »
+  queue: [], // file de téléchargements [{ id, name, background, active }]
 };
+const Ver = window.EdnidVersion;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) =>
@@ -22,30 +28,42 @@ const esc = (s) =>
 // ---------------------------------------------------------------------------
 // Données
 // ---------------------------------------------------------------------------
-function cmpVersion(a, b) {
-  const pa = String(a || '0').split('.').map(Number);
-  const pb = String(b || '0').split('.').map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
-  }
-  return 0;
-}
+const cmpVersion = (a, b) => Ver.compare(a, b);
 
 /** Fusionne catalogue, jeux exportés et ajouts manuels en une seule liste. */
 function allEntries() {
   const s = ui.state;
   const list = ui.catalog.map((a) => {
     const inst = s.installed[a.id];
+    const prefs = (s.appPrefs || {})[a.id] || {};
+    // Version proposée : la version de test si on la reçoit et qu'elle est plus récente
+    const rel = Ver.effectiveRelease(a, prefs.beta);
+    const target = Ver.updateTarget(a, inst, prefs.beta); // une version abandonnée par un retour en arrière n'est pas reproposée
+    const pending = (s.pendingUpdates || {})[a.id];
     return {
       ...a,
       kind: a.kind || 'software',
       source: 'catalog',
+      stableVersion: a.version,
+      version: rel.version,
+      download: rel.download,
+      sha256: rel.sha256,
+      executable: rel.executable,
+      changelog: rel.changelog,
+      releaseDate: rel.date,
+      isBeta: rel.isBeta,
+      betaAvailable: Ver.hasBeta(a),
+      betaOn: !!prefs.beta,
+      autoPref: typeof prefs.autoUpdate === 'boolean' ? prefs.autoUpdate : null,
+      autoUpdate: typeof prefs.autoUpdate === 'boolean' ? prefs.autoUpdate : s.settings?.autoUpdate !== false,
       installed: !!inst,
       installedVersion: inst?.version,
-      // une version abandonnée par un retour en arrière n'est pas reproposée
-      hasUpdate: !!inst && cmpVersion(a.version, inst.version) > 0 && a.version !== inst.skippedVersion,
-      skippedVersion: inst && a.version === inst.skippedVersion ? inst.skippedVersion : null,
+      installedBeta: !!inst && Ver.isPrerelease(inst.version),
+      installedSize: inst?.installedSize || 0,
+      hasUpdate: !!target,
+      // mise à jour déjà téléchargée, qui s'installera à la fermeture du logiciel
+      pending: pending && target && pending.version === target.version ? pending : null,
+      skippedVersion: inst && rel.version === inst.skippedVersion ? inst.skippedVersion : null,
       previous: inst?.previous || null,
       // installé avant le correctif du téléchargement : le fichier peut être abîmé
       needsRepair: !!inst && inst.dl !== 2,
@@ -144,7 +162,8 @@ function fmtDate(iso) {
 }
 function fmtBytes(b) {
   if (!b) return '0 Mo';
-  return (b / 1024 / 1024).toFixed(1) + ' Mo';
+  if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2).replace('.', ',') + ' Go';
+  return (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' Mo';
 }
 function visual(e) {
   // Style d'image/couleur pour un fond
@@ -310,6 +329,7 @@ function renderSidebar() {
         <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
           <span class="mini ${e.iconImage ? '' : 'mini-empty'}">${iconHtml(e)}</span>
           <span class="name">${esc(e.name)}</span>
+          ${e.hasUpdate ? `<span class="upd-mark" title="${e.pending ? 'Mise à jour prête' : 'Mise à jour disponible'}">↑</span>` : ''}
           ${isRunning ? '<span class="dot" title="En cours"></span>' : ''}
         </button>`;
     }
@@ -327,25 +347,39 @@ function actionButton(e) {
   if (p && p.phase === 'verify') {
     return `<div class="progress"><div class="bar"><div class="fill pulse" style="width:100%"></div></div><div class="txt">Vérification des fichiers…</div></div>`;
   }
+  if (p && p.phase === 'queued') {
+    return `<div class="progress"><div class="bar"><div class="fill" style="width:0"></div></div>
+      <div class="txt">${p.background ? 'Mise à jour automatique en attente' : 'En attente'} (n° ${esc(p.position || '?')} dans la file de téléchargements)</div></div>
+      <button class="btn cancel" data-act="cancel">${p.background ? 'Plus tard' : 'Retirer'}</button>`;
+  }
   if (p && (p.phase === 'start' || p.phase === 'download' || p.phase === 'extract')) {
     const pct = p.total ? Math.round((p.received / p.total) * 100) : 0;
-    const txt =
+    let txt =
       p.phase === 'extract'
         ? 'Installation…'
+        : p.retrying
+        ? `Connexion perdue, reprise du téléchargement… (essai ${p.retrying})`
         : p.total
         ? `${fmtBytes(p.received)} / ${fmtBytes(p.total)} (${pct} %)`
+        : p.phase === 'start'
+        ? 'Préparation…'
         : `${fmtBytes(p.received)} téléchargés`;
+    if (p.phase === 'download' && !p.retrying) {
+      if (p.resumed) txt += ' · repris là où il s\'était arrêté';
+      if (p.throttled) txt += ' · débit limité pendant que tu joues';
+    }
+    if (p.background) txt = 'Mise à jour automatique · ' + txt;
     return `
       <div class="progress">
         <div class="bar"><div class="fill" style="width:${p.phase === 'extract' ? 100 : pct}%"></div></div>
         <div class="txt">${txt}</div>
       </div>
-      ${p.phase !== 'extract' ? `<button class="btn cancel" data-act="cancel">Annuler</button>` : ''}`;
+      ${p.phase !== 'extract' ? `<button class="btn cancel" data-act="cancel">${p.background ? 'Plus tard' : 'Annuler'}</button>` : ''}`;
   }
   // Déjà lancé (par exemple réduit dans la zone de notification) : on peut le réafficher
   if (ui.state.running.includes(e.id)) return `<button class="btn running" data-act="launch" title="Le logiciel tourne déjà : clique pour réafficher sa fenêtre">Afficher</button>`;
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
-  if (e.hasUpdate) return `<button class="btn update" data-act="install">Mettre à jour</button>`;
+  if (e.hasUpdate) return `<button class="btn update" data-act="install" ${e.pending ? 'title="Déjà téléchargée : installation immédiate"' : ''}>Mettre à jour${e.isBeta ? ' (test)' : ''}</button>`;
   if (e.needsRepair) {
     return `<button class="btn update" data-act="install" title="Installé avec l'ancienne version du launcher : le fichier peut être abîmé">Réparer</button>`;
   }
@@ -390,6 +424,128 @@ function maintenanceCard(e) {
     <div class="j-title">Journal</div>${list}</div>`;
 }
 
+// ---------------------------------------------------------------------------
+// Page boutique : galerie, vidéo, historique, configuration requise
+// ---------------------------------------------------------------------------
+const httpsUrl = (u) => typeof u === 'string' && /^https:\/\//.test(u);
+const shotsOf = (e) =>
+  (Array.isArray(e.screenshots) ? e.screenshots : [])
+    .map((x) => (typeof x === 'string' ? { src: x, caption: '' } : x && { src: x.src, caption: x.caption || '' }))
+    .filter((x) => x && httpsUrl(x.src));
+
+function youtubeId(u) {
+  const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u || '');
+  return m ? m[1] : null;
+}
+
+function galleryCard(e) {
+  const shots = shotsOf(e);
+  const video = httpsUrl(e.video) ? e.video : null;
+  if (!shots.length && !video) return '';
+  const yt = video && youtubeId(video);
+  const player = !video
+    ? ''
+    : yt
+    ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?rel=0" title="Vidéo de ${esc(e.name)}" allow="encrypted-media; picture-in-picture; fullscreen"></iframe></div>`
+    : `<div class="video"><video src="${esc(video)}" controls preload="metadata"></video></div>`;
+  const thumbs = shots
+    .map((x, i) => `<button class="shot" data-shot="${i}" title="${esc(x.caption)}"><img src="${esc(x.src)}" alt="${esc(x.caption)}" loading="lazy" /></button>`)
+    .join('');
+  return `<div class="card"><h3>Galerie</h3>${player}${thumbs ? `<div class="shots">${thumbs}</div>` : ''}</div>`;
+}
+
+function openLightbox(e, i) {
+  const shots = shotsOf(e);
+  if (!shots.length) return;
+  const n = (i + shots.length) % shots.length;
+  const lb = $('#lightbox');
+  lb.dataset.index = n;
+  lb.innerHTML = `
+    <button class="lb-close" data-lb="close" title="Fermer (Échap)">✕</button>
+    ${shots.length > 1 ? '<button class="lb-nav prev" data-lb="prev" title="Précédente">‹</button><button class="lb-nav next" data-lb="next" title="Suivante">›</button>' : ''}
+    <figure><img src="${esc(shots[n].src)}" alt="" />${shots[n].caption ? `<figcaption>${esc(shots[n].caption)}</figcaption>` : ''}
+      <div class="lb-count">${n + 1} / ${shots.length}</div></figure>`;
+  lb.classList.remove('hidden-bar');
+}
+const closeLightbox = () => $('#lightbox').classList.add('hidden-bar');
+
+function historyCard(e) {
+  if (e.source !== 'catalog') return e.changelog ? `<div class="card"><h3>Nouveautés</h3><p>${esc(e.changelog)}</p></div>` : '';
+  const rows = [];
+  const seen = new Set();
+  const add = (version, date, text, tag) => {
+    if (!version || seen.has(version)) return;
+    seen.add(version);
+    rows.push({ version, date, text, tag });
+  };
+  if (e.betaAvailable) add(e.beta.version, e.beta.date, e.beta.changelog, 'test');
+  add(e.stableVersion, e.date, e.stableChangelog ?? ui.catalog.find((a) => a.id === e.id)?.changelog, null);
+  for (const h of Array.isArray(e.history) ? e.history : []) if (h && h.version) add(h.version, h.date, h.changelog, null);
+  rows.sort((a, b) => cmpVersion(b.version, a.version));
+  if (!rows.some((r) => r.text)) return '';
+  const shown = ui.historyAll ? rows : rows.slice(0, 3);
+  return `<div class="card"><h3>Historique des versions</h3>
+    <ul class="history">${shown
+      .map(
+        (r) => `<li class="${r.version === e.installedVersion ? 'current' : ''}">
+          <div class="h-head"><b>${esc(r.version)}</b>${r.tag ? '<span class="badge beta">Test</span>' : ''}
+            ${r.version === e.installedVersion ? '<span class="badge ok">Installée</span>' : ''}
+            <span class="h-date">${r.date ? esc(fmtDate(r.date)) : ''}</span></div>
+          ${r.text ? `<p>${esc(r.text)}</p>` : ''}</li>`
+      )
+      .join('')}</ul>
+    ${rows.length > 3 ? `<button class="link" data-act="history-more">${ui.historyAll ? 'Voir moins' : `Toutes les versions (${rows.length})`}</button>` : ''}
+  </div>`;
+}
+
+const REQ_LABELS = { os: 'Système', cpu: 'Processeur', ram: 'Mémoire', gpu: 'Carte graphique', storage: 'Stockage', network: 'Réseau', other: 'Autre' };
+function requirementsCard(e) {
+  const r = e.requirements;
+  let rows = [];
+  if (typeof r === 'string' && r.trim()) rows = [['', r]];
+  else if (Array.isArray(r)) rows = r.filter((x) => typeof x === 'string' && x.trim()).map((x) => ['', x]);
+  else if (r && typeof r === 'object') rows = Object.entries(r).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [REQ_LABELS[k] || k, v]);
+  if (e.diskSpace) rows.push(['Espace disque', e.diskSpace]);
+  if (!rows.length) return '';
+  return `<div class="card"><h3>Configuration requise</h3>${rows
+    .map(([k, v]) => (k ? `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>` : `<div class="meta-row"><span>${esc(v)}</span></div>`))
+    .join('')}</div>`;
+}
+
+// Carte « Mises à jour » : automatiques ou non, versions de test
+function updatesCard(e) {
+  if (e.source !== 'catalog') return '';
+  const general = ui.state.settings?.autoUpdate !== false ? 'activées' : 'désactivées';
+  const sel = e.autoPref === true ? 'on' : e.autoPref === false ? 'off' : '';
+  const stable = ui.catalog.find((a) => a.id === e.id);
+  return `<div class="card"><h3>Mises à jour</h3>
+    ${
+      e.installed
+        ? `<label class="field">Mises à jour automatiques
+            <select data-pref="autoUpdate">
+              <option value="" ${sel === '' ? 'selected' : ''}>Réglage général (${general})</option>
+              <option value="on" ${sel === 'on' ? 'selected' : ''}>Toujours pour ${esc(e.name)}</option>
+              <option value="off" ${sel === 'off' ? 'selected' : ''}>Jamais pour ${esc(e.name)}</option>
+            </select></label>`
+        : ''
+    }
+    <label class="toggle" style="margin-top:12px">
+      <input type="checkbox" data-pref="beta" ${e.betaOn ? 'checked' : ''} />
+      <span>Recevoir les versions de test</span>
+    </label>
+    <p class="muted small">${
+      e.betaAvailable
+        ? `Version de test disponible : <b>${esc(e.beta.version)}</b>. Elle peut contenir des bugs.`
+        : 'Aucune version de test pour l\'instant : tu restes sur la version normale.'
+    }</p>
+    ${
+      e.installedBeta && !e.betaOn && stable && cmpVersion(stable.version, e.installedVersion) < 0
+        ? `<div class="games-list" style="margin-top:10px"><button data-act="install-stable">⬇ Revenir à la version normale ${esc(stable.version)}</button></div>`
+        : ''
+    }
+  </div>`;
+}
+
 function renderDetail(e) {
   const kindLabel = e.kind === 'game' ? 'Jeu' : 'Logiciel';
   const madeWith = e.madeWith
@@ -413,9 +569,12 @@ function renderDetail(e) {
 
   const metas = [
     ['Type', kindLabel],
-    e.installedVersion || e.version ? ['Version', e.installedVersion ? `${e.installedVersion}${e.hasUpdate ? ` → ${e.version}` : ''}` : e.version] : null,
+    e.installedVersion || e.version ? ['Version', e.installedVersion ? `${e.installedVersion}${e.hasUpdate ? ` → ${e.version}` : ''}` : e.version + (e.isBeta ? ' (test)' : '')] : null,
+    e.source === 'catalog' && (e.releaseDate || e.date) ? ['Mise à jour', fmtDate(e.releaseDate || e.date)] : null,
     e.author ? ['Auteur', e.author] : null,
-    e.size && !e.installed ? ['Taille', e.size] : null,
+    e.size ? ['Téléchargement', e.size] : null,
+    e.diskSpace && !e.installed ? ['Espace nécessaire', e.diskSpace] : null,
+    e.installed && e.installedSize ? ['Espace utilisé', fmtBytes(e.installedSize)] : null,
     ['Source', { catalog: 'Catalogue Ednid Factory', exported: 'Jeu exporté', custom: 'Ajout manuel' }[e.source]],
   ].filter(Boolean);
 
@@ -457,13 +616,21 @@ function renderDetail(e) {
       ${extraBtns.join('')}
     </div>
     ${errorLine}
+    ${
+      e.pending && !p
+        ? `<div class="pending-box">✓ La version <b>${esc(e.pending.version)}</b> est téléchargée : elle s'installera à la fermeture de ${esc(e.name)}.</div>`
+        : ''
+    }
     <div class="details">
       <div style="display:flex;flex-direction:column;gap:24px">
+        ${galleryCard(e)}
         <div class="card"><h3>À propos</h3><p>${esc(e.description || 'Pas de description.')}</p></div>
-        ${e.changelog ? `<div class="card"><h3>Nouveautés</h3><p>${esc(e.changelog)}</p></div>` : ''}
+        ${historyCard(e)}
       </div>
       <div style="display:flex;flex-direction:column;gap:24px">
         <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
+        ${requirementsCard(e)}
+        ${updatesCard(e)}
         ${createdGames}
         ${maintenanceCard(e)}
         ${
@@ -515,14 +682,57 @@ function tile(e) {
     </button>`;
 }
 
+// Fil d'actualités (news.json du dépôt)
+const NEWS_TYPES = { update: ['Mise à jour', 'upd'], new: ['Nouveau logiciel', 'ok'], announce: ['Annonce', ''], beta: ['Version de test', 'beta'] };
+const latestNewsDate = () => (ui.news[0] ? ui.news[0].date : null);
+const unreadNews = () => {
+  const seen = ui.state?.settings?.newsSeenAt;
+  return ui.news.filter((n) => !seen || Date.parse(n.date) > Date.parse(seen)).length;
+};
+
+function newsSection() {
+  if (!ui.news.length) return '';
+  const shown = ui.newsAll ? ui.news : ui.news.slice(0, 3);
+  const since = ui.newsSince;
+  return `<div class="section-title">Actualités</div>
+    <div class="news">${shown
+      .map((n) => {
+        const [label, cls] = NEWS_TYPES[n.type] || NEWS_TYPES.announce;
+        const fresh = !since || Date.parse(n.date) > Date.parse(since);
+        const app = n.app && ui.catalog.find((a) => a.id === n.app);
+        return `<article class="news-item ${fresh ? 'fresh' : ''}">
+          <div class="news-head"><span class="badge ${cls}">${esc(label)}</span>${fresh ? '<span class="badge new">Nouveau</span>' : ''}
+            <span class="h-date">${esc(fmtDate(n.date))}</span></div>
+          <div class="news-title">${esc(n.title)}</div>
+          ${n.text ? `<p>${esc(n.text)}</p>` : ''}
+          ${app || n.link ? `<div class="news-actions">
+            ${app ? `<button class="mini-btn" data-goto="${esc(app.id)}">Voir ${esc(app.name)}</button>` : ''}
+            ${n.link ? `<button class="mini-btn" data-link="${esc(n.link)}">En savoir plus ↗</button>` : ''}</div>` : ''}
+        </article>`;
+      })
+      .join('')}</div>
+    ${ui.news.length > 3 ? `<button class="link" data-act="news-more" style="margin-top:10px">${ui.newsAll ? 'Voir moins' : `Toutes les actualités (${ui.news.length})`}</button>` : ''}`;
+}
+
+// En ouvrant la Boutique : on garde le repère « Nouveau » pour cette visite, puis on marque tout comme lu
+async function markNewsSeen() {
+  ui.newsSince = ui.state.settings?.newsSeenAt || null;
+  const latest = latestNewsDate();
+  if (latest && unreadNews()) ui.state.settings = await api.setSetting('newsSeenAt', latest);
+  renderBadges();
+}
+
 function renderStore() {
   const entries = allEntries().filter((e) => e.source === 'catalog');
   const soft = entries.filter((e) => e.kind === 'software');
   const games = entries.filter((e) => e.kind === 'game');
+  const updates = entries.filter((e) => e.hasUpdate && !ui.progress[e.id]);
   $('#content').innerHTML = `
     <div class="store">
-      <h2>Boutique Ednid Factory</h2>
-      <div class="sub">Tous les logiciels et jeux publiés par Ednid Factory.</div>
+      <div class="store-head"><div><h2>Boutique Ednid Factory</h2>
+        <div class="sub">Tous les logiciels et jeux publiés par Ednid Factory.</div></div>
+        ${updates.length ? `<button class="btn update" data-act="update-all">Tout mettre à jour (${updates.length})</button>` : ''}</div>
+      ${newsSection()}
       <div class="section-title">Logiciels</div>
       <div class="grid">${soft.map(tile).join('') || '<div style="color:var(--muted)">Aucun logiciel publié.</div>'}</div>
       <div class="section-title">Jeux</div>
@@ -544,6 +754,27 @@ function renderSettings() {
           <input type="checkbox" id="optShowUninstalled" ${s.settings?.showUninstalled ? 'checked' : ''} />
           <span>Afficher les logiciels et jeux non installés dans la bibliothèque</span>
         </label>
+      </div>
+      <div class="card">
+        <h3>Mises à jour des logiciels</h3>
+        <label class="toggle">
+          <input type="checkbox" id="optAutoUpdate" ${s.settings?.autoUpdate !== false ? 'checked' : ''} />
+          <span>Mettre à jour automatiquement les logiciels et les jeux</span>
+        </label>
+        <p class="muted small">Les mises à jour se téléchargent en arrière-plan et s'installent quand le logiciel est fermé (ou dès sa fermeture s'il est ouvert). Tu peux choisir autrement pour chaque logiciel, sur sa page.</p>
+        <div class="row" style="margin-top:10px"><button class="secondary" data-act="auto-check">Rechercher maintenant</button></div>
+      </div>
+      <div class="card">
+        <h3>Téléchargements</h3>
+        <label class="toggle">
+          <input type="checkbox" id="optThrottle" ${s.settings?.throttleWhilePlaying !== false ? 'checked' : ''} />
+          <span>Limiter le débit pendant qu'un logiciel ou un jeu est ouvert</span>
+        </label>
+        <label class="field" style="margin-top:10px">Débit maximum
+          <select id="optThrottleRate">${[0.5, 1, 2, 5, 10]
+            .map((v) => `<option value="${v}" ${Number(s.settings?.throttleMBps || 2) === v ? 'selected' : ''}>${String(v).replace('.', ',')} Mo/s</option>`)
+            .join('')}</select></label>
+        <p class="muted small">Les logiciels s'installent l'un après l'autre. Un téléchargement coupé reprend là où il s'était arrêté.</p>
       </div>
       ${hasSocial() ? Social.settingsHtml() : ''}
       <div class="card">
@@ -609,9 +840,40 @@ function renderUpdateBar() {
   } else bar.classList.add('hidden-bar');
 }
 
+// Pastilles des onglets : mises à jour disponibles, actualités non lues
+function renderBadges() {
+  if (!ui.state) return;
+  const n = allEntries().filter((e) => e.hasUpdate).length;
+  const lib = $('#badgeLibrary');
+  lib.textContent = n;
+  lib.title = `${n} mise${n > 1 ? 's' : ''} à jour disponible${n > 1 ? 's' : ''}`;
+  lib.classList.toggle('hidden', !n);
+  $('#badgeStore').classList.toggle('hidden', !unreadNews());
+}
+
+// Indicateur de la file de téléchargements (barre du haut)
+function renderQueueBox() {
+  const box = $('#queueBox');
+  const q = ui.queue || [];
+  if (!q.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  const act = q.find((j) => j.active) || q[0];
+  const p = ui.progress[act.id] || {};
+  const pct = p.total ? Math.round((p.received / p.total) * 100) + ' %' : p.phase === 'extract' ? 'installation' : '…';
+  const waiting = q.length - 1;
+  box.innerHTML = `⬇ <b>${esc(act.name)}</b> ${esc(pct)}${waiting ? ` <span class="muted">· ${waiting} en attente</span>` : ''}`;
+  box.title = q.map((j, i) => `${i + 1}. ${j.name}${j.background ? ' (mise à jour automatique)' : ''}`).join('\n');
+  box.dataset.goto = act.id;
+  box.classList.remove('hidden');
+}
+
 function render() {
   if (!ui.state) return;
   renderUpdateBar();
+  renderBadges();
+  renderQueueBox();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
@@ -623,33 +885,71 @@ function render() {
   else renderSettings();
 }
 
-async function doAction(act) {
+// Installe (ou met à jour) : la demande rejoint la file de téléchargements
+async function runInstall(e, { force = false, release = null, quiet = false } = {}) {
+  const rel = release || e;
+  delete ui.blocked[e.id];
+  ui.progress[e.id] = { phase: 'start', received: 0, total: 0 };
+  render();
+  const r = await api.install({
+    id: e.id,
+    name: e.name,
+    download: rel.download,
+    executable: rel.executable,
+    version: rel.version,
+    kind: e.kind,
+    sha256: rel.sha256,
+    size: e.size,
+    diskSpace: e.diskSpace,
+    closeRunning: force,
+  });
+  delete ui.progress[e.id];
+  if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'install', names: r.names };
+  else if (r.ok) quiet || toast(`${e.name} est installé${e.installed ? ` en version ${rel.version}` : ''} !`);
+  else if (r.error !== 'Annulé' && r.error !== 'Remplacé') {
+    toast(`${e.name} : ${r.error}`, true);
+    ui.progress[e.id] = { phase: 'error', message: r.error };
+  }
+  return r;
+}
+
+async function doAction(act, el) {
   const e = byId(ui.selected);
   let r;
   switch (act) {
     case 'install':
     case 'force-install':
-      delete ui.blocked[e.id];
-      ui.progress[e.id] = { phase: 'start', received: 0, total: 0 };
-      render();
-      r = await api.install({
-        id: e.id,
-        name: e.name,
-        download: e.download,
-        executable: e.executable,
-        version: e.version,
-        kind: e.kind,
-        sha256: e.sha256,
-        closeRunning: act === 'force-install',
-      });
-      delete ui.progress[e.id];
-      if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'install', names: r.names };
-      else if (r.ok) toast(`${e.name} est installé !`);
-      else if (r.error !== 'Annulé') {
-        toast(r.error, true);
-        ui.progress[e.id] = { phase: 'error', message: r.error };
-      }
+      await runInstall(e, { force: act === 'force-install' });
       return refresh();
+    case 'install-stable': {
+      const stable = ui.catalog.find((a) => a.id === e.id);
+      if (!stable || !confirmInline(`Revenir à la version normale ${stable.version} de ${e.name} ?`)) return;
+      await runInstall(e, { release: stable });
+      return refresh();
+    }
+    case 'update-all': {
+      const list = allEntries().filter((x) => x.source === 'catalog' && x.hasUpdate && !ui.progress[x.id]);
+      if (!list.length) return;
+      toast(`${list.length} mise${list.length > 1 ? 's' : ''} à jour ajoutée${list.length > 1 ? 's' : ''} à la file de téléchargements.`);
+      const results = await Promise.all(list.map((x) => runInstall(x, { quiet: true })));
+      const done = results.filter((x) => x.ok).length;
+      const blocked = list.filter((x, i) => results[i].code === 'RUNNING').map((x) => x.name);
+      toast(
+        `${done} logiciel${done > 1 ? 's' : ''} mis à jour.` + (blocked.length ? ` Encore ouvert${blocked.length > 1 ? 's' : ''} : ${blocked.join(', ')}.` : ''),
+        results.some((x) => !x.ok && x.code !== 'RUNNING' && x.error !== 'Annulé')
+      );
+      return refresh();
+    }
+    case 'auto-check':
+      await api.autoUpdateCheck();
+      toast('Recherche des mises à jour lancée.');
+      return refresh();
+    case 'history-more':
+      ui.historyAll = !ui.historyAll;
+      return render();
+    case 'news-more':
+      ui.newsAll = !ui.newsAll;
+      return render();
     case 'repair':
     case 'force-repair':
       delete ui.blocked[e.id];
@@ -765,8 +1065,10 @@ function confirmInline(msg) {
 document.addEventListener('click', async (ev) => {
   const tab = ev.target.closest('.tab');
   if (tab) {
+    if (ui.view !== tab.dataset.view) $('#content').scrollTop = 0;
     ui.view = tab.dataset.view;
     if (ui.view === 'friends') ui.friendId = null;
+    if (ui.view === 'store') markNewsSeen();
     if (ui.view === 'library') return refresh();
     return render();
   }
@@ -777,23 +1079,59 @@ document.addEventListener('click', async (ev) => {
   }
   if (ev.target.closest('[data-goto-store]')) {
     ui.view = 'store';
+    markNewsSeen();
     return render();
   }
   const item = ev.target.closest('.lib-item, [data-goto]');
   if (item) {
     ui.selected = item.dataset.id || item.dataset.goto;
     ui.journalAll = false;
+    ui.historyAll = false;
     ui.view = 'library';
     return render();
   }
   const act = ev.target.closest('[data-act]');
-  if (act) return doAction(act.dataset.act);
+  if (act) return doAction(act.dataset.act, act);
+  const link = ev.target.closest('[data-link]');
+  if (link) return api.openExternal(link.dataset.link);
+  const shot = ev.target.closest('[data-shot]');
+  if (shot) return openLightbox(byId(ui.selected), Number(shot.dataset.shot));
+  const lb = ev.target.closest('[data-lb]');
+  if (lb || ev.target.id === 'lightbox') {
+    const i = Number($('#lightbox').dataset.index);
+    if (!lb || lb.dataset.lb === 'close') return closeLightbox();
+    return openLightbox(byId(ui.selected), i + (lb.dataset.lb === 'next' ? 1 : -1));
+  }
+});
+
+document.addEventListener('keydown', (ev) => {
+  if ($('#lightbox').classList.contains('hidden-bar')) return;
+  const i = Number($('#lightbox').dataset.index);
+  if (ev.key === 'Escape') closeLightbox();
+  else if (ev.key === 'ArrowRight') openLightbox(byId(ui.selected), i + 1);
+  else if (ev.key === 'ArrowLeft') openLightbox(byId(ui.selected), i - 1);
 });
 
 document.addEventListener('change', async (ev) => {
-  if (ev.target.id === 'optShowUninstalled') {
-    ui.state.settings = await api.setSetting('showUninstalled', ev.target.checked);
+  const t = ev.target;
+  if (t.id === 'optShowUninstalled') {
+    ui.state.settings = await api.setSetting('showUninstalled', t.checked);
     renderSidebar();
+  } else if (t.id === 'optAutoUpdate') {
+    ui.state.settings = await api.setSetting('autoUpdate', t.checked);
+    render();
+  } else if (t.id === 'optThrottle') {
+    ui.state.settings = await api.setSetting('throttleWhilePlaying', t.checked);
+  } else if (t.id === 'optThrottleRate') {
+    ui.state.settings = await api.setSetting('throttleMBps', Number(t.value));
+  } else if (t.dataset.pref && ui.selected) {
+    const value = t.dataset.pref === 'beta' ? t.checked : t.value === 'on' ? true : t.value === 'off' ? false : null;
+    await api.setAppPref(ui.selected, t.dataset.pref, value);
+    if (t.dataset.pref === 'beta') {
+      const e = byId(ui.selected);
+      toast(value ? (e && e.betaAvailable ? `Versions de test activées : ${e.beta.version} est proposée.` : 'Versions de test activées. Aucune pour l\'instant.') : 'Versions de test désactivées.');
+    }
+    refresh();
   }
 });
 
@@ -821,9 +1159,29 @@ $('#addSoftware').addEventListener('click', async () => {
 
 api.onProgress((p) => {
   if (p.phase === 'done') delete ui.progress[p.id];
+  else if (p.phase === 'download' && !p.retrying) ui.progress[p.id] = { ...ui.progress[p.id], ...p, retrying: 0 };
   else ui.progress[p.id] = { ...ui.progress[p.id], ...p };
   if (ui.view === 'library' && ui.selected === p.id) renderLibrary();
+  renderQueueBox();
 });
+if (api.onQueue) {
+  api.onQueue((q) => {
+    const before = new Set((ui.queue || []).map((j) => j.id));
+    ui.queue = q;
+    // retiré de la file sans résultat (mise à jour automatique terminée…) : on nettoie
+    for (const id of before) if (!q.some((j) => j.id === id) && ui.progress[id] && ui.progress[id].phase !== 'error') delete ui.progress[id];
+    renderQueueBox();
+    if (ui.view === 'store') renderStore();
+  });
+}
+if (api.onAutoUpdated) api.onAutoUpdated((u) => toast(`${u.name} a été mis à jour automatiquement (version ${u.version}).`));
+let libTimer = null;
+if (api.onLibraryChanged) {
+  api.onLibraryChanged(() => {
+    clearTimeout(libTimer);
+    libTimer = setTimeout(refresh, 300);
+  });
+}
 api.onStatus((s) => {
   if (s.error) toast(s.error, true);
   refresh();
@@ -845,7 +1203,22 @@ api.onUpdater((u) => {
   const cat = await api.getCatalog();
   ui.catalog = cat.apps;
   ui.catalogSource = cat.source;
+  if (api.getNews) ui.news = (await api.getNews().catch(() => ({ items: [] }))).items || [];
   await refresh();
+  ui.queue = ui.state.queue || [];
+  renderQueueBox();
+  // Catalogue et actualités relus toutes les heures (nouvelles versions publiées)
+  setInterval(async () => {
+    try {
+      const c = await api.getCatalog();
+      ui.catalog = c.apps;
+      ui.catalogSource = c.source;
+      if (api.getNews) ui.news = (await api.getNews()).items || [];
+      refresh();
+    } catch {
+      /* hors ligne */
+    }
+  }, 60 * 60 * 1000);
   if (hasSocial()) {
     Social.init({
       onChange() {

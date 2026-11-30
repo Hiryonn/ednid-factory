@@ -71,8 +71,10 @@ Sur la page de chaque logiciel, la carte *Personnaliser* permet de choisir une a
 ## Ce qu'il fait
 
 - **Bibliothèque** : deux rayons, *Logiciels* et *Jeux*, avec recherche et filtres.
-- **Boutique** : lit le catalogue en ligne et installe en un clic (téléchargement avec progression, annulation, extraction).
-- **Mises à jour** : si la version du catalogue est plus récente que celle installée, le bouton devient *Mettre à jour*.
+- **Boutique** : lit le catalogue en ligne et installe en un clic. Fil d'actualités en haut (`news.json`), bouton *Tout mettre à jour*. Chaque page a une galerie de captures, une vidéo, l'historique des versions, la taille du téléchargement, l'espace disque nécessaire et la configuration requise (si le catalogue les indique).
+- **File de téléchargements** : les installations se font l'une après l'autre (indicateur en haut à droite). Un téléchargement coupé (Wi-Fi, mise en veille) reprend là où il s'était arrêté, même après un redémarrage. Pendant qu'un logiciel ou un jeu est ouvert, le débit est limité (2 Mo/s par défaut, réglable dans Paramètres → Téléchargements).
+- **Mises à jour automatiques** : téléchargées en arrière-plan, installées tout de suite si le logiciel est fermé, sinon à sa fermeture (ou à son prochain lancement depuis le launcher). Réglage général dans Paramètres, et par logiciel sur sa page (carte *Mises à jour*). La pastille sur *Bibliothèque* compte les mises à jour disponibles. Le catalogue est relu toutes les heures.
+- **Versions de test** : case « Recevoir les versions de test » sur la page d'un logiciel. Le launcher propose alors la pré-version du catalogue (champ `beta`) si elle est plus récente. Décocher la case propose de revenir à la version normale.
 - **Lancement** + **temps d'utilisation** et date de dernière session.
 - **Jeux créés par tes éditeurs** : détectés automatiquement dans `Documents/Ednid Factory/Jeux`, avec le badge « Créé avec … ». La page d'un logiciel liste les jeux créés avec lui.
 - **Ajout manuel** d'un jeu ou d'un logiciel (n'importe quel `.exe`).
@@ -91,15 +93,17 @@ Copie `modeles/release.yml` dans le dépôt du logiciel, sous `.github/workflows
 
 Double-clique sur `publier-logiciel.bat` dans le dossier du logiciel (le dossier `ednid-factory` doit être à côté, comme dans GitHub Desktop). Le script :
 
-1. demande le type de version (correction, nouveautés, grosse version) et ce qui change ;
+1. demande le type de version (correction, nouveautés, grosse version, **version de test**) et ce qui change ;
 2. met la version à jour (`package.json` ou `VERSION`), enregistre et envoie le tag `vX.Y.Z` ;
 3. attend que GitHub ait construit le zip et l'ait mis dans la Release (3 à 6 minutes) ;
-4. met à jour l'entrée du catalogue (version, lien, SHA-256, nouveautés), la vérifie et l'envoie.
+4. met à jour l'entrée du catalogue (version, lien, SHA-256, date, taille, nouveautés ; l'ancienne version passe dans `history`), ajoute une actualité dans `news.json`, vérifie le tout et l'envoie.
 
 Sans questions : `publier-logiciel.bat 1.2.0 "Ce qui change"` ou `publier-logiciel.bat correction "Ce qui change"`.
+
+**Version de test** (choix 4, ou `publier-logiciel.bat test "Ce qui change"`) : publie `1.3.0-beta.1` (puis `-beta.2`…) comme pré-version GitHub et la range dans le champ `beta` du catalogue, sans toucher la version normale. Seuls ceux qui ont coché « Recevoir les versions de test » la reçoivent. La version normale suivante (choix 1 après une bêta = `1.3.0`) retire le champ `beta`. Il faut la dernière version de `modeles/release.yml` dans le dépôt du logiciel (elle accepte les numéros `-beta.N` et marque la Release comme pré-version).
 Nécessite Node.js et Git (celui de GitHub Desktop convient). Si une étape échoue, le script dit où en est la publication et quoi faire.
 
-Pour mettre seulement le catalogue à jour depuis une Release existante : `node scripts/maj-catalogue.js <id> [vX.Y.Z]`.
+Pour mettre seulement le catalogue à jour depuis une Release existante : `node scripts/maj-catalogue.js <id> [vX.Y.Z]` (une version `vX.Y.Z-beta.N` va dans `beta`).
 
 ### Format d'une entrée de `catalog.json`
 
@@ -116,15 +120,54 @@ Pour mettre seulement le catalogue à jour depuis une Release existante : `node 
   "executable": "Ednid Paint.exe",
   "sha256": "64 caractères hexadécimaux",
   "changelog": "…",
-  "madeWith": "ednid-pokemon-studio"  // pour un jeu : le logiciel qui l'a créé
+  "madeWith": "ednid-pokemon-studio", // pour un jeu : le logiciel qui l'a créé
+
+  // Facultatif : page boutique
+  "date": "2026-11-30",               // date de la version (rempli par publier-logiciel)
+  "size": "112 Mo",                   // taille du téléchargement (rempli par publier-logiciel)
+  "diskSpace": "350 Mo",              // espace disque nécessaire (vérifié avant d'installer)
+  "screenshots": ["https://…/1.png", { "src": "https://…/2.png", "caption": "Salons vocaux" }],
+  "video": "https://www.youtube.com/watch?v=…",   // YouTube, ou un fichier .mp4 / .webm en https
+  "requirements": { "os": "Windows 10 ou 11 (64 bits)", "ram": "4 Go", "gpu": "…", "network": "Connexion Internet" },
+  "history": [ { "version": "0.9.0", "date": "2026-11-20", "changelog": "…" } ], // rempli par publier-logiciel
+
+  // Facultatif : version de test (remplie par publier-logiciel, choix « version de test »)
+  "beta": {
+    "version": "1.1.0-beta.1",
+    "download": "https://github.com/Hiryonn/ednid-paint/releases/download/v1.1.0-beta.1/Ednid-Paint-win.zip",
+    "sha256": "…",
+    "changelog": "…",
+    "date": "2026-11-30"
+  }
 }
 ```
 
-Obligatoires : `id`, `kind`, `name`, `version`, `download`, `executable`, `sha256`. Le lien doit viser une version précise (`/releases/download/vX.Y.Z/`), pas `latest` : sinon l'empreinte ne correspondrait plus dès la version suivante.
+Obligatoires : `id`, `kind`, `name`, `version`, `download`, `executable`, `sha256`. Le lien doit viser une version précise (`/releases/download/vX.Y.Z/`), pas `latest` : sinon l'empreinte ne correspondrait plus dès la version suivante. Les captures et la vidéo doivent être en `https://` (par exemple des images ajoutées à une Release ou à un dossier `docs/` du dépôt, lien « raw »).
+
+### Actualités : `news.json`
+
+Le fil en haut de la Boutique est lu dans `news.json` du dépôt, comme le catalogue. `publier-logiciel.bat` y ajoute une actualité à chaque version normale. Pour une annonce, ajoute un élément en haut de la liste :
+
+```json
+{
+  "items": [
+    {
+      "date": "2026-12-01",
+      "type": "announce",               // update, new (nouveau logiciel), announce ou beta
+      "title": "Soirée de test samedi",
+      "text": "…",
+      "app": "ednid-chat",              // facultatif : bouton « Voir Midcord »
+      "link": "https://…"               // facultatif : bouton « En savoir plus »
+    }
+  ]
+}
+```
+
+Les actualités plus récentes que la dernière visite de la Boutique sont marquées « Nouveau » (point bleu sur l'onglet).
 
 ### Contrôle automatique
 
-À chaque envoi de `catalog.json`, l'action **Catalogue** (onglet *Actions*) vérifie : JSON valide, champs obligatoires, identifiants uniques, numéros de version, lien qui répond et qui correspond à la version, empreinte SHA-256 identique à celle du fichier publié. En cas d'erreur, l'envoi est marqué en rouge et la ligne fautive est indiquée. Même contrôle sur ton PC : `node scripts/verifier-catalogue.js`.
+À chaque envoi de `catalog.json` ou de `news.json`, l'action **Catalogue** (onglet *Actions*) vérifie : JSON valide, champs obligatoires, identifiants uniques, numéros de version, lien qui répond et qui correspond à la version (aussi pour la version de test), empreinte SHA-256 identique à celle du fichier publié, format des champs facultatifs et des actualités. En cas d'erreur, l'envoi est marqué en rouge et la ligne fautive est indiquée. Même contrôle sur ton PC : `node scripts/verifier-catalogue.js`.
 
 Le launcher lit `catalog.json` directement dans le dépôt (adresse `CATALOG_URL` en haut de `main.js`). Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
 

@@ -2,6 +2,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('ednid', {
   getCatalog: () => ipcRenderer.invoke('get-catalog'),
+  getNews: () => ipcRenderer.invoke('get-news'),
+  openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  setAppPref: (id, key, value) => ipcRenderer.invoke('set-app-pref', id, key, value),
+  autoUpdateCheck: () => ipcRenderer.invoke('auto-update-check'),
   getState: () => ipcRenderer.invoke('get-state'),
   install: (appInfo) => ipcRenderer.invoke('install', appInfo),
   cancelInstall: (id) => ipcRenderer.invoke('cancel-install', id),
@@ -30,4 +34,7 @@ contextBridge.exposeInMainWorld('ednid', {
   onJournal: (cb) => ipcRenderer.on('journal', (_e, p) => cb(p)),
   onCrash: (cb) => ipcRenderer.on('app-crash', (_e, p) => cb(p)),
   onGamesChanged: (cb) => ipcRenderer.on('games-changed', (_e, g) => cb(g)),
+  onQueue: (cb) => ipcRenderer.on('queue', (_e, q) => cb(q)),
+  onAutoUpdated: (cb) => ipcRenderer.on('auto-updated', (_e, p) => cb(p)),
+  onLibraryChanged: (cb) => ipcRenderer.on('library-changed', () => cb()),
 });

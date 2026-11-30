@@ -21,6 +21,7 @@ const { pipeline } = require('stream/promises');
 const { pathToFileURL } = require('url');
 const media = require('./media');
 const maintenance = require('./maintenance');
+const V = require('./src/version');
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -28,7 +29,9 @@ const maintenance = require('./maintenance');
 // URL du catalogue en ligne (fichier catalog.json publié sur GitHub).
 // Si elle est injoignable, le launcher utilise le catalog.json embarqué.
 const CATALOG_URL =
-  'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/catalog.json';
+  process.env.EDNID_CATALOG_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/catalog.json';
+// Fil d'actualités affiché en haut de la Boutique (news.json du dépôt, même principe)
+const NEWS_URL = process.env.EDNID_NEWS_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/news.json';
 
 const USER_DIR = app.getPath('userData');
 const STATE_FILE = path.join(USER_DIR, 'library.json');
@@ -67,7 +70,15 @@ let state = {
   custom: [],
   stats: {}, // temps de jeu des jeux exportés : id -> { playtime, lastPlayed }
   media: {}, // images : id -> { icon, banner, v }
-  settings: { showUninstalled: false }, // préférences d'affichage
+  appPrefs: {}, // par logiciel : id -> { autoUpdate: true | false | absent (réglage général), beta: bool }
+  pendingUpdates: {}, // mises à jour téléchargées en avance : id -> infos + localZip
+  settings: {
+    showUninstalled: false, // préférences d'affichage
+    autoUpdate: true, // mises à jour automatiques des logiciels (réglage général)
+    throttleWhilePlaying: true, // limiter le débit quand un logiciel ou un jeu tourne
+    throttleMBps: 2, // limite en Mo/s
+    newsSeenAt: null, // date de la dernière actualité vue
+  },
 };
 let exportedGames = []; // jeux détectés dans gamesDir
 
@@ -76,6 +87,8 @@ async function loadState() {
     const raw = await fsp.readFile(STATE_FILE, 'utf8');
     const saved = JSON.parse(raw);
     state = { ...state, ...saved, settings: { ...state.settings, ...(saved.settings || {}) } };
+    state.appPrefs = state.appPrefs || {};
+    state.pendingUpdates = state.pendingUpdates || {};
   } catch {
     /* premier lancement */
   }
@@ -103,6 +116,36 @@ async function getCatalog() {
     const raw = await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8');
     return { source: 'local', apps: JSON.parse(raw).apps || [] };
   }
+}
+
+// Actualités : { "items": [ { date, type: update|new|announce|beta, title, text, app?, link? } ] }
+async function getNews() {
+  let items = null;
+  let source = 'online';
+  try {
+    const res = await fetch(NEWS_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    items = (await res.json()).items;
+  } catch {
+    source = 'local';
+    try {
+      items = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'news.json'), 'utf8')).items;
+    } catch {
+      items = [];
+    }
+  }
+  const valid = (Array.isArray(items) ? items : [])
+    .filter((n) => n && typeof n.title === 'string' && n.title.trim() && !Number.isNaN(Date.parse(n.date)))
+    .map((n) => ({
+      date: n.date,
+      type: ['update', 'new', 'announce', 'beta'].includes(n.type) ? n.type : 'announce',
+      title: String(n.title),
+      text: typeof n.text === 'string' ? n.text : '',
+      app: typeof n.app === 'string' ? n.app : null,
+      link: typeof n.link === 'string' && /^https:\/\//.test(n.link) ? n.link : null,
+    }))
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  return { source, items: valid };
 }
 
 // ---------------------------------------------------------------------------
@@ -161,27 +204,88 @@ async function scanExportedGames() {
 // ---------------------------------------------------------------------------
 // Installation
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Téléchargement : reprise après coupure, débit limité pendant qu'on joue
+// ---------------------------------------------------------------------------
+const RETRY_DELAYS = [2000, 5000, 10000, 20000, 30000]; // reprises automatiques après une coupure
+
+// Un logiciel ou un jeu suivi par le launcher est-il en cours d'utilisation ?
+const somethingRunning = () => running.size > 0 || live.size > 0;
+
+/** Débit maximum en octets/s (0 = illimité). */
+function throttleRate() {
+  if (!state.settings.throttleWhilePlaying || !somethingRunning()) return 0;
+  const mbps = Number(state.settings.throttleMBps) || 2;
+  return Math.max(0.25, mbps) * 1048576;
+}
+
+function abortableSleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(Object.assign(new Error('Annulé'), { name: 'AbortError' }));
+    const t = setTimeout(done, ms);
+    function done() {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }
+    function onAbort() {
+      clearTimeout(t);
+      reject(Object.assign(new Error('Annulé'), { name: 'AbortError' }));
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function hashInto(file, hash) {
+  await pipeline(fs.createReadStream(file), async function* (src) {
+    for await (const chunk of src) hash.update(chunk);
+  });
+}
+
 /**
- * Télécharge url vers dest, morceau par morceau.
+ * Un essai de téléchargement de url vers dest. Si dest existe déjà (téléchargement
+ * coupé), on demande la suite au serveur (en-tête Range) au lieu de tout recommencer.
  * Chaque morceau est COPIÉ puis écrit avant de lire le suivant : le tampon renvoyé
  * par fetch peut être réutilisé, et l'écrire "en flux" abîmait les gros fichiers.
- * Renvoie { size, sha256 }.
  */
-async function downloadFile(id, url, dest) {
-  const controller = new AbortController();
-  downloads.set(id, controller);
-  let fh = null;
+async function downloadOnce(id, url, dest, signal, meta) {
+  let start = 0;
+  let hash = crypto.createHash('sha256');
+  const st = await fsp.stat(dest).catch(() => null);
+  if (st && st.size > 0) {
+    start = st.size;
+    await hashInto(dest, hash);
+  }
+  const res = await fetch(url, { signal, redirect: 'follow', headers: start ? { Range: `bytes=${start}-` } : {} });
+  if (start && res.status === 416) {
+    // morceau gardé plus long que le fichier (il a changé) : on repart de zéro
+    if (res.body) await res.body.cancel().catch(() => {});
+    await fsp.rm(dest, { force: true });
+    throw new Error('Téléchargement à reprendre depuis le début');
+  }
+  if (!res.ok || !res.body) {
+    const e = new Error('Téléchargement impossible (HTTP ' + res.status + ')');
+    e.fatal = res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status);
+    throw e;
+  }
+  let total;
+  if (start && res.status === 206) {
+    const m = /\/(\d+)\s*$/.exec(res.headers.get('content-range') || '');
+    total = m ? Number(m[1]) : start + (Number(res.headers.get('content-length')) || 0);
+  } else {
+    start = 0; // le serveur ne sait pas reprendre : il renvoie tout le fichier
+    hash = crypto.createHash('sha256');
+    total = Number(res.headers.get('content-length')) || 0;
+  }
+  const resumed = start > 0;
+
+  let fh = await fsp.open(dest, start ? 'a' : 'w');
   try {
-    const res = await fetch(url, { signal: controller.signal, redirect: 'follow' });
-    if (!res.ok || !res.body) throw new Error('Téléchargement impossible (HTTP ' + res.status + ')');
-
-    const total = Number(res.headers.get('content-length')) || 0;
-    const hash = crypto.createHash('sha256');
-    let received = 0;
-    let lastTick = 0;
-
-    fh = await fsp.open(dest, 'w');
     const reader = res.body.getReader();
+    let received = start;
+    let lastTick = 0;
+    let winStart = Date.now();
+    let winBytes = 0;
+    let winRate = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -189,20 +293,90 @@ async function downloadFile(id, url, dest) {
       hash.update(chunk);
       await fh.write(chunk);
       received += chunk.length;
+
+      // Limite de débit : on attend le temps qu'aurait pris ce morceau au débit permis
+      const rate = throttleRate();
+      if (rate !== winRate || Date.now() - winStart > 3000) {
+        winRate = rate;
+        winStart = Date.now();
+        winBytes = 0;
+      }
+      if (rate) {
+        winBytes += chunk.length;
+        const wait = (winBytes / rate) * 1000 - (Date.now() - winStart);
+        if (wait > 5) await abortableSleep(wait, signal);
+      }
+
       const now = Date.now();
       if (now - lastTick > 150) {
         lastTick = now;
-        send('install-progress', { id, phase: 'download', received, total });
+        send('install-progress', { id, phase: 'download', received, total, throttled: !!rate, resumed, ...meta });
       }
     }
     await fh.close();
     fh = null;
-    if (total && received !== total) throw new Error('Téléchargement incomplet');
-    send('install-progress', { id, phase: 'download', received, total: total || received });
+    if (total && received < total) throw new Error('Téléchargement incomplet');
+    send('install-progress', { id, phase: 'download', received, total: total || received, ...meta });
     return { size: received, sha256: hash.digest('hex') };
   } finally {
     if (fh) await fh.close().catch(() => {});
+  }
+}
+
+/**
+ * Télécharge url vers dest. En cas de coupure (Wi-Fi, mise en veille…), reprend
+ * automatiquement là où il s'était arrêté, plusieurs fois. Renvoie { size, sha256 }.
+ */
+async function downloadFile(id, url, dest, meta = {}) {
+  const controller = new AbortController();
+  downloads.set(id, controller);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await downloadOnce(id, url, dest, controller.signal, meta);
+      } catch (e) {
+        // e.syscall : erreur du disque (plein, accès refusé…), inutile de réessayer
+        if (controller.signal.aborted || e.fatal || e.syscall || attempt >= RETRY_DELAYS.length) throw e;
+        send('install-progress', { id, phase: 'download', retrying: attempt + 1, message: 'Connexion perdue, reprise…', ...meta });
+        await abortableSleep(RETRY_DELAYS[attempt], controller.signal);
+      }
+    }
+  } finally {
     downloads.delete(id);
+  }
+}
+
+// Morceau gardé d'un téléchargement coupé (repris au prochain essai, même après redémarrage)
+const partDir = () => path.join(app.getPath('temp'), 'ednid-telechargements');
+function partFileFor(info) {
+  const key = crypto.createHash('sha1').update(String(info.download)).digest('hex').slice(0, 12);
+  return path.join(partDir(), `${info.id}-${key}.part`);
+}
+
+// « 350 Mo », « 1,2 Go », « 800 MB » -> octets (null si illisible)
+function parseSize(txt) {
+  const m = /([\d.,]+)\s*(k|m|g|t)?(?:o|b)?/i.exec(String(txt || ''));
+  if (!m) return null;
+  const n = Number(m[1].replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const mult = { k: 1024, m: 1048576, g: 1073741824, t: 1099511627776 }[(m[2] || 'm').toLowerCase()];
+  return Math.round(n * mult);
+}
+const fmtSize = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' Go' : Math.round(b / 1048576) + ' Mo');
+
+/** Place libre sur le disque qui contient dir (null si inconnue). */
+async function freeSpace(dir) {
+  if (!fsp.statfs) return null;
+  let d = path.resolve(dir);
+  for (;;) {
+    try {
+      const st = await fsp.statfs(d);
+      return st.bavail * st.bsize;
+    } catch {
+      const up = path.dirname(d);
+      if (up === d) return null;
+      d = up;
+    }
   }
 }
 
@@ -390,22 +564,63 @@ async function cleanupInstallDir() {
   } catch {
     /* pas de version précédente */
   }
+  // Morceaux de téléchargements coupés abandonnés depuis plus de 7 jours
+  try {
+    for (const name of await fsp.readdir(partDir())) {
+      const full = path.join(partDir(), name);
+      const st = await fsp.stat(full).catch(() => null);
+      if (st && st.mtimeMs < limit) fsp.rm(full, { force: true }).catch(() => {});
+    }
+  } catch {
+    /* aucun */
+  }
+  // Mises à jour téléchargées en avance qui ne correspondent plus à rien
+  try {
+    const keep = new Set(Object.values(state.pendingUpdates).map((p) => path.resolve(p.localZip).toLowerCase()));
+    for (const name of await fsp.readdir(stagedDir())) {
+      const full = path.join(stagedDir(), name);
+      if (!keep.has(path.resolve(full).toLowerCase())) fsp.rm(full, { force: true }).catch(() => {});
+    }
+  } catch {
+    /* aucune */
+  }
   if (dirty) await saveState();
 }
 
-// Télécharge le zip et vérifie son empreinte (2 essais)
-async function fetchPackage(id, info, tmpFile) {
-  await fsp.mkdir(path.dirname(tmpFile), { recursive: true });
+// Télécharge le zip (avec reprise) et vérifie son empreinte (2 essais).
+// Renvoie { file, sha256, verified } : file est à supprimer après usage.
+async function fetchPackage(info, meta = {}) {
+  const file = partFileFor(info);
+  await fsp.mkdir(path.dirname(file), { recursive: true });
   const expected = await expectedSha256(info);
   let got = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    got = await downloadFile(id, info.download, tmpFile);
+    got = await downloadFile(info.id, info.download, file, meta);
     if (!expected || got.sha256 === expected) break;
+    await fsp.rm(file, { force: true }); // morceau repris abîmé, ou fichier changé : on recommence
     if (attempt === 2) {
       throw new Error('Le fichier téléchargé est abîmé (empreinte différente de celle de GitHub). Réessaie plus tard.');
     }
   }
-  return { sha256: got.sha256, verified: !!expected };
+  return { file, sha256: got.sha256, verified: !!expected };
+}
+
+// Zip déjà présent (mise à jour téléchargée en avance) : on vérifie juste son empreinte
+async function useLocalPackage(info, zip) {
+  const expected = await expectedSha256(info);
+  const sha256 = await maintenance.hashFile(zip);
+  if (expected && sha256 !== expected) return null;
+  return { file: zip, sha256, verified: !!expected, local: true };
+}
+
+// Assez de place pour télécharger et installer ? (si le catalogue indique les tailles)
+async function checkDiskSpace(info, label) {
+  const need = (parseSize(info.diskSpace) || 0) + (parseSize(info.size) || 0);
+  if (!need) return;
+  const free = await freeSpace(state.installDir);
+  if (free != null && free < need) {
+    throw new Error(`Pas assez de place sur le disque : ${label} a besoin d'environ ${fmtSize(need)}, il reste ${fmtSize(free)}.`);
+  }
 }
 
 async function extractPackage(tmpFile, dir, executable, label) {
@@ -434,23 +649,30 @@ async function installApp(appInfo) {
   if (!isZipUrl(download)) {
     return { ok: false, error: `${label} n'est pas publié au bon format (un .zip est attendu). Il sera installable après sa prochaine mise à jour.` };
   }
-  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
-
   const blocked = await ensureClosed(id, appDir, appInfo.closeRunning);
   if (blocked) return blocked;
 
   const prev = state.installed[id] || {};
   const isUpdate = !!state.installed[id] && prev.version !== version;
+  // Mise à jour déjà téléchargée en arrière-plan pour cette version : pas besoin de retélécharger
+  const staged = state.pendingUpdates[id];
+  const localZip = appInfo.localZip || (staged && staged.version === version && staged.download === download ? staged.localZip : null);
+  let got = null;
   try {
     send('install-progress', { id, phase: 'start' });
-    const got = await fetchPackage(id, appInfo, tmpFile);
+    if (localZip && fs.existsSync(localZip)) got = await useLocalPackage(appInfo, localZip);
+    if (!got) {
+      await checkDiskSpace(appInfo, label);
+      got = await fetchPackage(appInfo);
+    }
 
     send('install-progress', { id, phase: 'extract' });
     // On prépare la nouvelle version à côté, puis on échange les dossiers :
     // si l'ancienne est verrouillée, rien n'est cassé.
     const newDir = appDir + '.new';
-    await extractPackage(tmpFile, newDir, appInfo.executable, label);
-    await maintenance.writeManifest(newDir, { id, version });
+    await extractPackage(got.file, newDir, appInfo.executable, label);
+    const manifest = await maintenance.writeManifest(newDir, { id, version });
+    const installedSize = Object.values(manifest.files).reduce((n, f) => n + f.size, 0);
 
     // L'ancienne version est gardée de côté quelques jours (retour en arrière),
     // sauf si on réinstalle la même version.
@@ -500,6 +722,7 @@ async function installApp(appInfo) {
       verified: got.verified,
       dl: 2, // téléchargement corrigé (les installations plus anciennes peuvent être abîmées)
       installedAt: new Date().toISOString(),
+      installedSize,
       playtime: prev.playtime || 0,
       lastPlayed: prev.lastPlayed || null,
       ...(previous ? { previous } : {}),
@@ -509,11 +732,15 @@ async function installApp(appInfo) {
       delete state.media[id].icon;
       if (state.media[id].banner && /-banner\.png$/.test(state.media[id].banner)) delete state.media[id].banner;
     }
+    // mise à jour en attente rendue inutile par cette installation
+    if (staged && V.compare(staged.version, version) <= 0) dropPending(id);
     await saveState();
     logEvent(id, {
       type: isUpdate ? 'update' : 'install',
       version,
-      message: isUpdate ? `Mis à jour de ${prev.version} vers ${version}` : `Installé (version ${version})`,
+      message: isUpdate
+        ? `Mis à jour de ${prev.version} vers ${version}${appInfo.auto ? ' (automatiquement)' : ''}`
+        : `Installé (version ${version})`,
     });
     send('install-progress', { id, phase: 'done' });
     return { ok: true };
@@ -523,7 +750,8 @@ async function installApp(appInfo) {
     send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
     return { ok: false, error: cancelled ? 'Annulé' : e.message };
   } finally {
-    fsp.rm(tmpFile, { force: true }).catch(() => {});
+    // le morceau d'un téléchargement annulé ou coupé est gardé pour reprendre plus tard
+    if (got && got.file) fsp.rm(got.file, { force: true }).catch(() => {});
   }
 }
 
@@ -560,6 +788,7 @@ async function rollbackApp(id, opts = {}) {
   };
   delete state.installed[id].previous;
   if (state.media[id]) delete state.media[id].icon;
+  dropPending(id); // la version écartée ne doit pas se réinstaller toute seule
   await saveState();
   logEvent(id, { level: 'warn', type: 'rollback', version: prev.version, message: `Retour à la version ${prev.version} (la ${from} est mise de côté)` });
   return { ok: true, version: prev.version };
@@ -590,13 +819,13 @@ async function repairApp(appInfo, opts = {}) {
     return { ok: true, intact: true, total: check.total };
   }
   const broken = [...check.missing, ...check.changed];
-  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
   const work = path.join(state.installDir, `${id}.new`);
+  let got = null;
   try {
     send('install-progress', { id, phase: 'start' });
-    await fetchPackage(id, { ...cur, id }, tmpFile);
+    got = await fetchPackage({ ...cur, id });
     send('install-progress', { id, phase: 'extract' });
-    await extractPackage(tmpFile, work, cur.executable, label);
+    await extractPackage(got.file, work, cur.executable, label);
     await maintenance.restoreFiles(work, cur.path, broken);
     const after = await maintenance.verifyDir(cur.path, manifest);
     if (!after.ok) throw new Error(`${after.missing.length + after.changed.length} fichier(s) n'ont pas pu être réparés (un antivirus les bloque peut-être).`);
@@ -613,7 +842,7 @@ async function repairApp(appInfo, opts = {}) {
     send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
     return { ok: false, error: cancelled ? 'Annulé' : friendlyFsError(e, label) };
   } finally {
-    fsp.rm(tmpFile, { force: true }).catch(() => {});
+    if (got && got.file) fsp.rm(got.file, { force: true }).catch(() => {});
     removeDir(work).catch(() => {});
   }
 }
@@ -632,11 +861,219 @@ async function uninstallApp(id, opts = {}) {
     if (e.code !== 'ENOENT') return { ok: false, error: friendlyFsError(e, opts.name || id) };
   }
   if (info.previous) removeDir(info.previous.path).catch(() => {});
+  dropPending(id);
   delete state.installed[id];
   await forgetMedia(id);
   await saveState();
   logEvent(id, { type: 'uninstall', version: info.version, message: 'Désinstallé' });
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// File de téléchargements : un seul téléchargement à la fois, les demandes de
+// l'utilisateur passent avant les mises à jour automatiques en arrière-plan.
+// ---------------------------------------------------------------------------
+const queue = []; // { id, name, background, run, resolve, promise }
+let activeJob = null;
+
+function queueSnapshot() {
+  return [activeJob, ...queue].filter(Boolean).map((j) => ({ id: j.id, name: j.name, background: j.background, active: j === activeJob }));
+}
+function publishQueue() {
+  send('queue', queueSnapshot());
+  queue.forEach((j, i) => send('install-progress', { id: j.id, phase: 'queued', position: i + 1 + (activeJob ? 1 : 0), background: j.background }));
+}
+
+function enqueue(job) {
+  const same = (j) => j && j.id === job.id;
+  if (same(activeJob) || queue.some(same)) {
+    const existing = same(activeJob) ? activeJob : queue.find(same);
+    if (!existing.background || job.background) return existing.promise;
+    // Demande de l'utilisateur pendant une mise à jour automatique du même logiciel
+    if (existing !== activeJob) {
+      queue.splice(queue.indexOf(existing), 1);
+      existing.resolve({ ok: false, error: 'Remplacé' });
+    } else {
+      return existing.promise.then(() => enqueue(job)); // utilisera le zip déjà téléchargé
+    }
+  }
+  job.promise = new Promise((r) => (job.resolve = r));
+  if (job.background) queue.push(job);
+  else {
+    const firstBg = queue.findIndex((j) => j.background);
+    queue.splice(firstBg < 0 ? queue.length : firstBg, 0, job);
+  }
+  publishQueue();
+  pump();
+  return job.promise;
+}
+
+async function pump() {
+  if (activeJob) return;
+  const job = queue.shift();
+  if (!job) return publishQueue();
+  activeJob = job;
+  publishQueue();
+  let result;
+  try {
+    result = await job.run();
+  } catch (e) {
+    result = { ok: false, error: e.message };
+  }
+  activeJob = null;
+  job.resolve(result);
+  pump();
+}
+
+// Annule un téléchargement en cours ou retire un logiciel de la file
+function cancelJob(id) {
+  const i = queue.findIndex((j) => j.id === id);
+  if (i >= 0) {
+    const [job] = queue.splice(i, 1);
+    if (job.background) autoSkip.set(id, job.version);
+    job.resolve({ ok: false, error: 'Annulé' });
+    send('install-progress', { id, phase: 'done' });
+    publishQueue();
+  }
+  if (activeJob && activeJob.id === id && activeJob.background) autoSkip.set(id, activeJob.version);
+  downloads.get(id)?.abort();
+}
+
+// ---------------------------------------------------------------------------
+// Mises à jour automatiques des logiciels
+// ---------------------------------------------------------------------------
+// Téléchargées en arrière-plan, puis installées tout de suite si le logiciel est
+// fermé, sinon dès qu'il se ferme (ou au prochain lancement depuis le launcher).
+const AUTO_CHECK_EVERY = 60 * 60 * 1000;
+const stagedDir = () => path.join(USER_DIR, 'mises-a-jour');
+const autoSkip = new Map(); // id -> version annulée à la main (pas reproposée avant redémarrage)
+let lastCatalog = null;
+
+const prefsOf = (id) => state.appPrefs[id] || {};
+function autoUpdateOn(id) {
+  const p = prefsOf(id).autoUpdate;
+  return typeof p === 'boolean' ? p : state.settings.autoUpdate !== false;
+}
+const betaOn = (id) => !!prefsOf(id).beta;
+
+function dropPending(id) {
+  const p = state.pendingUpdates[id];
+  if (!p) return;
+  delete state.pendingUpdates[id];
+  if (p.localZip) fsp.rm(p.localZip, { force: true }).catch(() => {});
+}
+
+async function isAppRunning(id) {
+  const inst = state.installed[id];
+  if (running.has(id) || live.has(id)) return true;
+  return !!inst && (await processesIn(inst.path)).length > 0;
+}
+
+/** Installe la mise à jour téléchargée en avance si le logiciel est fermé. */
+async function applyPending(id) {
+  const p = state.pendingUpdates[id];
+  if (!p || busy.has(id) || !state.installed[id]) return null;
+  if (!autoUpdateOn(id)) return null; // désactivées entre-temps : on attend que l'utilisateur clique « Mettre à jour »
+  if (!fs.existsSync(p.localZip)) {
+    dropPending(id);
+    await saveState();
+    return null;
+  }
+  if (await isAppRunning(id)) return { pending: true };
+  const r = await exclusive(id, () => installApp({ ...p, closeRunning: false, auto: true }));
+  if (r.ok) send('auto-updated', { id, name: p.name, version: p.version });
+  else if (r.code !== 'RUNNING') {
+    dropPending(id); // zip abîmé ou refusé : il sera retéléchargé au prochain passage
+    await saveState();
+  }
+  send('library-changed', {});
+  return r;
+}
+
+// Tâche de la file : télécharge la mise à jour, la garde de côté, l'installe si possible
+async function stageUpdate(info) {
+  const { id } = info;
+  const meta = { background: true };
+  let got = null;
+  try {
+    send('install-progress', { id, phase: 'start', ...meta });
+    await checkDiskSpace(info, info.name || id);
+    got = await fetchPackage(info, meta);
+    await fsp.mkdir(stagedDir(), { recursive: true });
+    const zip = path.join(stagedDir(), `${id}-${info.version}.zip`);
+    if (state.pendingUpdates[id]) {
+      delete state.pendingUpdates[id].localZip; // même chemin possible : ne pas effacer le nouveau
+      dropPending(id);
+    }
+    await fsp.rm(zip, { force: true });
+    try {
+      await fsp.rename(got.file, zip);
+    } catch {
+      await fsp.copyFile(got.file, zip); // dossier temporaire sur un autre disque
+    }
+    got = null;
+    state.pendingUpdates[id] = { ...info, localZip: zip, stagedAt: new Date().toISOString() };
+    await saveState();
+    send('install-progress', { id, phase: 'done' });
+    const r = await applyPending(id);
+    if (r && r.pending) {
+      logEvent(id, { type: 'update', version: info.version, message: `Version ${info.version} téléchargée : elle s'installera à la fermeture du logiciel` });
+    }
+    send('library-changed', {});
+    return { ok: true, pending: !!(r && r.pending) };
+  } catch (e) {
+    const cancelled = e.name === 'AbortError';
+    send('install-progress', { id, phase: 'done' });
+    if (!cancelled) logEvent(id, { level: 'warn', type: 'update', version: info.version, message: `Mise à jour automatique impossible : ${e.message}` });
+    return { ok: false, error: cancelled ? 'Annulé' : e.message };
+  } finally {
+    if (got && got.file) fsp.rm(got.file, { force: true }).catch(() => {});
+  }
+}
+
+/** Compare le catalogue aux logiciels installés et lance les mises à jour automatiques. */
+async function checkAutoUpdates() {
+  let cat;
+  try {
+    cat = await getCatalog();
+  } catch {
+    return;
+  }
+  lastCatalog = cat.apps;
+  let dirty = false;
+  for (const a of cat.apps) {
+    const inst = state.installed[a.id];
+    if (!inst) continue;
+    const target = V.updateTarget(a, inst, betaOn(a.id));
+    const pend = state.pendingUpdates[a.id];
+    if (pend && (!target || pend.version !== target.version || pend.download !== target.download)) {
+      dropPending(a.id); // version retirée, remplacée, ou canal bêta coupé
+      dirty = true;
+    }
+    if (!target || !autoUpdateOn(a.id) || autoSkip.get(a.id) === target.version || !isZipUrl(target.download)) continue;
+    if (state.pendingUpdates[a.id]) {
+      applyPending(a.id);
+      continue;
+    }
+    if (busy.has(a.id)) continue;
+    const info = {
+      id: a.id,
+      name: a.name || a.id,
+      kind: a.kind || 'software',
+      diskSpace: a.diskSpace,
+      size: a.size,
+      ...target,
+    };
+    enqueue({ id: a.id, name: info.name, version: info.version, background: true, run: () => stageUpdate(info) });
+  }
+  if (dirty) await saveState();
+  send('library-changed', {});
+}
+
+let autoTimer = null;
+function scheduleAutoCheck(ms = 1500) {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(checkAutoUpdates, ms);
 }
 
 // ---------------------------------------------------------------------------
@@ -661,7 +1098,9 @@ function statsEntry(id) {
   return null;
 }
 
-function launchApp(id) {
+async function launchApp(id) {
+  // Mise à jour prête et logiciel fermé : on l'installe avant de le lancer
+  if (state.pendingUpdates[id]) await applyPending(id);
   const exe = resolveExecutable(id);
   if (!exe) {
     return { ok: false, error: "Ce logiciel n'est pas installé." };
@@ -709,6 +1148,8 @@ function launchApp(id) {
       }
     }
     send('app-status', { id, running: live.has(id) });
+    // Fermé : installe la mise à jour qui attendait (s'il ne reste pas dans la zone de notification)
+    if (state.pendingUpdates[id]) setTimeout(() => applyPending(id), 1500);
   });
   setTimeout(trackTick, 4000); // détecte vite la nouvelle session
   return { ok: true };
@@ -787,6 +1228,7 @@ async function trackTick() {
     for (const id of found) live.add(id);
     if (dirty) await saveState();
     for (const id of changed) send('app-status', { id, running: live.has(id) });
+    for (const id of changed) if (!live.has(id) && state.pendingUpdates[id]) applyPending(id);
     if (found.size) send('playtime', [...found]);
   } finally {
     ticking = false;
@@ -891,7 +1333,12 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
-ipcMain.handle('get-catalog', () => getCatalog());
+ipcMain.handle('get-catalog', async () => {
+  const cat = await getCatalog();
+  lastCatalog = cat.apps;
+  return cat;
+});
+ipcMain.handle('get-news', () => getNews());
 ipcMain.handle('get-state', async () => ({
   ...state,
   exportedGames: await scanExportedGames(),
@@ -900,6 +1347,7 @@ ipcMain.handle('get-state', async () => ({
   update: updateState,
   running: [...new Set([...running.keys(), ...live])],
   downloading: [...downloads.keys()],
+  queue: queueSnapshot(),
   journal: journal ? journal.all() : {},
 }));
 ipcMain.handle('choose-games-dir', async () => {
@@ -910,14 +1358,30 @@ ipcMain.handle('choose-games-dir', async () => {
   return state.gamesDir;
 });
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p));
+// Liens des actualités et des pages boutique : seulement des adresses https
+ipcMain.handle('open-external', (_e, url) => {
+  if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url);
+});
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
   state.settings[key] = value;
   await saveState();
+  if (key === 'autoUpdate' && value) scheduleAutoCheck();
   return state.settings;
+});
+// Préférences d'un logiciel : autoUpdate (true / false / null = réglage général), beta
+ipcMain.handle('set-app-pref', async (_e, id, key, value) => {
+  if (typeof id !== 'string' || !['autoUpdate', 'beta'].includes(key)) return state.appPrefs[id] || {};
+  const p = (state.appPrefs[id] = { ...(state.appPrefs[id] || {}) });
+  if (key === 'autoUpdate' && typeof value !== 'boolean') delete p.autoUpdate;
+  else p[key] = key === 'beta' ? !!value : value;
+  if (!Object.keys(p).length) delete state.appPrefs[id];
+  await saveState();
+  scheduleAutoCheck(); // le canal bêta peut rendre une mise à jour disponible (ou l'annuler)
+  return state.appPrefs[id] || {};
 });
 
 // Images
@@ -974,10 +1438,18 @@ async function exclusive(id, fn) {
   }
 }
 
-ipcMain.handle('install', (_e, appInfo) => exclusive(appInfo && appInfo.id, () => installApp(appInfo)));
+ipcMain.handle('install', (_e, appInfo) =>
+  exclusive(appInfo && appInfo.id, () =>
+    enqueue({ id: appInfo.id, name: appInfo.name || appInfo.id, version: appInfo.version, background: false, run: () => installApp(appInfo) })
+  )
+);
 ipcMain.handle('cancel-install', (_e, id) => {
-  downloads.get(id)?.abort();
+  cancelJob(id);
   return { ok: true };
+});
+ipcMain.handle('auto-update-check', async () => {
+  await checkAutoUpdates();
+  return { ok: true, queue: queueSnapshot() };
 });
 ipcMain.handle('uninstall', (_e, id, opts) => exclusive(id, () => uninstallApp(id, opts || {})));
 ipcMain.handle('repair', (_e, appInfo, opts) => exclusive(appInfo && appInfo.id, () => repairApp(appInfo, opts || {})));
@@ -1035,6 +1507,9 @@ app.whenReady().then(async () => {
   createWindow();
   startTracker();
   setupUpdater();
+  // Mises à jour automatiques des logiciels : peu après le démarrage, puis toutes les heures
+  scheduleAutoCheck(8000);
+  setInterval(checkAutoUpdates, AUTO_CHECK_EVERY);
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.
   try {
     let t = null;

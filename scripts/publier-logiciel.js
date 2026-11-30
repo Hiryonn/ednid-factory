@@ -9,15 +9,19 @@
 //   publier-logiciel.bat                     questions pas à pas
 //   publier-logiciel.bat 1.2.0 "Ce qui change"
 //   publier-logiciel.bat correction "Ce qui change"   (ou nouveautes, majeure)
+//   publier-logiciel.bat test "Ce qui change"         (version de test 1.3.0-beta.1 : seuls ceux
+//                                                     qui ont coché « Recevoir les versions de test » la reçoivent)
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const readline = require('readline/promises');
-const { ghApi, parseReleaseUrl, updateEntry } = require('./catalogue-lib');
+const { ghApi, parseReleaseUrl, updateEntry, addNews } = require('./catalogue-lib');
+const V = require('../src/version');
 
 const EF_DIR = path.join(__dirname, '..');
 const CATALOG = path.join(EF_DIR, 'catalog.json');
+const NEWS = path.join(EF_DIR, 'news.json');
 const APP_DIR = process.cwd();
 
 const c = { g: (s) => `\x1b[32m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m`, b: (s) => `\x1b[1m${s}\x1b[0m` };
@@ -73,7 +77,7 @@ function readApp() {
     source = 'VERSION';
   }
   if (!name) fail('Nom du logiciel introuvable (productName dans package.json, ou APP_NAME dans release.yml).');
-  if (!/^\d+\.\d+\.\d+$/.test(version || '')) fail(`Version actuelle introuvable ou incorrecte : « ${version} ».`);
+  if (!V.ANY.test(version || '')) fail(`Version actuelle introuvable ou incorrecte : « ${version} ».`);
 
   const url = git(APP_DIR, ['remote', 'get-url', 'origin']).out;
   const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/i.exec(url);
@@ -98,17 +102,17 @@ function findEntry(appInfo) {
 }
 
 function bump(v, kind) {
-  const [a, b, p] = v.split('.').map(Number);
+  const { n: [a, b, p], pre } = V.parse(v);
+  if (kind === 'test') {
+    // 1.2.0 -> 1.3.0-beta.1 ; 1.3.0-beta.1 -> 1.3.0-beta.2
+    if (pre && pre[0] === 'beta' && /^\d+$/.test(pre[1] || '')) return `${a}.${b}.${p}-beta.${Number(pre[1]) + 1}`;
+    return pre ? `${a}.${b}.${p}-beta.1` : `${a}.${b + 1}.0-beta.1`;
+  }
   if (kind === 'majeure') return `${a + 1}.0.0`;
-  if (kind === 'nouveautes') return `${a}.${b + 1}.0`;
-  return `${a}.${b}.${p + 1}`;
+  if (kind === 'nouveautes') return pre && p === 0 ? `${a}.${b}.0` : `${a}.${b + 1}.0`;
+  return pre ? `${a}.${b}.${p}` : `${a}.${b}.${p + 1}`; // après une version de test : la version finale
 }
-const newer = (x, y) => {
-  const a = x.split('.').map(Number);
-  const b = y.split('.').map(Number);
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
-};
+const newer = (x, y) => V.compare(x, y) > 0;
 
 // Écrit la nouvelle version sans reformater les fichiers
 function writeVersion(appInfo, next) {
@@ -197,8 +201,8 @@ async function main() {
     const br = git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']).out;
     if (br !== 'main') fail(`${label} est sur la branche « ${br} » : repasse sur main.`);
   }
-  if (git(EF_DIR, ['status', '--porcelain', '--', 'catalog.json']).out) {
-    fail('catalog.json a des modifications non envoyées dans ednid-factory : envoie-les ou annule-les d\'abord.');
+  if (git(EF_DIR, ['status', '--porcelain', '--', 'catalog.json', 'news.json']).out) {
+    fail('catalog.json ou news.json a des modifications non envoyées dans ednid-factory : envoie-les ou annule-les d\'abord.');
   }
   console.log('  Récupération des dernières modifications…');
   for (const [dir, label] of [[APP_DIR, appInfo.name], [EF_DIR, 'ednid-factory']]) {
@@ -217,12 +221,14 @@ async function main() {
       console.log(`    1 = correction   (${bump(appInfo.version, 'correction')})`);
       console.log(`    2 = nouveautés   (${bump(appInfo.version, 'nouveautes')})`);
       console.log(`    3 = grosse version (${bump(appInfo.version, 'majeure')})`);
+      console.log(`    4 = version de test (${bump(appInfo.version, 'test')}) : seulement pour ceux qui reçoivent les versions de test`);
       next = (await rl.question('  Ton choix [1], ou un numéro précis : ')).trim() || '1';
     }
-    next = { 1: 'correction', 2: 'nouveautes', 3: 'majeure' }[next] || next;
-    if (['correction', 'nouveautes', 'majeure'].includes(next)) next = bump(appInfo.version, next);
+    next = { 1: 'correction', 2: 'nouveautes', 3: 'majeure', 4: 'test' }[next] || next;
+    if (['correction', 'nouveautes', 'majeure', 'test'].includes(next)) next = bump(appInfo.version, next);
     next = next.replace(/^v/, '');
-    if (!/^\d+\.\d+\.\d+$/.test(next)) fail(`« ${next} » n'est pas un numéro de version (format 1.2.3).`);
+    if (!V.ANY.test(next)) fail(`« ${next} » n'est pas un numéro de version (format 1.2.3, ou 1.3.0-beta.1 pour une version de test).`);
+    const isTest = V.isPrerelease(next);
     if (!newer(next, appInfo.version)) fail(`${next} doit être plus grand que la version actuelle (${appInfo.version}).`);
     const tag = `v${next}`;
     if (git(APP_DIR, ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`]).out) fail(`Le tag ${tag} existe déjà sur GitHub.`);
@@ -231,7 +237,7 @@ async function main() {
     if (!changelog) changelog = 'Corrections et améliorations.';
 
     const dirty = git(APP_DIR, ['status', '--porcelain']).out;
-    console.log(`\n  ${c.b(appInfo.name + ' ' + appInfo.version + ' -> ' + next)}  « ${changelog} »`);
+    console.log(`\n  ${c.b(appInfo.name + ' ' + appInfo.version + ' -> ' + next)}${isTest ? c.y(' (version de test)') : ''}  « ${changelog} »`);
     if (dirty) {
       console.log(c.y(`  Ces modifications non enregistrées seront incluses dans la version :`));
       console.log(dirty.split('\n').slice(0, 12).map((l) => '    ' + l).join('\n') + (dirty.split('\n').length > 12 ? '\n    …' : ''));
@@ -264,21 +270,30 @@ async function main() {
 
     // 4. Catalogue
     console.log('  [4/4] Mise à jour du catalogue…');
-    const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog);
+    const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog, { beta: isTest });
+    // Actualité dans le launcher (les versions de test restent discrètes)
+    const hadNews = fs.existsSync(NEWS);
+    if (!isTest) addNews(NEWS, { type: 'update', app: upd.id, title: `${upd.name} ${next}`, text: changelog });
     const check = spawnSync(process.execPath, [path.join(__dirname, 'verifier-catalogue.js')], { cwd: EF_DIR, encoding: 'utf8' });
     if (check.status !== 0) {
       git(EF_DIR, ['checkout', '--', 'catalog.json'], { allowFail: true });
+      if (hadNews) git(EF_DIR, ['checkout', '--', 'news.json'], { allowFail: true });
       fail(`Le catalogue mis à jour ne passe pas le contrôle, il n'a pas été envoyé :\n${check.stdout}`);
     }
-    git(EF_DIR, ['add', 'catalog.json']);
-    git(EF_DIR, ['commit', '--quiet', '-m', `Catalogue : ${upd.name} ${upd.version}`]);
+    git(EF_DIR, ['add', 'catalog.json', ...(fs.existsSync(NEWS) ? ['news.json'] : [])]);
+    git(EF_DIR, ['commit', '--quiet', '-m', `Catalogue : ${upd.name} ${next}${isTest ? ' (version de test)' : ''}`]);
     const push2 = git(EF_DIR, ['push', 'origin', 'HEAD:main'], { allowFail: true });
     if (!push2.ok) fail(`Le catalogue est prêt mais n'a pas pu être envoyé :\n${push2.err}\nEnvoie-le avec GitHub Desktop (dépôt ednid-factory, bouton Push).`);
 
-    console.log(c.g(`\n  ✓ ${upd.name} ${upd.version} est publié.`));
-    console.log(`    Zip       : ${upd.download}`);
-    console.log(`    SHA-256   : ${upd.sha256}`);
-    console.log('    Les launchers proposent la mise à jour à leur prochain démarrage.\n');
+    const r = isTest ? upd.beta : upd;
+    console.log(c.g(`\n  ✓ ${upd.name} ${r.version} est publié${isTest ? ' en version de test' : ''}.`));
+    console.log(`    Zip       : ${r.download}`);
+    console.log(`    SHA-256   : ${r.sha256}`);
+    console.log(
+      isTest
+        ? '    Seuls les launchers avec « Recevoir les versions de test » coché pour ce logiciel la reçoivent.\n'
+        : '    Les launchers l\'installent automatiquement (ou la proposent) dans l\'heure.\n'
+    );
   } finally {
     rl.close();
   }
