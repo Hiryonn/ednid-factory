@@ -45,12 +45,12 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.1.3/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.1.4/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "L'indicateur vert du vocal reste allumé pendant que tu parles au lieu de clignoter, et s'éteint quand tu as fini.",
-      "sha256": "269e2e94cc1c8e8e21ba4e8c9b0f4a64bdf8d55a5773f0e3b4286bc4dc316627"
+      "changelog": "Volume des autres réglable jusqu'à 200 % (par personne, et pour tout le monde dans Paramètres → Voix et vidéo). Caméra qui s'allume et se coupe tout de suite. Recadrage de la photo de profil et de la bannière. Indicateur vert du vocal qui ne clignote plus.",
+      "sha256": "b04c5db51dff7a0409142e06eac5b1eb562413c2411f953d48dda0bf60fcf644"
     }
   ]
 }
