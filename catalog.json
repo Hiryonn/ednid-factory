@@ -3,14 +3,14 @@
     {
       "id": "photoeditor",
       "kind": "software",
-      "name": "PhotoEditor",
+      "name": "PhotoDraw",
       "tagline": "Retouche d'image dans l'esprit de Photoshop / Photopea",
       "description": "Logiciel de retouche d'image pour Windows.\n\n• Onglets et calques : opacité, modes de fusion, réorganiser, dupliquer, fusionner, aplatir\n• Outils : sélection, pinceau, gomme, pot de peinture, dégradé, texte, formes, zoom\n• Réglages de couleurs et de tons, filtres flou, netteté, pixelisation, bruit\n• Redimensionner, recadrer, pivoter, retourner\n• Actions : enregistre des étapes et rejoue-les sur une image ou un dossier entier\n• Ouvre PNG, JPG, WebP, GIF, BMP, SVG — exporte en PNG, JPEG, WebP — projets .pforge",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "color": "#4a6fa5",
-      "download": "https://github.com/Hiryonn/PhotoEditor/raw/main/PhotoEditor.exe",
-      "executable": "PhotoEditor.exe",
-      "changelog": "Première version disponible dans Ednid Factory."
+      "download": "https://github.com/Hiryonn/PhotoEditor/raw/main/PhotoDraw.exe",
+      "executable": "PhotoDraw.exe",
+      "changelog": "Renommé en PhotoDraw. Corrige les boutons du panneau Calques et le téléchargement (erreur 404)."
     },
     {
       "id": "ednid-music",
