@@ -330,11 +330,13 @@ async function cleanupInstallDir() {
 async function installApp(appInfo) {
   const { id, download, version } = appInfo;
   const appDir = path.join(state.installDir, id);
-  // Deux formats : un .zip à décompresser, ou un .exe autonome téléchargé tel quel.
-  const isExe = /\.exe($|\?)/i.test(new URL(download).pathname) || appInfo.package === 'exe';
-  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}${isExe ? '.exe' : '.zip'}`);
-
+  // Un seul format : le zip du dossier complet du logiciel (modeles/release.yml).
   const label = appInfo.name || id;
+  if (!/\.zip$/i.test(new URL(download).pathname)) {
+    return { ok: false, error: `${label} n'est pas publié au bon format (un .zip est attendu). Il sera installable après sa prochaine mise à jour.` };
+  }
+  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
+
   const blocked = await ensureClosed(id, appDir, appInfo.closeRunning);
   if (blocked) return blocked;
 
@@ -357,10 +359,10 @@ async function installApp(appInfo) {
     const newDir = appDir + '.new';
     await removeDir(newDir);
     await fsp.mkdir(newDir, { recursive: true });
-    if (isExe) {
-      await fsp.copyFile(tmpFile, path.join(newDir, appInfo.executable || path.basename(new URL(download).pathname)));
-    } else {
-      await extractZip(tmpFile, newDir);
+    await extractZip(tmpFile, newDir);
+    if (appInfo.executable && !fs.existsSync(path.join(newDir, appInfo.executable))) {
+      await removeDir(newDir).catch(() => {});
+      throw new Error(`Le paquet de ${label} ne contient pas ${appInfo.executable}. L'ancienne version est conservée.`);
     }
     let oldDir = null;
     if (fs.existsSync(appDir)) {

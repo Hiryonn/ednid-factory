@@ -1,0 +1,122 @@
+# ---------------------------------------------------------------------------
+# Modèle commun de publication des logiciels Ednid Factory
+# À copier tel quel dans chaque dépôt : .github/workflows/release.yml
+# ---------------------------------------------------------------------------
+# Quand tu publies une version (tag v1.2.3), GitHub :
+#   1. vérifie que le tag correspond à la version du logiciel ;
+#   2. construit le logiciel dans dist/win-unpacked (le .exe avec tous ses fichiers) ;
+#   3. vérifie que <Nom>.exe est bien dedans ;
+#   4. publie <Nom>-win.zip dans la Release, avec son empreinte SHA-256.
+# C'est le seul format que le launcher Ednid Factory installe.
+#
+# Nom du logiciel : productName de package.json (« Ednid Music » -> Ednid-Music-win.zip).
+# Version         : version de package.json, sinon le fichier VERSION.
+# Construction    : electron-builder, sauf si le dépôt contient ednid-build.ps1
+#                   (ex. PhotoDraw en Go) : ce script doit remplir dist/win-unpacked.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # À remplir seulement si le dépôt n'a pas de package.json (ex. APP_NAME: PhotoDraw)
+  APP_NAME: ''
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nom et version
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = $env:APP_NAME
+          $ver = $null
+          if (Test-Path package.json) {
+            $p = Get-Content package.json -Raw | ConvertFrom-Json
+            $ver = $p.version
+            if (-not $name) { $name = if ($p.productName) { $p.productName } else { $p.name } }
+          }
+          if (-not $ver -and (Test-Path VERSION)) { $ver = (Get-Content VERSION -Raw).Trim() }
+          if (-not $name) { throw "Nom du logiciel introuvable : ajoute productName dans package.json ou remplis APP_NAME en haut de ce fichier." }
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Version introuvable ou incorrecte ('$ver') : mets-la dans package.json ou dans un fichier VERSION (ex. 1.2.3)." }
+          $tag = '${{ github.ref_name }}'
+          if ('${{ github.ref_type }}' -eq 'tag' -and $tag -ne "v$ver") {
+            throw "Le tag $tag ne correspond pas à la version du logiciel ($ver). Mets la version à jour, puis publie le tag v$ver."
+          }
+          $zip = ($name -replace '\s+', '-') + '-win.zip'
+          "APP_NAME=$name" >> $env:GITHUB_ENV
+          "APP_VERSION=$ver" >> $env:GITHUB_ENV
+          "ZIP=$zip" >> $env:GITHUB_ENV
+          Write-Host "$name $ver -> $zip"
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: 20
+
+      - uses: actions/setup-go@v5
+        if: hashFiles('**/go.mod') != ''
+        with:
+          go-version-file: ${{ hashFiles('go.mod') != '' && 'go.mod' || 'desktop/go.mod' }}
+          cache: false
+
+      - name: Construire
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path ednid-build.ps1) {
+            ./ednid-build.ps1
+          } else {
+            npm install
+            if ($LASTEXITCODE) { throw 'npm install a échoué' }
+            npx electron-builder --win dir --x64 --publish never
+            if ($LASTEXITCODE) { throw 'electron-builder a échoué' }
+          }
+
+      - name: Vérifier le contenu
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path 'dist/win-unpacked' "$env:APP_NAME.exe"
+          if (-not (Test-Path $exe)) {
+            $found = (Get-ChildItem dist/win-unpacked -Filter *.exe -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', '
+            throw "$env:APP_NAME.exe absent de dist/win-unpacked (trouvé : $found)"
+          }
+
+      - name: Créer le zip
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Compress-Archive -Path dist/win-unpacked/* -DestinationPath "dist/$env:ZIP" -Force
+          $sha = (Get-FileHash "dist/$env:ZIP" -Algorithm SHA256).Hash.ToLower()
+          $repo = '${{ github.repository }}'
+          $url = "https://github.com/$repo/releases/download/v$env:APP_VERSION/$env:ZIP"
+          @(
+            "### $env:APP_NAME $env:APP_VERSION",
+            '',
+            'À mettre dans catalog.json (ou lance `node scripts/maj-catalogue.js <id>` dans ednid-factory) :',
+            '',
+            '```json',
+            "`"version`": `"$env:APP_VERSION`",",
+            "`"download`": `"$url`",",
+            "`"executable`": `"$env:APP_NAME.exe`",",
+            "`"sha256`": `"$sha`"",
+            '```'
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: dist/${{ env.ZIP }}
+
+      - uses: softprops/action-gh-release@v2
+        if: github.ref_type == 'tag'
+        with:
+          files: dist/${{ env.ZIP }}

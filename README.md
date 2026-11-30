@@ -79,33 +79,53 @@ Sur la page de chaque logiciel, la carte *Personnaliser* permet de choisir une a
 
 ## Publier un logiciel (ou un jeu) dans la boutique
 
-1. Compile le logiciel. Deux formats possibles : un **zip** du dossier (l'exe à la racine du zip), ou directement le **.exe** si le logiciel tient en un seul fichier.
-2. Publie le zip dans une *Release* GitHub du dépôt du logiciel.
-3. Ajoute/modifie l'entrée dans `catalog.json` :
+Tous les logiciels sont publiés de la même façon : un **zip du dossier complet** (`<Nom>-win.zip`, le `.exe` à la racine) dans une *Release* GitHub. C'est le seul format que le launcher installe.
+
+### Une seule fois par dépôt
+
+Copie `modeles/release.yml` dans le dépôt du logiciel, sous `.github/workflows/release.yml`.
+- Logiciel Electron : rien d'autre à faire (nom et version lus dans `package.json`).
+- Autre logiciel (ex. PhotoDraw en Go) : remplis `APP_NAME` en haut du fichier, mets la version dans un fichier `VERSION` et ajoute un script `ednid-build.ps1` qui remplit `dist/win-unpacked` (voir le dépôt PhotoEditor).
+
+### À chaque version
+
+1. Augmente la version (`package.json` ou `VERSION`), envoie sur GitHub.
+2. Publie le tag `vX.Y.Z` (Release sur GitHub ou tag dans GitHub Desktop). Si le tag ne correspond pas à la version, la publication s'arrête avec un message clair.
+3. Quand le zip est dans la Release (environ 5 minutes), mets le catalogue à jour :
+
+   ```
+   node scripts/maj-catalogue.js ednid-chat --changelog "Ce qui change"
+   ```
+
+   Le script remplit `version`, `download` (lien vers cette version précise) et `sha256`.
+4. Envoie `catalog.json` sur GitHub. Tous les launchers voient la nouvelle version au prochain démarrage.
+
+### Format d'une entrée de `catalog.json`
 
 ```json
 {
-  "id": "ednid-paint",
-  "kind": "software",          // "software" ou "game"
+  "id": "ednid-paint",                // minuscules, chiffres, tirets ; unique
+  "kind": "software",                 // "software" ou "game"
   "name": "Ednid Paint",
   "tagline": "Retouche photo et dessin par calques",
   "description": "…",
-  "version": "1.0.0",          // augmente-la pour déclencher une mise à jour
-  "size": "120 Mo",
+  "version": "1.0.0",                 // X.Y.Z ; augmente-la pour déclencher une mise à jour
   "color": "#3b82f6",
-  "icon": "🎨",
-  "cover": "https://…/cover.png",     // optionnel
-  "banner": "https://…/banner.png",   // optionnel
-  "download": "https://github.com/Hiryonn/ednid-paint/releases/latest/download/Ednid-Paint.zip",
+  "download": "https://github.com/Hiryonn/ednid-paint/releases/download/v1.0.0/Ednid-Paint-win.zip",
   "executable": "Ednid Paint.exe",
+  "sha256": "64 caractères hexadécimaux",
   "changelog": "…",
   "madeWith": "ednid-pokemon-studio"  // pour un jeu : le logiciel qui l'a créé
 }
 ```
 
-4. Envoie le changement sur GitHub (`git add -A`, `git commit -m "Catalogue"`, `git push`). Le launcher lit `catalog.json` directement dans le dépôt `Hiryonn/ednid-factory` (adresse `CATALOG_URL` en haut de `main.js`) : tous les launchers voient le nouveau logiciel au prochain démarrage, sans mise à jour du launcher. Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
+Obligatoires : `id`, `kind`, `name`, `version`, `download`, `executable`, `sha256`. Le lien doit viser une version précise (`/releases/download/vX.Y.Z/`), pas `latest` : sinon l'empreinte ne correspondrait plus dès la version suivante.
 
-Le catalogue est vide au départ : ajoute une entrée par logiciel dans le tableau `"apps"`.
+### Contrôle automatique
+
+À chaque envoi de `catalog.json`, l'action **Catalogue** (onglet *Actions*) vérifie : JSON valide, champs obligatoires, identifiants uniques, numéros de version, lien qui répond et qui correspond à la version, empreinte SHA-256 identique à celle du fichier publié. En cas d'erreur, l'envoi est marqué en rouge et la ligne fautive est indiquée. Même contrôle sur ton PC : `node scripts/verifier-catalogue.js`.
+
+Le launcher lit `catalog.json` directement dans le dépôt (adresse `CATALOG_URL` en haut de `main.js`). Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
 
 ## Exporter un jeu depuis un éditeur
 

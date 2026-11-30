@@ -6,11 +6,12 @@
       "name": "PhotoDraw",
       "tagline": "Retouche d'image dans l'esprit de Photoshop / Photopea",
       "description": "Logiciel de retouche d'image pour Windows.\n\n• Onglets et calques : opacité, modes de fusion, réorganiser, dupliquer, fusionner, aplatir\n• Outils : sélection, pinceau, gomme, pot de peinture, dégradé, texte, formes, zoom\n• Réglages de couleurs et de tons, filtres flou, netteté, pixelisation, bruit\n• Redimensionner, recadrer, pivoter, retourner\n• Actions : enregistre des étapes et rejoue-les sur une image ou un dossier entier\n• Ouvre PNG, JPG, WebP, GIF, BMP, SVG — exporte en PNG, JPEG, WebP — projets .pforge",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "color": "#4a6fa5",
-      "download": "https://github.com/Hiryonn/PhotoEditor/raw/main/PhotoDraw.exe",
+      "download": "https://github.com/Hiryonn/PhotoEditor/releases/download/v1.0.2/PhotoDraw-win.zip",
       "executable": "PhotoDraw.exe",
-      "changelog": "Renommé en PhotoDraw. Corrige les boutons du panneau Calques et le téléchargement (erreur 404)."
+      "changelog": "Livré comme les autres logiciels (dossier complet en .zip, empreinte vérifiée).",
+      "sha256": "4a3b30671c90ebc9aeca3a87345c2dd8ef4e180b21c3c4c6f58fcf6ba869fab5"
     },
     {
       "id": "ednid-music",
@@ -18,11 +19,12 @@
       "name": "Ednid Music",
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "color": "#1db954",
-      "download": "https://github.com/Hiryonn/Ednid-Music/releases/latest/download/Ednid-Music-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.1.0/Ednid-Music-win.zip",
       "executable": "Ednid Music.exe",
-      "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable)."
+      "changelog": "Serveur Navidrome, cache, envoi SFTP et playlists synchronisées.",
+      "sha256": "3485998b00ad037b4b92240b02c45d68b803a4df3561c0c953426ecd5a3087a8"
     },
     {
       "id": "ednid-anime",
@@ -32,9 +34,10 @@
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
       "version": "1.0.3",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/latest/download/Ednid-Anime-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.0.3/Ednid-Anime-win.zip",
       "executable": "Ednid Anime.exe",
-      "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable)."
+      "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable).",
+      "sha256": "b988cb4833c1f7c6243ab4f85ac046c6632bcb3e61ac5f6409d83b7da447e7f6"
     },
     {
       "id": "ednid-chat",
@@ -44,9 +47,10 @@
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
       "version": "1.1.2",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/latest/download/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.1.2/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Ednid Chat s'appelle maintenant Midcord. Ton compte, tes serveurs et tes réglages ne changent pas."
+      "changelog": "Nouvelle icône. Ednid Chat s'appelle maintenant Midcord : ton compte, tes serveurs et tes réglages ne changent pas.",
+      "sha256": "db118e109465fc1e0555413831e1d5124cb572af0b7aeed12ffdf73d8a48cb1b"
     }
   ]
 }
