@@ -236,12 +236,107 @@ async function extractZip(zipPath, destDir) {
   throw lastErr;
 }
 
+// ---------------------------------------------------------------------------
+// Dossiers verrouillés et logiciels encore ouverts
+// ---------------------------------------------------------------------------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Suppression tolérante : Windows bloque parfois un fichier un court instant
+// (antivirus, Explorateur, processus qui se ferme) -> EBUSY / ENOTEMPTY / EPERM.
+function removeDir(dir) {
+  return fsp.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+}
+
+async function renameWithRetry(from, to, tries = 12) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fsp.rename(from, to);
+    } catch (e) {
+      if (i >= tries || !['EBUSY', 'EPERM', 'EACCES', 'ENOTEMPTY'].includes(e.code)) throw e;
+      await sleep(400);
+    }
+  }
+}
+
+// Processus dont l'exécutable se trouve dans dir (ex. Ednid Chat caché dans la zone de notification)
+function processesIn(dir) {
+  if (process.platform !== 'win32' || !fs.existsSync(dir)) return Promise.resolve([]);
+  const ps =
+    "$d = $env:EDNID_DIR.TrimEnd('\\') + '\\'; " +
+    'Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and ' +
+    '$_.ExecutablePath.StartsWith($d, [System.StringComparison]::OrdinalIgnoreCase) } | ' +
+    'Select-Object ProcessId, Name | ConvertTo-Json -Compress';
+  return new Promise((resolve) => {
+    const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      windowsHide: true,
+      env: { ...process.env, EDNID_DIR: path.resolve(dir) },
+    });
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.on('error', () => resolve([]));
+    p.on('close', () => {
+      try {
+        const j = out.trim() ? JSON.parse(out) : [];
+        resolve((Array.isArray(j) ? j : [j]).map((x) => ({ pid: x.ProcessId, name: x.Name })));
+      } catch {
+        resolve([]);
+      }
+    });
+  });
+}
+
+async function stopProcesses(list) {
+  for (const { pid } of list) {
+    await new Promise((r) => {
+      const p = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
+      p.on('error', r);
+      p.on('close', r);
+    });
+  }
+  await sleep(800); // laisse Windows libérer les fichiers
+}
+
+// Avant de modifier le dossier d'un logiciel : s'il tourne, on demande (ou on ferme si autorisé)
+async function ensureClosed(id, dir, closeRunning) {
+  const procs = await processesIn(dir);
+  if (!procs.length) return null;
+  if (!closeRunning) {
+    const names = [...new Set(procs.map((p) => p.name.replace(/\.exe$/i, '')))];
+    return { ok: false, code: 'RUNNING', names };
+  }
+  await stopProcesses(procs);
+  running.delete(id);
+  return null;
+}
+
+function friendlyFsError(e, label) {
+  if (['EBUSY', 'ENOTEMPTY', 'EPERM', 'EACCES'].includes(e && e.code)) {
+    return `Des fichiers de ${label} sont encore utilisés. Ferme ${label} (y compris dans la zone de notification, près de l'horloge), puis réessaie.`;
+  }
+  return (e && e.message) || String(e);
+}
+
+// Restes d'une mise à jour interrompue ou d'un ancien dossier verrouillé
+async function cleanupInstallDir() {
+  try {
+    for (const name of await fsp.readdir(state.installDir)) {
+      if (/\.(new|old-\d+)$/.test(name)) removeDir(path.join(state.installDir, name)).catch(() => {});
+    }
+  } catch {
+    /* dossier pas encore créé */
+  }
+}
+
 async function installApp(appInfo) {
   const { id, download, version } = appInfo;
   const appDir = path.join(state.installDir, id);
   // Deux formats : un .zip à décompresser, ou un .exe autonome téléchargé tel quel.
   const isExe = /\.exe($|\?)/i.test(new URL(download).pathname) || appInfo.package === 'exe';
   const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}${isExe ? '.exe' : '.zip'}`);
+
+  const label = appInfo.name || id;
+  const blocked = await ensureClosed(id, appDir, appInfo.closeRunning);
+  if (blocked) return blocked;
 
   try {
     send('install-progress', { id, phase: 'start' });
@@ -257,13 +352,28 @@ async function installApp(appInfo) {
     }
 
     send('install-progress', { id, phase: 'extract' });
-    await fsp.rm(appDir, { recursive: true, force: true });
-    await fsp.mkdir(appDir, { recursive: true });
+    // On prépare la nouvelle version à côté, puis on échange les dossiers :
+    // si l'ancienne est verrouillée, rien n'est cassé.
+    const newDir = appDir + '.new';
+    await removeDir(newDir);
+    await fsp.mkdir(newDir, { recursive: true });
     if (isExe) {
-      await fsp.copyFile(tmpFile, path.join(appDir, appInfo.executable || path.basename(new URL(download).pathname)));
+      await fsp.copyFile(tmpFile, path.join(newDir, appInfo.executable || path.basename(new URL(download).pathname)));
     } else {
-      await extractZip(tmpFile, appDir);
+      await extractZip(tmpFile, newDir);
     }
+    let oldDir = null;
+    if (fs.existsSync(appDir)) {
+      oldDir = `${appDir}.old-${Date.now()}`;
+      try {
+        await renameWithRetry(appDir, oldDir);
+      } catch (e) {
+        await removeDir(newDir).catch(() => {});
+        throw new Error(friendlyFsError(e, label));
+      }
+    }
+    await renameWithRetry(newDir, appDir);
+    if (oldDir) removeDir(oldDir).catch(() => {}); // sinon nettoyé au prochain démarrage
 
     const prev = state.installed[id] || {};
     state.installed[id] = {
@@ -295,11 +405,19 @@ async function installApp(appInfo) {
   }
 }
 
-async function uninstallApp(id) {
+async function uninstallApp(id, opts = {}) {
   const info = state.installed[id];
   if (!info) return { ok: false, error: "Ce logiciel n'est pas installé" };
-  if (running.has(id)) return { ok: false, error: 'Ferme le logiciel avant de le désinstaller' };
-  await fsp.rm(info.path, { recursive: true, force: true });
+  const blocked = await ensureClosed(id, info.path, opts.closeRunning);
+  if (blocked) return blocked;
+  try {
+    // Renommer d'abord : le logiciel disparaît tout de suite même si un fichier reste verrouillé
+    const trash = `${info.path}.old-${Date.now()}`;
+    await renameWithRetry(info.path, trash);
+    removeDir(trash).catch(() => {});
+  } catch (e) {
+    if (e.code !== 'ENOENT') return { ok: false, error: friendlyFsError(e, opts.name || id) };
+  }
   delete state.installed[id];
   await forgetMedia(id);
   await saveState();
@@ -529,7 +647,7 @@ ipcMain.handle('cancel-install', (_e, id) => {
   downloads.get(id)?.abort();
   return { ok: true };
 });
-ipcMain.handle('uninstall', (_e, id) => uninstallApp(id));
+ipcMain.handle('uninstall', (_e, id, opts) => uninstallApp(id, opts || {}));
 ipcMain.handle('launch', (_e, id) => launchApp(id));
 ipcMain.handle('open-folder', (_e, id) => {
   const info = state.installed[id];
@@ -573,6 +691,7 @@ app.whenReady().then(async () => {
   await loadState();
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
   await scanExportedGames();
+  cleanupInstallDir();
   createWindow();
   setupUpdater();
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.

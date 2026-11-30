@@ -236,3 +236,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .lib-tile .title { font-weight: 700; font-size: 15px; }
 .lib-tile .tl { color: var(--muted); font-size: 12px; margin-top: 3px; }
 .lib-tile .foot { margin-top: 10px; min-height: 26px; display: flex; align-items: center; }
+
+/* Logiciel encore ouvert pendant une mise à jour */
+.blocked-box { display: flex; align-items: center; gap: 12px; margin: 12px 36px 0; padding: 12px 16px; border-radius: 10px; background: #3b2a0a; border: 1px solid #b45309; color: #fde68a; font-size: 13px; }
+.blocked-box span { flex: 1; }

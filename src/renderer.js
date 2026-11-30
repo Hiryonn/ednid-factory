@@ -11,6 +11,7 @@ const ui = {
   state: null,
   progress: {}, // id -> { phase, received, total, message }
   friendId: null, // profil d'ami affiché dans l'onglet Amis (null = liste)
+  blocked: {}, // id -> { action: 'install' | 'uninstall', names } : logiciel encore ouvert
 };
 
 const $ = (s) => document.querySelector(s);
@@ -374,7 +375,17 @@ function renderDetail(e) {
   ].filter(Boolean);
 
   const p = ui.progress[e.id];
-  const errorLine = p?.phase === 'error' ? `<div style="color:var(--danger);padding:10px 36px 0">⚠ ${esc(p.message)}</div>` : '';
+  const b = ui.blocked[e.id];
+  const errorLine = b
+    ? `<div class="blocked-box">
+         <span>⚠ <b>${esc(b.names.join(', '))}</b> est encore ouvert (peut-être réduit dans la zone de notification, près de l'horloge).
+         Il faut le fermer pour ${b.action === 'uninstall' ? 'le désinstaller' : 'le mettre à jour'}.</span>
+         <button class="mini-btn ok" data-act="force-${b.action}">Fermer et continuer</button>
+         <button class="mini-btn" data-act="unblock">Annuler</button>
+       </div>`
+    : p?.phase === 'error'
+    ? `<div style="color:var(--danger);padding:10px 36px 0">⚠ ${esc(p.message)}</div>`
+    : '';
 
   const extraBtns = [];
   if (e.installed && (e.source === 'catalog' || e.source === 'exported')) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
@@ -571,13 +582,30 @@ async function doAction(act) {
   let r;
   switch (act) {
     case 'install':
+    case 'force-install':
+      delete ui.blocked[e.id];
       ui.progress[e.id] = { phase: 'start', received: 0, total: 0 };
       render();
-      r = await api.install({ id: e.id, download: e.download, executable: e.executable, version: e.version, kind: e.kind });
-      if (r.ok) toast(`${e.name} est installé !`);
-      else if (r.error !== 'Annulé') toast(r.error, true);
+      r = await api.install({
+        id: e.id,
+        name: e.name,
+        download: e.download,
+        executable: e.executable,
+        version: e.version,
+        kind: e.kind,
+        closeRunning: act === 'force-install',
+      });
       delete ui.progress[e.id];
+      if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'install', names: r.names };
+      else if (r.ok) toast(`${e.name} est installé !`);
+      else if (r.error !== 'Annulé') {
+        toast(r.error, true);
+        ui.progress[e.id] = { phase: 'error', message: r.error };
+      }
       return refresh();
+    case 'unblock':
+      delete ui.blocked[e.id];
+      return render();
     case 'cancel':
       return api.cancelInstall(e.id);
     case 'launch':
@@ -585,9 +613,12 @@ async function doAction(act) {
       if (!r.ok) toast(r.error, true);
       return refresh();
     case 'uninstall':
-      if (!confirmInline(`Désinstaller ${e.name} ?`)) return;
-      r = await api.uninstall(e.id);
-      r.ok ? toast(`${e.name} a été désinstallé.`) : toast(r.error, true);
+    case 'force-uninstall':
+      if (act === 'uninstall' && !confirmInline(`Désinstaller ${e.name} ?`)) return;
+      delete ui.blocked[e.id];
+      r = await api.uninstall(e.id, { name: e.name, closeRunning: act === 'force-uninstall' });
+      if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'uninstall', names: r.names };
+      else r.ok ? toast(`${e.name} a été désinstallé.`) : toast(r.error, true);
       return refresh();
     case 'remove':
       await api.removeCustom(e.id);
