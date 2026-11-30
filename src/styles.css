@@ -240,3 +240,18 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 /* Logiciel encore ouvert pendant une mise à jour */
 .blocked-box { display: flex; align-items: center; gap: 12px; margin: 12px 36px 0; padding: 12px 16px; border-radius: 10px; background: #3b2a0a; border: 1px solid #b45309; color: #fde68a; font-size: 13px; }
 .blocked-box span { flex: 1; }
+
+/* Maintenance : journal */
+.j-title { margin: 14px 0 6px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+.journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.journal li { display: grid; grid-template-columns: 16px 1fr; gap: 2px 8px; font-size: 12.5px; line-height: 1.35; }
+.journal .j-ic { grid-row: span 2; font-weight: 700; color: var(--muted); }
+.journal .j-when { color: var(--muted); font-size: 11px; }
+.journal .j-msg { word-break: break-word; }
+.journal li.j-error .j-ic, .journal li.j-error .j-msg { color: var(--danger); }
+.journal li.j-warn .j-ic { color: var(--accent); }
+.j-foot { display: flex; gap: 14px; margin-top: 10px; }
+.link { color: var(--muted); font-size: 12px; text-decoration: underline; padding: 0; background: none; }
+.link:hover { color: var(--accent); }
+.fill.pulse { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }

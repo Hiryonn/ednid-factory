@@ -11,7 +11,8 @@ const ui = {
   state: null,
   progress: {}, // id -> { phase, received, total, message }
   friendId: null, // profil d'ami affiché dans l'onglet Amis (null = liste)
-  blocked: {}, // id -> { action: 'install' | 'uninstall', names } : logiciel encore ouvert
+  blocked: {}, // id -> { action: 'install' | 'uninstall' | 'repair' | 'rollback', names } : logiciel encore ouvert
+  journalAll: false, // journal complet affiché
 };
 
 const $ = (s) => document.querySelector(s);
@@ -42,7 +43,10 @@ function allEntries() {
       source: 'catalog',
       installed: !!inst,
       installedVersion: inst?.version,
-      hasUpdate: !!inst && cmpVersion(a.version, inst.version) > 0,
+      // une version abandonnée par un retour en arrière n'est pas reproposée
+      hasUpdate: !!inst && cmpVersion(a.version, inst.version) > 0 && a.version !== inst.skippedVersion,
+      skippedVersion: inst && a.version === inst.skippedVersion ? inst.skippedVersion : null,
+      previous: inst?.previous || null,
       // installé avant le correctif du téléchargement : le fichier peut être abîmé
       needsRepair: !!inst && inst.dl !== 2,
       playtime: inst?.playtime || 0,
@@ -320,6 +324,9 @@ function renderSidebar() {
 // ---------------------------------------------------------------------------
 function actionButton(e) {
   const p = ui.progress[e.id];
+  if (p && p.phase === 'verify') {
+    return `<div class="progress"><div class="bar"><div class="fill pulse" style="width:100%"></div></div><div class="txt">Vérification des fichiers…</div></div>`;
+  }
   if (p && (p.phase === 'start' || p.phase === 'download' || p.phase === 'extract')) {
     const pct = p.total ? Math.round((p.received / p.total) * 100) : 0;
     const txt =
@@ -343,6 +350,44 @@ function actionButton(e) {
     return `<button class="btn update" data-act="install" title="Installé avec l'ancienne version du launcher : le fichier peut être abîmé">Réparer</button>`;
   }
   return `<button class="btn play" data-act="launch">${e.kind === 'game' ? 'Jouer' : 'Lancer'}</button>`;
+}
+
+// Carte « Maintenance » : réparer, revenir en arrière, journal
+const JOURNAL_ICON = { error: '✗', warn: '⚠', info: '•' };
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+function maintenanceCard(e) {
+  const entries = (ui.state.journal || {})[e.id] || [];
+  const managed = e.installed && e.source === 'catalog';
+  if (!managed && !entries.length) return '';
+  const btns = [];
+  if (managed) {
+    btns.push(`<button data-act="repair" title="Vérifie les fichiers du logiciel et remplace ceux qui manquent ou sont abîmés. Tes données ne sont pas touchées.">🔧 Réparer</button>`);
+    if (e.previous) {
+      const until = new Date(Date.parse(e.previous.keptAt) + 7 * 86400000);
+      btns.push(`<button data-act="rollback" title="Version gardée jusqu'au ${esc(fmtDate(until.toISOString()))}">↩ Revenir à la version ${esc(e.previous.version)}</button>`);
+    }
+    if (e.skippedVersion) btns.push(`<button data-act="install-skipped" title="Tu étais revenu en arrière depuis cette version">⬆ Réinstaller la version ${esc(e.skippedVersion)}</button>`);
+  }
+  const shown = ui.journalAll ? entries : entries.slice(0, 5);
+  const list = entries.length
+    ? `<ul class="journal">${shown
+        .map(
+          (j) => `<li class="j-${esc(j.level)}"><span class="j-ic">${JOURNAL_ICON[j.level] || '•'}</span>
+            <span class="j-when">${esc(fmtDateTime(j.at))}${j.version ? ` · v${esc(j.version)}` : ''}</span>
+            <span class="j-msg">${esc(j.message)}</span></li>`
+        )
+        .join('')}</ul>
+       <div class="j-foot">
+         ${entries.length > 5 ? `<button class="link" data-act="journal-more">${ui.journalAll ? 'Voir moins' : `Tout afficher (${entries.length})`}</button>` : ''}
+         <button class="link" data-act="journal-copy">Copier</button>
+         <button class="link" data-act="journal-clear">Effacer</button>
+       </div>`
+    : `<p style="color:var(--muted);margin:8px 0 0">Aucun incident enregistré.</p>`;
+  return `<div class="card"><h3>Maintenance</h3>
+    ${btns.length ? `<div class="games-list">${btns.join('')}</div>` : ''}
+    <div class="j-title">Journal</div>${list}</div>`;
 }
 
 function renderDetail(e) {
@@ -379,7 +424,7 @@ function renderDetail(e) {
   const errorLine = b
     ? `<div class="blocked-box">
          <span>⚠ <b>${esc(b.names.join(', '))}</b> est encore ouvert (peut-être réduit dans la zone de notification, près de l'horloge).
-         Il faut le fermer pour ${b.action === 'uninstall' ? 'le désinstaller' : 'le mettre à jour'}.</span>
+         Il faut le fermer pour ${{ uninstall: 'le désinstaller', repair: 'le réparer', rollback: 'revenir à la version précédente' }[b.action] || 'le mettre à jour'}.</span>
          <button class="mini-btn ok" data-act="force-${b.action}">Fermer et continuer</button>
          <button class="mini-btn" data-act="unblock">Annuler</button>
        </div>`
@@ -420,6 +465,7 @@ function renderDetail(e) {
       <div style="display:flex;flex-direction:column;gap:24px">
         <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
         ${createdGames}
+        ${maintenanceCard(e)}
         ${
           e.installed
             ? `<div class="card"><h3>Personnaliser</h3>
@@ -593,6 +639,7 @@ async function doAction(act) {
         executable: e.executable,
         version: e.version,
         kind: e.kind,
+        sha256: e.sha256,
         closeRunning: act === 'force-install',
       });
       delete ui.progress[e.id];
@@ -602,6 +649,50 @@ async function doAction(act) {
         toast(r.error, true);
         ui.progress[e.id] = { phase: 'error', message: r.error };
       }
+      return refresh();
+    case 'repair':
+    case 'force-repair':
+      delete ui.blocked[e.id];
+      ui.progress[e.id] = { phase: 'verify' };
+      render();
+      r = await api.repair(
+        { id: e.id, name: e.name, download: e.download, executable: e.executable, version: e.version, kind: e.kind, sha256: e.sha256 },
+        { closeRunning: act === 'force-repair' }
+      );
+      delete ui.progress[e.id];
+      if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'repair', names: r.names };
+      else if (r.intact) toast(`Tout va bien : les ${r.total} fichiers de ${e.name} sont intacts.`);
+      else if (r.repaired) toast(`${e.name} est réparé (${r.repaired} fichier(s) remplacé(s)).`);
+      else if (r.ok) toast(`${e.name} a été réinstallé.`);
+      else if (r.error !== 'Annulé') {
+        toast(r.error, true);
+        ui.progress[e.id] = { phase: 'error', message: r.error };
+      }
+      return refresh();
+    case 'rollback':
+    case 'force-rollback':
+      if (act === 'rollback' && !confirmInline(`Revenir à la version ${e.previous?.version} de ${e.name} ?`)) return;
+      delete ui.blocked[e.id];
+      r = await api.rollback(e.id, { name: e.name, closeRunning: act === 'force-rollback' });
+      if (r.code === 'RUNNING') ui.blocked[e.id] = { action: 'rollback', names: r.names };
+      else r.ok ? toast(`${e.name} est revenu à la version ${r.version}.`) : toast(r.error, true);
+      return refresh();
+    case 'install-skipped':
+      if (!confirmInline(`Réinstaller la version ${e.skippedVersion} de ${e.name} ?`)) return;
+      return doAction('install');
+    case 'journal-more':
+      ui.journalAll = !ui.journalAll;
+      return render();
+    case 'journal-copy': {
+      const lines = ((ui.state.journal || {})[e.id] || []).map(
+        (j) => `${j.at}  ${j.level.toUpperCase()}  ${j.type}${j.version ? ' v' + j.version : ''}  ${j.message}`
+      );
+      await navigator.clipboard.writeText(`${e.name}\n${lines.join('\n')}`).catch(() => {});
+      return toast('Journal copié dans le presse-papiers.');
+    }
+    case 'journal-clear':
+      if (!confirmInline(`Effacer le journal de ${e.name} ?`)) return;
+      await api.journalClear(e.id);
       return refresh();
     case 'unblock':
       delete ui.blocked[e.id];
@@ -691,6 +782,7 @@ document.addEventListener('click', async (ev) => {
   const item = ev.target.closest('.lib-item, [data-goto]');
   if (item) {
     ui.selected = item.dataset.id || item.dataset.goto;
+    ui.journalAll = false;
     ui.view = 'library';
     return render();
   }
@@ -737,6 +829,8 @@ api.onStatus((s) => {
   refresh();
 });
 api.onGamesChanged(() => refresh());
+if (api.onJournal) api.onJournal(() => refresh());
+if (api.onCrash) api.onCrash((c) => toast(`${byId(c.id)?.name || c.id} s'est fermé avec une erreur : ${c.message.replace(/^.*?: /, '')}`, true));
 // Temps d'utilisation qui avance pendant qu'un logiciel tourne (toutes les 20 s)
 if (api.onPlaytime) api.onPlaytime(() => refresh());
 api.onUpdater((u) => {

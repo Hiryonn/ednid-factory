@@ -6,6 +6,9 @@ contextBridge.exposeInMainWorld('ednid', {
   install: (appInfo) => ipcRenderer.invoke('install', appInfo),
   cancelInstall: (id) => ipcRenderer.invoke('cancel-install', id),
   uninstall: (id, opts) => ipcRenderer.invoke('uninstall', id, opts),
+  repair: (appInfo, opts) => ipcRenderer.invoke('repair', appInfo, opts),
+  rollback: (id, opts) => ipcRenderer.invoke('rollback', id, opts),
+  journalClear: (id) => ipcRenderer.invoke('journal-clear', id),
   launch: (id) => ipcRenderer.invoke('launch', id),
   openFolder: (id) => ipcRenderer.invoke('open-folder', id),
   openPath: (p) => ipcRenderer.invoke('open-path', p),
@@ -24,5 +27,7 @@ contextBridge.exposeInMainWorld('ednid', {
   onProgress: (cb) => ipcRenderer.on('install-progress', (_e, p) => cb(p)),
   onStatus: (cb) => ipcRenderer.on('app-status', (_e, p) => cb(p)),
   onPlaytime: (cb) => ipcRenderer.on('playtime', (_e, ids) => cb(ids)),
+  onJournal: (cb) => ipcRenderer.on('journal', (_e, p) => cb(p)),
+  onCrash: (cb) => ipcRenderer.on('app-crash', (_e, p) => cb(p)),
   onGamesChanged: (cb) => ipcRenderer.on('games-changed', (_e, g) => cb(g)),
 });

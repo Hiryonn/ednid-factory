@@ -9,6 +9,7 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { pathToFileURL } = require('url');
 const media = require('./media');
+const maintenance = require('./maintenance');
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -316,7 +317,20 @@ function friendlyFsError(e, label) {
   return (e && e.message) || String(e);
 }
 
-// Restes d'une mise à jour interrompue ou d'un ancien dossier verrouillé
+// ---------------------------------------------------------------------------
+// Version précédente (retour en arrière) et journal
+// ---------------------------------------------------------------------------
+const KEEP_PREVIOUS_DAYS = 7;
+const previousRoot = () => path.join(state.installDir, '.precedent');
+let journal = null; // créé au démarrage (maintenance.createJournal)
+
+function logEvent(id, entry) {
+  if (!journal) return;
+  journal.add(id, entry);
+  send('journal', { id });
+}
+
+// Restes d'une mise à jour interrompue, ancien dossier verrouillé, versions précédentes expirées
 async function cleanupInstallDir() {
   try {
     for (const name of await fsp.readdir(state.installDir)) {
@@ -325,14 +339,68 @@ async function cleanupInstallDir() {
   } catch {
     /* dossier pas encore créé */
   }
+  const limit = Date.now() - KEEP_PREVIOUS_DAYS * 86400000;
+  let dirty = false;
+  const kept = new Set();
+  for (const [id, inst] of Object.entries(state.installed)) {
+    const p = inst.previous;
+    if (!p) continue;
+    if (Date.parse(p.keptAt) < limit || !fs.existsSync(p.path)) {
+      removeDir(p.path).catch(() => {});
+      delete inst.previous;
+      dirty = true;
+    } else kept.add(path.resolve(p.path).toLowerCase());
+  }
+  try {
+    for (const name of await fsp.readdir(previousRoot())) {
+      const full = path.join(previousRoot(), name);
+      if (!kept.has(path.resolve(full).toLowerCase())) removeDir(full).catch(() => {});
+    }
+  } catch {
+    /* pas de version précédente */
+  }
+  if (dirty) await saveState();
 }
+
+// Télécharge le zip et vérifie son empreinte (2 essais)
+async function fetchPackage(id, info, tmpFile) {
+  await fsp.mkdir(path.dirname(tmpFile), { recursive: true });
+  const expected = await expectedSha256(info);
+  let got = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    got = await downloadFile(id, info.download, tmpFile);
+    if (!expected || got.sha256 === expected) break;
+    if (attempt === 2) {
+      throw new Error('Le fichier téléchargé est abîmé (empreinte différente de celle de GitHub). Réessaie plus tard.');
+    }
+  }
+  return { sha256: got.sha256, verified: !!expected };
+}
+
+async function extractPackage(tmpFile, dir, executable, label) {
+  await removeDir(dir);
+  await fsp.mkdir(dir, { recursive: true });
+  await extractZip(tmpFile, dir);
+  if (executable && !fs.existsSync(path.join(dir, executable))) {
+    await removeDir(dir).catch(() => {});
+    throw new Error(`Le paquet de ${label} ne contient pas ${executable}. L'ancienne version est conservée.`);
+  }
+}
+
+const isZipUrl = (u) => {
+  try {
+    return /\.zip$/i.test(new URL(u).pathname);
+  } catch {
+    return false;
+  }
+};
 
 async function installApp(appInfo) {
   const { id, download, version } = appInfo;
   const appDir = path.join(state.installDir, id);
   // Un seul format : le zip du dossier complet du logiciel (modeles/release.yml).
   const label = appInfo.name || id;
-  if (!/\.zip$/i.test(new URL(download).pathname)) {
+  if (!isZipUrl(download)) {
     return { ok: false, error: `${label} n'est pas publié au bon format (un .zip est attendu). Il sera installable après sa prochaine mise à jour.` };
   }
   const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
@@ -340,55 +408,70 @@ async function installApp(appInfo) {
   const blocked = await ensureClosed(id, appDir, appInfo.closeRunning);
   if (blocked) return blocked;
 
+  const prev = state.installed[id] || {};
+  const isUpdate = !!state.installed[id] && prev.version !== version;
   try {
     send('install-progress', { id, phase: 'start' });
-    await fsp.mkdir(path.dirname(tmpFile), { recursive: true });
-    const expected = await expectedSha256(appInfo);
-    let got = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      got = await downloadFile(id, download, tmpFile);
-      if (!expected || got.sha256 === expected) break;
-      if (attempt === 2) {
-        throw new Error('Le fichier téléchargé est abîmé (empreinte différente de celle de GitHub). Réessaie plus tard.');
-      }
-    }
+    const got = await fetchPackage(id, appInfo, tmpFile);
 
     send('install-progress', { id, phase: 'extract' });
     // On prépare la nouvelle version à côté, puis on échange les dossiers :
     // si l'ancienne est verrouillée, rien n'est cassé.
     const newDir = appDir + '.new';
-    await removeDir(newDir);
-    await fsp.mkdir(newDir, { recursive: true });
-    await extractZip(tmpFile, newDir);
-    if (appInfo.executable && !fs.existsSync(path.join(newDir, appInfo.executable))) {
-      await removeDir(newDir).catch(() => {});
-      throw new Error(`Le paquet de ${label} ne contient pas ${appInfo.executable}. L'ancienne version est conservée.`);
-    }
-    let oldDir = null;
+    await extractPackage(tmpFile, newDir, appInfo.executable, label);
+    await maintenance.writeManifest(newDir, { id, version });
+
+    // L'ancienne version est gardée de côté quelques jours (retour en arrière),
+    // sauf si on réinstalle la même version.
+    let previous = prev.previous || null;
+    let trash = null;
     if (fs.existsSync(appDir)) {
-      oldDir = `${appDir}.old-${Date.now()}`;
-      try {
-        await renameWithRetry(appDir, oldDir);
-      } catch (e) {
-        await removeDir(newDir).catch(() => {});
-        throw new Error(friendlyFsError(e, label));
+      let moved = false;
+      if (isUpdate) {
+        const slot = path.join(previousRoot(), id);
+        try {
+          await fsp.mkdir(previousRoot(), { recursive: true });
+          await removeDir(slot);
+          await renameWithRetry(appDir, slot);
+          previous = {
+            version: prev.version,
+            executable: prev.executable,
+            sha256: prev.sha256 || null,
+            download: prev.download || null,
+            path: slot,
+            keptAt: new Date().toISOString(),
+          };
+          moved = true;
+        } catch {
+          /* on retombe sur la suppression simple */
+        }
+      }
+      if (!moved) {
+        trash = `${appDir}.old-${Date.now()}`;
+        try {
+          await renameWithRetry(appDir, trash);
+        } catch (e) {
+          await removeDir(newDir).catch(() => {});
+          throw new Error(friendlyFsError(e, label));
+        }
       }
     }
     await renameWithRetry(newDir, appDir);
-    if (oldDir) removeDir(oldDir).catch(() => {}); // sinon nettoyé au prochain démarrage
+    if (trash) removeDir(trash).catch(() => {}); // sinon nettoyé au prochain démarrage
 
-    const prev = state.installed[id] || {};
     state.installed[id] = {
       version,
       path: appDir,
       executable: appInfo.executable,
       kind: appInfo.kind || 'software',
+      download,
       sha256: got.sha256,
-      verified: !!expected,
+      verified: got.verified,
       dl: 2, // téléchargement corrigé (les installations plus anciennes peuvent être abîmées)
       installedAt: new Date().toISOString(),
       playtime: prev.playtime || 0,
       lastPlayed: prev.lastPlayed || null,
+      ...(previous ? { previous } : {}),
     };
     if (state.media[id]) {
       // nouvelle version : icône à jour, et fond recréé sauf s'il a été choisi à la main
@@ -396,14 +479,111 @@ async function installApp(appInfo) {
       if (state.media[id].banner && /-banner\.png$/.test(state.media[id].banner)) delete state.media[id].banner;
     }
     await saveState();
+    logEvent(id, {
+      type: isUpdate ? 'update' : 'install',
+      version,
+      message: isUpdate ? `Mis à jour de ${prev.version} vers ${version}` : `Installé (version ${version})`,
+    });
     send('install-progress', { id, phase: 'done' });
     return { ok: true };
   } catch (e) {
     const cancelled = e.name === 'AbortError';
+    if (!cancelled) logEvent(id, { level: 'error', type: isUpdate ? 'update' : 'install', version, message: e.message });
     send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
     return { ok: false, error: cancelled ? 'Annulé' : e.message };
   } finally {
     fsp.rm(tmpFile, { force: true }).catch(() => {});
+  }
+}
+
+// Revenir à la version gardée de côté
+async function rollbackApp(id, opts = {}) {
+  const cur = state.installed[id];
+  const prev = cur && cur.previous;
+  const label = opts.name || id;
+  if (!prev || !fs.existsSync(prev.path)) return { ok: false, error: "Aucune version précédente n'est disponible." };
+  const blocked = await ensureClosed(id, cur.path, opts.closeRunning);
+  if (blocked) return blocked;
+  const trash = `${cur.path}.old-${Date.now()}`;
+  try {
+    await renameWithRetry(cur.path, trash);
+  } catch (e) {
+    if (e.code !== 'ENOENT') return { ok: false, error: friendlyFsError(e, label) };
+  }
+  try {
+    await renameWithRetry(prev.path, cur.path);
+  } catch (e) {
+    await renameWithRetry(trash, cur.path).catch(() => {}); // on remet la version actuelle
+    return { ok: false, error: friendlyFsError(e, label) };
+  }
+  removeDir(trash).catch(() => {});
+  const from = cur.version;
+  state.installed[id] = {
+    ...cur,
+    version: prev.version,
+    executable: prev.executable || cur.executable,
+    sha256: prev.sha256,
+    download: prev.download,
+    installedAt: new Date().toISOString(),
+    skippedVersion: from, // le launcher ne repropose pas cette version
+  };
+  delete state.installed[id].previous;
+  if (state.media[id]) delete state.media[id].icon;
+  await saveState();
+  logEvent(id, { level: 'warn', type: 'rollback', version: prev.version, message: `Retour à la version ${prev.version} (la ${from} est mise de côté)` });
+  return { ok: true, version: prev.version };
+}
+
+// Vérifie les fichiers livrés ; si certains manquent ou sont abîmés, les recopie
+// depuis le paquet de la même version. Les données du logiciel ne sont pas touchées.
+async function repairApp(appInfo, opts = {}) {
+  const { id } = appInfo;
+  const cur = state.installed[id];
+  const label = appInfo.name || id;
+  if (!cur) return { ok: false, error: "Ce logiciel n'est pas installé" };
+  const blocked = await ensureClosed(id, cur.path, opts.closeRunning);
+  if (blocked) return blocked;
+
+  const manifest = await maintenance.readManifest(cur.path);
+  if (!manifest || !cur.download || !isZipUrl(cur.download)) {
+    // Installation faite par une ancienne version du launcher : réinstallation complète
+    logEvent(id, { level: 'warn', type: 'repair', version: cur.version, message: 'Pas de liste de fichiers (installation ancienne) : réinstallation complète' });
+    return installApp({ ...appInfo, closeRunning: true });
+  }
+
+  send('install-progress', { id, phase: 'verify' });
+  const check = await maintenance.verifyDir(cur.path, manifest);
+  if (check.ok) {
+    send('install-progress', { id, phase: 'done' });
+    logEvent(id, { type: 'repair', version: cur.version, message: `Vérification : les ${check.total} fichiers sont intacts` });
+    return { ok: true, intact: true, total: check.total };
+  }
+  const broken = [...check.missing, ...check.changed];
+  const tmpFile = path.join(app.getPath('temp'), `ednid-${id}-${Date.now()}.zip`);
+  const work = path.join(state.installDir, `${id}.new`);
+  try {
+    send('install-progress', { id, phase: 'start' });
+    await fetchPackage(id, { ...cur, id }, tmpFile);
+    send('install-progress', { id, phase: 'extract' });
+    await extractPackage(tmpFile, work, cur.executable, label);
+    await maintenance.restoreFiles(work, cur.path, broken);
+    const after = await maintenance.verifyDir(cur.path, manifest);
+    if (!after.ok) throw new Error(`${after.missing.length + after.changed.length} fichier(s) n'ont pas pu être réparés (un antivirus les bloque peut-être).`);
+    const detail = [
+      check.missing.length ? `${check.missing.length} manquant(s)` : '',
+      check.changed.length ? `${check.changed.length} abîmé(s)` : '',
+    ].filter(Boolean).join(', ');
+    logEvent(id, { level: 'warn', type: 'repair', version: cur.version, message: `Réparé : ${detail} sur ${check.total} — ${broken.slice(0, 5).join(', ')}${broken.length > 5 ? '…' : ''}` });
+    send('install-progress', { id, phase: 'done' });
+    return { ok: true, repaired: broken.length, total: check.total };
+  } catch (e) {
+    const cancelled = e.name === 'AbortError';
+    if (!cancelled) logEvent(id, { level: 'error', type: 'repair', version: cur.version, message: e.message });
+    send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
+    return { ok: false, error: cancelled ? 'Annulé' : friendlyFsError(e, label) };
+  } finally {
+    fsp.rm(tmpFile, { force: true }).catch(() => {});
+    removeDir(work).catch(() => {});
   }
 }
 
@@ -420,9 +600,11 @@ async function uninstallApp(id, opts = {}) {
   } catch (e) {
     if (e.code !== 'ENOENT') return { ok: false, error: friendlyFsError(e, opts.name || id) };
   }
+  if (info.previous) removeDir(info.previous.path).catch(() => {});
   delete state.installed[id];
   await forgetMedia(id);
   await saveState();
+  logEvent(id, { type: 'uninstall', version: info.version, message: 'Désinstallé' });
   return { ok: true };
 }
 
@@ -450,7 +632,11 @@ function statsEntry(id) {
 
 function launchApp(id) {
   const exe = resolveExecutable(id);
-  if (!exe || !fs.existsSync(exe)) return { ok: false, error: 'Exécutable introuvable : ' + exe };
+  if (!exe || !fs.existsSync(exe)) {
+    const error = 'Exécutable introuvable : ' + exe + (state.installed[id] ? ' (essaie « Réparer »)' : '');
+    logEvent(id, { level: 'error', type: 'launch', version: state.installed[id]?.version, message: error });
+    return { ok: false, error };
+  }
   if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
     // (Midcord) réaffiche alors sa fenêtre cachée dans la zone de notification.
@@ -467,10 +653,17 @@ function launchApp(id) {
 
   proc.on('error', (e) => {
     running.delete(id);
+    logEvent(id, { level: 'error', type: 'launch', version: state.installed[id]?.version, message: `Impossible de lancer le logiciel : ${e.message}` });
     send('app-status', { id, running: false, error: e.message });
   });
-  proc.on('exit', async () => {
+  proc.on('exit', async (code, signal) => {
     running.delete(id);
+    if (code !== 0 && code !== null || signal) {
+      const seconds = Math.round((Date.now() - startedAt) / 1000);
+      const message = `Fermé avec une erreur après ${seconds < 60 ? seconds + ' s' : Math.round(seconds / 60) + ' min'} : ${maintenance.describeExitCode(code, signal)}`;
+      logEvent(id, { level: 'error', type: 'crash', code: code ?? null, version: state.installed[id]?.version, message });
+      send('app-crash', { id, message });
+    }
     // Sous Windows, le temps est compté par le suivi des processus (voir plus bas).
     if (!TRACKER_ON) {
       const seconds = Math.round((Date.now() - startedAt) / 1000);
@@ -673,6 +866,7 @@ ipcMain.handle('get-state', async () => ({
   update: updateState,
   running: [...new Set([...running.keys(), ...live])],
   downloading: [...downloads.keys()],
+  journal: journal ? journal.all() : {},
 }));
 ipcMain.handle('choose-games-dir', async () => {
   const r = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] });
@@ -739,6 +933,12 @@ ipcMain.handle('cancel-install', (_e, id) => {
   return { ok: true };
 });
 ipcMain.handle('uninstall', (_e, id, opts) => uninstallApp(id, opts || {}));
+ipcMain.handle('repair', (_e, appInfo, opts) => repairApp(appInfo, opts || {}));
+ipcMain.handle('rollback', (_e, id, opts) => rollbackApp(id, opts || {}));
+ipcMain.handle('journal-clear', (_e, id) => {
+  if (journal) journal.clear(id);
+  return { ok: true };
+});
 ipcMain.handle('launch', (_e, id) => launchApp(id));
 ipcMain.handle('open-folder', (_e, id) => {
   const info = state.installed[id];
@@ -780,6 +980,7 @@ ipcMain.handle('remove-custom', async (_e, id) => {
 
 app.whenReady().then(async () => {
   await loadState();
+  journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
   await scanExportedGames();
   cleanupInstallDir();
@@ -796,6 +997,10 @@ app.whenReady().then(async () => {
   } catch {
     /* surveillance indisponible : la liste se rafraîchit au retour sur la bibliothèque */
   }
+});
+
+app.on('will-quit', () => {
+  if (journal) journal.flush();
 });
 
 app.on('window-all-closed', () => {

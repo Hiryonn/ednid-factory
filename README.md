@@ -87,18 +87,19 @@ Copie `modeles/release.yml` dans le dépôt du logiciel, sous `.github/workflows
 - Logiciel Electron : rien d'autre à faire (nom et version lus dans `package.json`).
 - Autre logiciel (ex. PhotoDraw en Go) : remplis `APP_NAME` en haut du fichier, mets la version dans un fichier `VERSION` et ajoute un script `ednid-build.ps1` qui remplit `dist/win-unpacked` (voir le dépôt PhotoEditor).
 
-### À chaque version
+### À chaque version : `publier-logiciel.bat`
 
-1. Augmente la version (`package.json` ou `VERSION`), envoie sur GitHub.
-2. Publie le tag `vX.Y.Z` (Release sur GitHub ou tag dans GitHub Desktop). Si le tag ne correspond pas à la version, la publication s'arrête avec un message clair.
-3. Quand le zip est dans la Release (environ 5 minutes), mets le catalogue à jour :
+Double-clique sur `publier-logiciel.bat` dans le dossier du logiciel (le dossier `ednid-factory` doit être à côté, comme dans GitHub Desktop). Le script :
 
-   ```
-   node scripts/maj-catalogue.js ednid-chat --changelog "Ce qui change"
-   ```
+1. demande le type de version (correction, nouveautés, grosse version) et ce qui change ;
+2. met la version à jour (`package.json` ou `VERSION`), enregistre et envoie le tag `vX.Y.Z` ;
+3. attend que GitHub ait construit le zip et l'ait mis dans la Release (3 à 6 minutes) ;
+4. met à jour l'entrée du catalogue (version, lien, SHA-256, nouveautés), la vérifie et l'envoie.
 
-   Le script remplit `version`, `download` (lien vers cette version précise) et `sha256`.
-4. Envoie `catalog.json` sur GitHub. Tous les launchers voient la nouvelle version au prochain démarrage.
+Sans questions : `publier-logiciel.bat 1.2.0 "Ce qui change"` ou `publier-logiciel.bat correction "Ce qui change"`.
+Nécessite Node.js et Git (celui de GitHub Desktop convient). Si une étape échoue, le script dit où en est la publication et quoi faire.
+
+Pour mettre seulement le catalogue à jour depuis une Release existante : `node scripts/maj-catalogue.js <id> [vX.Y.Z]`.
 
 ### Format d'une entrée de `catalog.json`
 
@@ -126,6 +127,14 @@ Obligatoires : `id`, `kind`, `name`, `version`, `download`, `executable`, `sha25
 À chaque envoi de `catalog.json`, l'action **Catalogue** (onglet *Actions*) vérifie : JSON valide, champs obligatoires, identifiants uniques, numéros de version, lien qui répond et qui correspond à la version, empreinte SHA-256 identique à celle du fichier publié. En cas d'erreur, l'envoi est marqué en rouge et la ligne fautive est indiquée. Même contrôle sur ton PC : `node scripts/verifier-catalogue.js`.
 
 Le launcher lit `catalog.json` directement dans le dépôt (adresse `CATALOG_URL` en haut de `main.js`). Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
+
+## Maintenance des logiciels installés
+
+Sur la page de chaque logiciel, la carte **Maintenance** propose :
+
+- **Réparer** : compare les fichiers du logiciel à la liste enregistrée à l'installation (taille et SHA-256) et retélécharge seulement ceux qui manquent ou sont abîmés. Les fichiers créés par le logiciel (réglages, données) ne sont pas touchés. Pour une installation faite avant la version 1.2.0 du launcher (sans liste), Réparer réinstalle le logiciel.
+- **Revenir à la version X** : après une mise à jour, l'ancienne version est gardée 7 jours dans `Logiciels\.precedent`. Un clic la remet en place ; la version abandonnée n'est plus proposée en mise à jour (bouton « Réinstaller la version … » si tu changes d'avis).
+- **Journal** : installations, mises à jour, réparations, et surtout les erreurs : échec d'installation, exécutable introuvable, logiciel fermé avec un code d'erreur (traduit quand il est connu, par exemple « un fichier DLL est introuvable »). Bouton « Copier » pour l'envoyer à quelqu'un. Le journal est dans `%APPDATA%\Ednid Factory\journal.json`.
 
 ## Exporter un jeu depuis un éditeur
 
