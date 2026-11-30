@@ -1,8 +1,19 @@
 // Ednid Factory — processus principal Electron
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
-const fs = require('fs');
+// Dans Electron, « fs » ouvre les archives .asar comme des dossiers. Les logiciels
+// installés (Midcord, Ednid Music…) contiennent resources/app.asar : avec « fs »,
+// supprimer leur dossier échouait (ENOENT « not found in …app.asar », puis
+// ENOTEMPTY sur resources). « original-fs » voit les .asar comme de simples fichiers.
+let fs;
+try {
+  fs = require('original-fs');
+} catch {
+  fs = require('fs'); // hors Electron (scripts/test-launcher.js)
+}
 const fsp = fs.promises;
+// Seule lecture DANS l'archive du launcher lui-même (catalog.json embarqué)
+const asarFsp = require('fs').promises;
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { Readable } = require('stream');
@@ -89,7 +100,7 @@ async function getCatalog() {
     const data = await res.json();
     return { source: 'online', apps: data.apps || [] };
   } catch {
-    const raw = await fsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8');
+    const raw = await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8');
     return { source: 'local', apps: JSON.parse(raw).apps || [] };
   }
 }
@@ -652,7 +663,10 @@ function statsEntry(id) {
 
 function launchApp(id) {
   const exe = resolveExecutable(id);
-  if (!exe || !fs.existsSync(exe)) {
+  if (!exe) {
+    return { ok: false, error: "Ce logiciel n'est pas installé." };
+  }
+  if (!fs.existsSync(exe)) {
     const error = 'Exécutable introuvable : ' + exe + (state.installed[id] ? ' (essaie « Réparer »)' : '');
     logEvent(id, { level: 'error', type: 'launch', version: state.installed[id]?.version, message: error });
     return { ok: false, error };
@@ -947,14 +961,27 @@ ipcMain.handle('updater-check', async () => {
 ipcMain.handle('updater-install', () => {
   if (updater && updateState.status === 'ready') updater.quitAndInstall(false, true);
 });
-ipcMain.handle('install', (_e, appInfo) => installApp(appInfo));
+// Une seule opération à la fois par logiciel : un double clic lançait deux
+// désinstallations / installations en parallèle qui se marchaient dessus.
+const busy = new Set();
+async function exclusive(id, fn) {
+  if (busy.has(id)) return { ok: false, error: 'Une opération est déjà en cours pour ce logiciel.' };
+  busy.add(id);
+  try {
+    return await fn();
+  } finally {
+    busy.delete(id);
+  }
+}
+
+ipcMain.handle('install', (_e, appInfo) => exclusive(appInfo && appInfo.id, () => installApp(appInfo)));
 ipcMain.handle('cancel-install', (_e, id) => {
   downloads.get(id)?.abort();
   return { ok: true };
 });
-ipcMain.handle('uninstall', (_e, id, opts) => uninstallApp(id, opts || {}));
-ipcMain.handle('repair', (_e, appInfo, opts) => repairApp(appInfo, opts || {}));
-ipcMain.handle('rollback', (_e, id, opts) => rollbackApp(id, opts || {}));
+ipcMain.handle('uninstall', (_e, id, opts) => exclusive(id, () => uninstallApp(id, opts || {})));
+ipcMain.handle('repair', (_e, appInfo, opts) => exclusive(appInfo && appInfo.id, () => repairApp(appInfo, opts || {})));
+ipcMain.handle('rollback', (_e, id, opts) => exclusive(id, () => rollbackApp(id, opts || {})));
 ipcMain.handle('journal-clear', (_e, id) => {
   if (journal) journal.clear(id);
   return { ok: true };
