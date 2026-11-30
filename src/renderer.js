@@ -18,6 +18,8 @@ const ui = {
   newsAll: false,
   newsSince: null, // actualités plus récentes que cette date : marquées « Nouveau »
   queue: [], // file de téléchargements [{ id, name, background, active }]
+  collection: '', // filtre de la bibliothèque : '' (tout), 'fav' ou id d'une collection
+  libraryHome: true, // vue grille : page d'accueil de la bibliothèque (sinon fiche d'un logiciel)
 };
 const Ver = window.EdnidVersion;
 
@@ -76,7 +78,14 @@ function allEntries() {
     list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true });
   }
   const mu = s.mediaUrls || {};
+  const favs = new Set(s.favorites || []);
+  const shortcuts = new Set(s.shortcuts || []);
   for (const e of list) {
+    const pr = (s.appPrefs || {})[e.id] || {};
+    e.favorite = favs.has(e.id);
+    e.launchArgs = pr.args || '';
+    e.startup = !!pr.startup;
+    e.hasShortcut = shortcuts.has(e.id);
     const m = mu[e.id] || {};
     e.ownBanner = !!e.banner;
     e.iconImage = m.icon || e.cover || null;
@@ -306,27 +315,80 @@ function toast(msg, isError = false) {
 // ---------------------------------------------------------------------------
 // Barre latérale
 // ---------------------------------------------------------------------------
-function renderSidebar() {
+// Entrées de la bibliothèque après recherche, filtres, collection et tri
+function libraryEntries() {
   const q = ui.search.toLowerCase();
   const showAll = ui.state.settings?.showUninstalled;
-  const entries = allEntries()
+  let list = allEntries()
     .filter((e) => showAll || e.installed || ui.progress[e.id]) // non installés masqués par défaut
     .filter((e) => ui.filter === 'all' || e.kind === ui.filter)
     .filter((e) => !q || e.name.toLowerCase().includes(q));
+  if (ui.collection === 'fav') list = list.filter((e) => e.favorite);
+  else if (ui.collection) {
+    const col = (ui.state.collections || []).find((c) => c.id === ui.collection);
+    if (col) list = list.filter((e) => col.items.includes(e.id));
+    else ui.collection = '';
+  }
+  return sortEntries(list);
+}
 
-  const groups = [
-    ['software', 'Logiciels'],
-    ['game', 'Jeux'],
-  ];
+const SORTS = { name: 'Nom', lastPlayed: 'Dernier lancement', playtime: 'Temps passé' };
+function sortEntries(list) {
+  const by = ui.state.settings?.librarySort || 'name';
+  const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
+  const t = (e) => (e.lastPlayed ? Date.parse(e.lastPlayed) || 0 : 0);
+  const cmp =
+    by === 'lastPlayed'
+      ? (a, b) => t(b) - t(a) || byName(a, b)
+      : by === 'playtime'
+      ? (a, b) => (b.playtime || 0) - (a.playtime || 0) || byName(a, b)
+      : byName;
+  return [...list].sort(cmp);
+}
+
+// Rayons : Favoris (en haut), Logiciels, Jeux
+function libraryGroups(list) {
+  const groups = [];
+  const inFav = ui.collection === 'fav';
+  const favs = list.filter((e) => e.favorite);
+  if (favs.length && !inFav) groups.push(['★ Favoris', favs]);
+  const rest = inFav ? list : list.filter((e) => !e.favorite);
+  for (const [kind, label] of [['software', 'Logiciels'], ['game', 'Jeux']]) {
+    const items = rest.filter((e) => e.kind === kind);
+    if (items.length) groups.push([label, items]);
+  }
+  return groups;
+}
+
+function renderLibraryTools() {
+  const s = ui.state;
+  const cols = s.collections || [];
+  const count = (c) => c.items.filter((id) => byId(id)).length;
+  $('#collectionSel').innerHTML = [
+    `<option value="">Toute la bibliothèque</option>`,
+    `<option value="fav" ${ui.collection === 'fav' ? 'selected' : ''}>★ Favoris (${(s.favorites || []).filter((id) => byId(id)).length})</option>`,
+    ...cols.map((c) => `<option value="${esc(c.id)}" ${ui.collection === c.id ? 'selected' : ''}>${esc(c.name)} (${count(c)})</option>`),
+  ].join('');
+  const by = s.settings?.librarySort || 'name';
+  $('#sortSel').innerHTML = Object.entries(SORTS)
+    .map(([k, v]) => `<option value="${k}" ${by === k ? 'selected' : ''}>Tri : ${v}</option>`)
+    .join('');
+  const grid = s.settings?.libraryView === 'grid';
+  const vt = $('#viewToggle');
+  vt.textContent = grid ? '☰' : '▦';
+  vt.title = grid ? 'Afficher en liste' : 'Afficher en grille';
+}
+
+function renderSidebar() {
+  renderLibraryTools();
+  const groups = libraryGroups(libraryEntries());
   let html = '';
-  for (const [kind, label] of groups) {
-    const items = entries.filter((e) => e.kind === kind).sort((a, b) => a.name.localeCompare(b.name));
-    if (!items.length) continue;
+  for (const [label, items] of groups) {
     html += `<div class="group-title">${label} (${items.length})</div>`;
     for (const e of items) {
       const isRunning = ui.state.running.includes(e.id);
       html += `
-        <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id ? 'selected' : ''}" data-id="${esc(e.id)}">
+        <button class="lib-item ${e.installed ? '' : 'not-installed'} ${ui.selected === e.id && !(isGrid() && ui.libraryHome && ui.view === 'library') ? 'selected' : ''}" data-id="${esc(e.id)}">
           <span class="mini ${e.iconImage ? '' : 'mini-empty'}">${iconHtml(e)}</span>
           <span class="name">${esc(e.name)}</span>
           ${e.hasUpdate ? `<span class="upd-mark" title="${e.pending ? 'Mise à jour prête' : 'Mise à jour disponible'}">↑</span>` : ''}
@@ -334,9 +396,47 @@ function renderSidebar() {
         </button>`;
     }
   }
-  $('#libraryList').innerHTML = html || (q || ui.filter !== 'all'
-      ? '<div class="group-title">Aucun résultat</div>'
+  const filtered = ui.search || ui.filter !== 'all' || ui.collection;
+  $('#libraryList').innerHTML = html || (filtered
+      ? `<div class="group-title">${ui.collection === 'fav' ? 'Aucun favori' : ui.collection ? 'Collection vide' : 'Aucun résultat'}</div>`
       : '<div class="group-title">Bibliothèque vide</div><button class="ghost" data-goto-store>→ Parcourir la Boutique</button>');
+}
+
+const isGrid = () => ui.state?.settings?.libraryView === 'grid';
+
+// Vue grille : toute la bibliothèque en vignettes
+function libTile(e) {
+  const isRunning = ui.state.running.includes(e.id);
+  const info = e.installed
+    ? e.lastPlayed
+      ? `${fmtTime(e.playtime)} · ${fmtDate(e.lastPlayed)}`
+      : 'Jamais lancé'
+    : 'Non installé';
+  return `
+    <button class="tile lib-card ${e.installed ? '' : 'not-installed'}" data-goto="${esc(e.id)}">
+      <div class="cover" style="${visual(e)}">${e.banner ? '' : iconHtml(e, 'big')}
+        ${e.favorite ? '<span class="fav-mark" title="Favori">★</span>' : ''}</div>
+      <div class="body">
+        <div class="title">${esc(e.name)}</div>
+        <div class="foot"><span style="color:var(--muted)">${esc(info)}</span>
+          ${isRunning ? '<span class="badge ok">En cours</span>' : e.hasUpdate ? '<span class="badge upd">Mise à jour</span>' : ''}</div>
+      </div>
+    </button>`;
+}
+
+function renderLibraryGrid() {
+  const groups = libraryGroups(libraryEntries());
+  const col = ui.collection === 'fav' ? '★ Favoris' : (ui.state.collections || []).find((c) => c.id === ui.collection)?.name;
+  $('#content').innerHTML = `
+    <div class="store">
+      <div class="store-head"><div><h2>${esc(col || 'Bibliothèque')}</h2>
+        <div class="sub">Triée par ${esc(SORTS[ui.state.settings?.librarySort || 'name'].toLowerCase())}</div></div></div>
+      ${
+        groups.length
+          ? groups.map(([label, items]) => `<div class="section-title">${label} (${items.length})</div><div class="grid">${items.map(libTile).join('')}</div>`).join('')
+          : `<div class="empty" style="height:auto;padding:60px 0">${ui.collection ? 'Rien dans cette collection pour l\'instant : ajoute des logiciels depuis leur page (carte « Collections »).' : 'Ta bibliothèque est vide.'}</div>`
+      }
+    </div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -546,6 +646,55 @@ function updatesCard(e) {
   </div>`;
 }
 
+// Carte « Lancement » : options, fichier à ouvrir, raccourci bureau, démarrage de Windows
+function launchCard(e) {
+  if (!e.installed) return '';
+  const win = ui.state.platform === 'win32';
+  return `<div class="card"><h3>Lancement</h3>
+    <form data-sform="launch-${esc(e.id)}" class="launch-form">
+      <label class="field" for="launchArgs">Options de lancement</label>
+      <div class="row"><input class="input" id="launchArgs" name="args" value="${esc(e.launchArgs)}" spellcheck="false"
+          placeholder='ex. --projet "C:\Projets\mon-jeu"' />
+        <button class="mini-btn" type="button" data-act="args-file" title="Ajouter le chemin d'un fichier">📄 Fichier…</button></div>
+      <p class="muted small">Ajoutées à chaque lancement, depuis le launcher ou le raccourci. Entrée pour enregistrer.</p>
+    </form>
+    <div class="games-list" style="margin-top:12px">
+      <button data-act="launch-file">📂 Lancer en ouvrant un fichier…</button>
+      ${
+        win
+          ? e.hasShortcut
+            ? `<button data-act="shortcut-off" title="Supprime le raccourci du bureau">✓ Raccourci sur le bureau · le retirer</button>`
+            : `<button data-act="shortcut-on">🖥️ Créer un raccourci sur le bureau</button>`
+          : ''
+      }
+    </div>
+    <label class="toggle" style="margin-top:12px">
+      <input type="checkbox" data-pref="startup" ${e.startup ? 'checked' : ''} ${win ? '' : 'disabled'} />
+      <span>Lancer ${esc(e.name)} au démarrage de Windows</span>
+    </label>
+  </div>`;
+}
+
+// Carte « Collections » : favori et collections perso
+function collectionsCard(e) {
+  if (!e.installed) return '';
+  const cols = ui.state.collections || [];
+  return `<div class="card"><h3>Collections</h3>
+    ${cols
+      .map(
+        (c) => `<div class="col-row"><label class="toggle"><input type="checkbox" data-col="${esc(c.id)}" ${c.items.includes(e.id) ? 'checked' : ''} />
+          <span>${esc(c.name)}</span></label>
+          <button class="link" data-col-del="${esc(c.id)}" title="Supprimer la collection « ${esc(c.name)} » (les logiciels restent installés)">Supprimer</button></div>`
+      )
+      .join('')}
+    ${cols.length ? '' : '<p class="muted small" style="margin:0 0 8px">Range tes logiciels et jeux dans tes propres collections, par exemple « Jeux Fire Emblem » ou « Outils ».</p>'}
+    <form data-sform="col-${esc(e.id)}" class="row new-col" style="margin-top:8px">
+      <input class="input" name="colname" maxlength="60" placeholder="Nouvelle collection…" />
+      <button class="mini-btn" type="submit">Ajouter</button>
+    </form>
+  </div>`;
+}
+
 function renderDetail(e) {
   const kindLabel = e.kind === 'game' ? 'Jeu' : 'Logiciel';
   const madeWith = e.madeWith
@@ -592,12 +741,16 @@ function renderDetail(e) {
     : '';
 
   const extraBtns = [];
+  if (e.installed) {
+    extraBtns.push(`<button class="icon-btn fav-btn ${e.favorite ? 'on' : ''}" data-act="favorite" title="${e.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${e.favorite ? '★' : '☆'}</button>`);
+  }
   if (e.installed && (e.source === 'catalog' || e.source === 'exported')) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
-  if (e.installed && e.source === 'catalog') extraBtns.push(`<button class="icon-btn danger" data-act="uninstall" style="margin-left:0">Désinstaller</button>`);
+  if (e.installed && e.source === 'catalog') extraBtns.push(`<button class="icon-btn danger" data-act="uninstall">Désinstaller</button>`);
   if (e.source === 'custom') extraBtns.push(`<button class="icon-btn danger" data-act="remove">Retirer de la bibliothèque</button>`);
 
-  $('#content').innerHTML = `
+  setContentKeepingInputs(`
     <section class="hero" style="${visual(e)}">
+      ${ui.view === 'library' && isGrid() ? '<button class="hero-back" data-act="lib-home">← Bibliothèque</button>' : ''}
       ${e.iconImage ? `<div class="hero-icon">${iconHtml(e)}</div>` : ''}
       <div>
         <h1>${esc(e.name)}</h1>
@@ -613,7 +766,7 @@ function renderDetail(e) {
              <div class="stat"><span class="label">Dernière session</span><span class="value">${fmtDate(e.lastPlayed)}</span></div>`
           : ''
       }
-      ${extraBtns.join('')}
+      <div class="extra-btns">${extraBtns.join('')}</div>
     </div>
     ${errorLine}
     ${
@@ -630,7 +783,9 @@ function renderDetail(e) {
       <div style="display:flex;flex-direction:column;gap:24px">
         <div class="card"><h3>Infos</h3>${metas.map(([k, v]) => `<div class="meta-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
         ${requirementsCard(e)}
+        ${launchCard(e)}
         ${updatesCard(e)}
+        ${collectionsCard(e)}
         ${createdGames}
         ${maintenanceCard(e)}
         ${
@@ -644,10 +799,11 @@ function renderDetail(e) {
             : ''
         }
       </div>
-    </div>`;
+    </div>`);
 }
 
 function renderLibrary() {
+  if (isGrid() && ui.libraryHome) return renderLibraryGrid();
   const entries = allEntries();
   const showAll = ui.state.settings?.showUninstalled;
   if (!ui.selected || !byId(ui.selected)) {
@@ -755,6 +911,18 @@ function renderSettings() {
           <span>Afficher les logiciels et jeux non installés dans la bibliothèque</span>
         </label>
       </div>
+      ${
+        s.platform === 'win32'
+          ? `<div class="card">
+        <h3>Démarrage</h3>
+        <label class="toggle">
+          <input type="checkbox" id="optLaunchAtStartup" ${s.settings?.launchAtStartup ? 'checked' : ''} />
+          <span>Lancer Ednid Factory au démarrage de Windows</span>
+        </label>
+        <p class="muted small">Il s'ouvre réduit dans la barre des tâches. Il démarre aussi avec Windows si un logiciel doit se lancer au démarrage (case sur la page du logiciel).</p>
+      </div>`
+          : ''
+      }
       <div class="card">
         <h3>Mises à jour des logiciels</h3>
         <label class="toggle">
@@ -913,6 +1081,13 @@ async function runInstall(e, { force = false, release = null, quiet = false } = 
   return r;
 }
 
+async function saveLaunchArgs(e, value) {
+  if ((value || '').trim() === (e.launchArgs || '')) return;
+  await api.setAppPref(e.id, 'args', value);
+  toast(value.trim() ? `Options de lancement de ${e.name} enregistrées.` : `Options de lancement de ${e.name} effacées.`);
+  return refresh();
+}
+
 async function doAction(act, el) {
   const e = byId(ui.selected);
   let r;
@@ -939,6 +1114,39 @@ async function doAction(act, el) {
         results.some((x) => !x.ok && x.code !== 'RUNNING' && x.error !== 'Annulé')
       );
       return refresh();
+    }
+    case 'favorite':
+      await api.libraryMeta('favorite', e.id, !e.favorite);
+      toast(e.favorite ? `${e.name} retiré des favoris.` : `${e.name} ajouté aux favoris ★`);
+      return refresh();
+    case 'lib-home':
+      ui.libraryHome = true;
+      return render();
+    case 'view-toggle': {
+      const grid = !isGrid();
+      ui.state.settings = await api.setSetting('libraryView', grid ? 'grid' : 'list');
+      ui.libraryHome = grid;
+      $('#content').scrollTop = 0;
+      if (ui.view !== 'library') ui.view = 'library';
+      return render();
+    }
+    case 'shortcut-on':
+    case 'shortcut-off':
+      r = await api.shortcut(e.id, e.name, act === 'shortcut-on');
+      if (!r.ok) toast(r.error, true);
+      else toast(act === 'shortcut-on' ? `Raccourci « ${e.name} » créé sur le bureau.` : 'Raccourci retiré du bureau.');
+      return refresh();
+    case 'launch-file':
+      r = await api.launchWithFile(e.id);
+      if (!r.ok && !r.canceled) toast(r.error, true);
+      return refresh();
+    case 'args-file': {
+      const f = await api.pickFile();
+      if (!f) return;
+      const input = $('#launchArgs');
+      const quoted = /\s/.test(f) ? `"${f}"` : f;
+      input.value = (input.value.trim() + ' ' + quoted).trim();
+      return saveLaunchArgs(e, input.value);
     }
     case 'auto-check':
       await api.autoUpdateCheck();
@@ -1066,6 +1274,7 @@ document.addEventListener('click', async (ev) => {
   const tab = ev.target.closest('.tab');
   if (tab) {
     if (ui.view !== tab.dataset.view) $('#content').scrollTop = 0;
+    if (tab.dataset.view === 'library' && ui.view === 'library') ui.libraryHome = true; // re-clic : accueil de la grille
     ui.view = tab.dataset.view;
     if (ui.view === 'friends') ui.friendId = null;
     if (ui.view === 'store') markNewsSeen();
@@ -1087,11 +1296,21 @@ document.addEventListener('click', async (ev) => {
     ui.selected = item.dataset.id || item.dataset.goto;
     ui.journalAll = false;
     ui.historyAll = false;
+    ui.libraryHome = false;
+    $('#content').scrollTop = 0;
     ui.view = 'library';
     return render();
   }
   const act = ev.target.closest('[data-act]');
   if (act) return doAction(act.dataset.act, act);
+  const colDel = ev.target.closest('[data-col-del]');
+  if (colDel) {
+    const col = (ui.state.collections || []).find((c) => c.id === colDel.dataset.colDel);
+    if (!col || !confirmInline(`Supprimer la collection « ${col.name} » ?`)) return;
+    await api.libraryMeta('collection-delete', col.id);
+    if (ui.collection === col.id) ui.collection = '';
+    return refresh();
+  }
   const link = ev.target.closest('[data-link]');
   if (link) return api.openExternal(link.dataset.link);
   const shot = ev.target.closest('[data-shot]');
@@ -1124,9 +1343,28 @@ document.addEventListener('change', async (ev) => {
     ui.state.settings = await api.setSetting('throttleWhilePlaying', t.checked);
   } else if (t.id === 'optThrottleRate') {
     ui.state.settings = await api.setSetting('throttleMBps', Number(t.value));
+  } else if (t.id === 'collectionSel') {
+    ui.collection = t.value;
+    if (isGrid() && ui.view === 'library') ui.libraryHome = true;
+    render();
+  } else if (t.id === 'sortSel') {
+    ui.state.settings = await api.setSetting('librarySort', t.value);
+    render();
+  } else if (t.id === 'optLaunchAtStartup') {
+    ui.state.settings = await api.setSetting('launchAtStartup', t.checked);
+  } else if (t.id === 'launchArgs' && ui.selected) {
+    const e = byId(ui.selected);
+    if (e) await saveLaunchArgs(e, t.value);
+  } else if (t.dataset.col && ui.selected) {
+    await api.libraryMeta('collection-toggle', t.dataset.col, ui.selected, t.checked);
+    refresh();
   } else if (t.dataset.pref && ui.selected) {
-    const value = t.dataset.pref === 'beta' ? t.checked : t.value === 'on' ? true : t.value === 'off' ? false : null;
+    const value = t.type === 'checkbox' ? t.checked : t.value === 'on' ? true : t.value === 'off' ? false : null;
     await api.setAppPref(ui.selected, t.dataset.pref, value);
+    if (t.dataset.pref === 'startup') {
+      const e = byId(ui.selected);
+      toast(value ? `${e?.name} se lancera au démarrage de Windows.` : `${e?.name} ne se lancera plus au démarrage de Windows.`);
+    }
     if (t.dataset.pref === 'beta') {
       const e = byId(ui.selected);
       toast(value ? (e && e.betaAvailable ? `Versions de test activées : ${e.beta.version} est proposée.` : 'Versions de test activées. Aucune pour l\'instant.') : 'Versions de test désactivées.');
@@ -1134,6 +1372,26 @@ document.addEventListener('change', async (ev) => {
     refresh();
   }
 });
+
+// Formulaires : options de lancement (Entrée) et nouvelle collection
+document.addEventListener('submit', async (ev) => {
+  const f = ev.target;
+  if (!f.dataset || !f.dataset.sform) return;
+  ev.preventDefault();
+  const e = byId(ui.selected);
+  if (!e) return;
+  if (f.classList.contains('launch-form')) return f.elements.args.blur(); // l'événement « change » enregistre
+  if (f.classList.contains('new-col')) {
+    const name = f.elements.colname.value.trim();
+    if (!name) return;
+    f.elements.colname.value = '';
+    const r = await api.libraryMeta('collection-create', name, e.id);
+    if (r.ok) toast(`${e.name} ajouté à « ${name} ».`);
+    return refresh();
+  }
+});
+
+$('#viewToggle').addEventListener('click', () => doAction('view-toggle'));
 
 $('#search').addEventListener('input', (ev) => {
   ui.search = ev.target.value;

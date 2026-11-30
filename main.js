@@ -46,11 +46,23 @@ let mainWindow = null;
 // Un seul launcher à la fois : un deuxième lancement réaffiche la fenêtre existante.
 // Sans ça, deux copies se marchaient dessus (nettoyage d'une installation en cours,
 // bibliothèque écrasée, session de compte inaccessible).
+// Ligne de commande : --lancer=<id> (raccourci bureau) et --demarrage (démarrage de Windows)
+function argValue(argv, name) {
+  const prefix = `--${name}=`;
+  const a = (argv || []).find((x) => typeof x === 'string' && x.startsWith(prefix));
+  return a ? a.slice(prefix.length) : null;
+}
+const startup = { launch: argValue(process.argv, 'lancer'), boot: process.argv.includes('--demarrage') };
+let ready = false; // état chargé
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.exit(0);
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
+    // Raccourci bureau pendant que le launcher tourne : on lance sans afficher la fenêtre
+    const id = argValue(argv, 'lancer');
+    if (id && ready) return launchFromShortcut(id);
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
@@ -70,7 +82,9 @@ let state = {
   custom: [],
   stats: {}, // temps de jeu des jeux exportés : id -> { playtime, lastPlayed }
   media: {}, // images : id -> { icon, banner, v }
-  appPrefs: {}, // par logiciel : id -> { autoUpdate: true | false | absent (réglage général), beta: bool }
+  appPrefs: {}, // par logiciel : id -> { autoUpdate: true | false | absent (réglage général), beta, args, startup, shortcut }
+  favorites: [], // ids des favoris
+  collections: [], // collections perso : [{ id, name, items: [ids] }]
   pendingUpdates: {}, // mises à jour téléchargées en avance : id -> infos + localZip
   settings: {
     showUninstalled: false, // préférences d'affichage
@@ -78,6 +92,9 @@ let state = {
     throttleWhilePlaying: true, // limiter le débit quand un logiciel ou un jeu tourne
     throttleMBps: 2, // limite en Mo/s
     newsSeenAt: null, // date de la dernière actualité vue
+    librarySort: 'name', // tri de la bibliothèque : name | lastPlayed | playtime
+    libraryView: 'list', // list | grid
+    launchAtStartup: false, // lancer Ednid Factory au démarrage de Windows
   },
 };
 let exportedGames = []; // jeux détectés dans gamesDir
@@ -89,6 +106,8 @@ async function loadState() {
     state = { ...state, ...saved, settings: { ...state.settings, ...(saved.settings || {}) } };
     state.appPrefs = state.appPrefs || {};
     state.pendingUpdates = state.pendingUpdates || {};
+    state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
+    state.collections = Array.isArray(state.collections) ? state.collections : [];
   } catch {
     /* premier lancement */
   }
@@ -862,6 +881,12 @@ async function uninstallApp(id, opts = {}) {
   }
   if (info.previous) removeDir(info.previous.path).catch(() => {});
   dropPending(id);
+  await removeShortcut(id); // il ne mènerait plus nulle part
+  if (state.appPrefs[id]) {
+    delete state.appPrefs[id].startup;
+    if (!Object.keys(state.appPrefs[id]).length) delete state.appPrefs[id];
+    syncLoginItem();
+  }
   delete state.installed[id];
   await forgetMedia(id);
   await saveState();
@@ -1098,10 +1123,35 @@ function statsEntry(id) {
   return null;
 }
 
-async function launchApp(id) {
+// « --projet "C:\Mes jeux\a.pforge" -v » -> ['--projet', 'C:\Mes jeux\a.pforge', '-v']
+function parseArgs(str) {
+  const out = [];
+  let cur = '';
+  let started = false;
+  let quoted = false;
+  for (const ch of String(str || '')) {
+    if (ch === '"') {
+      quoted = !quoted;
+      started = true;
+    } else if (!quoted && /\s/.test(ch)) {
+      if (started) out.push(cur);
+      cur = '';
+      started = false;
+    } else {
+      cur += ch;
+      started = true;
+    }
+  }
+  if (started) out.push(cur);
+  return out;
+}
+
+async function launchApp(id, extraArgs = []) {
   // Mise à jour prête et logiciel fermé : on l'installe avant de le lancer
   if (state.pendingUpdates[id]) await applyPending(id);
   const exe = resolveExecutable(id);
+  // Options de lancement enregistrées pour ce logiciel, puis celles de ce lancement (fichier à ouvrir…)
+  const args = [...parseArgs(prefsOf(id).args), ...extraArgs.filter((a) => typeof a === 'string')];
   if (!exe) {
     return { ok: false, error: "Ce logiciel n'est pas installé." };
   }
@@ -1113,13 +1163,13 @@ async function launchApp(id) {
   if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
     // (Midcord) réaffiche alors sa fenêtre cachée dans la zone de notification.
-    const again = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+    const again = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
     again.on('error', () => {});
     again.unref();
     return { ok: true, shown: true };
   }
 
-  const proc = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+  const proc = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
   const startedAt = Date.now();
   running.set(id, { proc, startedAt });
   send('app-status', { id, running: true });
@@ -1312,6 +1362,83 @@ function setupUpdater() {
 }
 
 // ---------------------------------------------------------------------------
+// Raccourcis bureau et démarrage de Windows
+// ---------------------------------------------------------------------------
+// Le raccourci lance le logiciel PAR le launcher (--lancer=<id>) : le temps d'utilisation
+// est compté, les options de lancement et les mises à jour en attente sont appliquées.
+function launcherCommand(extra) {
+  const args = app.isPackaged ? [] : [app.getAppPath()]; // « npm start » : electron.exe <dossier>
+  return { target: process.execPath, args: [...args, ...extra] };
+}
+const quoteArg = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
+const shortcutFileName = (name) => (String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Logiciel') + '.lnk';
+
+function createShortcut(id, name) {
+  if (process.platform !== 'win32' || !shell.writeShortcutLink) {
+    return { ok: false, error: 'Les raccourcis bureau ne sont disponibles que sous Windows.' };
+  }
+  const exe = resolveExecutable(id);
+  if (!exe || !fs.existsSync(exe)) return { ok: false, error: "Ce logiciel n'est pas installé." };
+  const file = path.join(app.getPath('desktop'), shortcutFileName(name));
+  const { target, args } = launcherCommand([`--lancer=${id}`]);
+  const ok = shell.writeShortcutLink(file, fs.existsSync(file) ? 'replace' : 'create', {
+    target,
+    args: args.map(quoteArg).join(' '),
+    cwd: path.dirname(target),
+    icon: exe, // l'icône du logiciel, pas celle du launcher
+    iconIndex: 0,
+    description: `${name} (Ednid Factory)`,
+  });
+  if (!ok) return { ok: false, error: "Windows n'a pas pu créer le raccourci." };
+  state.appPrefs[id] = { ...prefsOf(id), shortcut: file };
+  return { ok: true, path: file };
+}
+
+async function removeShortcut(id) {
+  const p = state.appPrefs[id];
+  if (!p || !p.shortcut) return { ok: true };
+  await fsp.rm(p.shortcut, { force: true }).catch(() => {});
+  delete p.shortcut;
+  if (!Object.keys(p).length) delete state.appPrefs[id];
+  return { ok: true };
+}
+
+// Ednid Factory démarre avec Windows si on l'a demandé, ou si un logiciel doit être lancé au démarrage
+function syncLoginItem() {
+  if (!app.isPackaged || process.platform !== 'win32' || !app.setLoginItemSettings) return;
+  const anyApp = Object.values(state.appPrefs).some((p) => p && p.startup);
+  app.setLoginItemSettings({
+    openAtLogin: !!state.settings.launchAtStartup || anyApp,
+    path: process.execPath,
+    args: ['--demarrage'],
+  });
+}
+
+async function launchFromShortcut(id) {
+  const r = await launchApp(id);
+  if (!r.ok) {
+    // le logiciel a été désinstallé, l'exécutable a disparu… : on montre le launcher avec l'erreur
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    send('app-status', { id, running: false, error: r.error });
+  }
+  return r;
+}
+
+async function launchStartupApps() {
+  for (const [id, p] of Object.entries(state.appPrefs)) {
+    if (!p || !p.startup) continue;
+    const exe = resolveExecutable(id);
+    if (!exe || !fs.existsSync(exe)) continue;
+    await launchApp(id).catch(() => {});
+    await sleep(1500); // pas tout en même temps
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Fenêtre + IPC
 // ---------------------------------------------------------------------------
 function createWindow() {
@@ -1324,11 +1451,20 @@ function createWindow() {
     title: 'Ednid Factory',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+  // Lancé par un raccourci ou au démarrage de Windows : réduit dans la barre des tâches
+  const quiet = !!(startup.launch || startup.boot);
+  mainWindow.on('ready-to-show', () => {
+    if (quiet) {
+      mainWindow.showInactive();
+      mainWindow.minimize();
+    } else mainWindow.show();
   });
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
@@ -1348,6 +1484,10 @@ ipcMain.handle('get-state', async () => ({
   running: [...new Set([...running.keys(), ...live])],
   downloading: [...downloads.keys()],
   queue: queueSnapshot(),
+  shortcuts: Object.entries(state.appPrefs)
+    .filter(([, p]) => p && p.shortcut && fs.existsSync(p.shortcut))
+    .map(([id]) => id),
+  platform: process.platform,
   journal: journal ? journal.all() : {},
 }));
 ipcMain.handle('choose-games-dir', async () => {
@@ -1364,24 +1504,81 @@ ipcMain.handle('open-external', (_e, url) => {
 });
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
+  if (key === 'librarySort' && !['name', 'lastPlayed', 'playtime'].includes(value)) return state.settings;
+  if (key === 'libraryView' && !['list', 'grid'].includes(value)) return state.settings;
   state.settings[key] = value;
   await saveState();
   if (key === 'autoUpdate' && value) scheduleAutoCheck();
+  if (key === 'launchAtStartup') syncLoginItem();
   return state.settings;
 });
 // Préférences d'un logiciel : autoUpdate (true / false / null = réglage général), beta
+// args : options de lancement (texte) ; startup : lancé au démarrage de Windows
 ipcMain.handle('set-app-pref', async (_e, id, key, value) => {
-  if (typeof id !== 'string' || !['autoUpdate', 'beta'].includes(key)) return state.appPrefs[id] || {};
+  if (typeof id !== 'string' || !['autoUpdate', 'beta', 'args', 'startup'].includes(key)) return state.appPrefs[id] || {};
   const p = (state.appPrefs[id] = { ...(state.appPrefs[id] || {}) });
-  if (key === 'autoUpdate' && typeof value !== 'boolean') delete p.autoUpdate;
-  else p[key] = key === 'beta' ? !!value : value;
+  if (key === 'autoUpdate') {
+    if (typeof value === 'boolean') p.autoUpdate = value;
+    else delete p.autoUpdate;
+  } else if (key === 'args') {
+    const v = typeof value === 'string' ? value.trim().slice(0, 2000) : '';
+    if (v) p.args = v;
+    else delete p.args;
+  } else if (value) p[key] = true;
+  else delete p[key];
   if (!Object.keys(p).length) delete state.appPrefs[id];
   await saveState();
-  scheduleAutoCheck(); // le canal bêta peut rendre une mise à jour disponible (ou l'annuler)
+  if (key === 'autoUpdate' || key === 'beta') scheduleAutoCheck(); // le canal bêta peut rendre une mise à jour disponible
+  if (key === 'startup') syncLoginItem();
   return state.appPrefs[id] || {};
+});
+
+// Favoris et collections perso
+const cleanName = (n) => (typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 60) : '');
+ipcMain.handle('library-meta', async (_e, op, a, b, c) => {
+  const cols = state.collections;
+  const find = (cid) => cols.find((x) => x.id === cid);
+  if (op === 'favorite' && typeof a === 'string') {
+    state.favorites = state.favorites.filter((x) => x !== a);
+    if (b) state.favorites.push(a);
+  } else if (op === 'collection-create' && cleanName(a)) {
+    const existing = cols.find((x) => x.name.toLowerCase() === cleanName(a).toLowerCase());
+    const col = existing || { id: 'col-' + Date.now().toString(36), name: cleanName(a), items: [] };
+    if (!existing) cols.push(col);
+    if (typeof b === 'string' && !col.items.includes(b)) col.items.push(b);
+  } else if (op === 'collection-rename' && find(a) && cleanName(b)) {
+    find(a).name = cleanName(b);
+  } else if (op === 'collection-delete') {
+    state.collections = cols.filter((x) => x.id !== a);
+  } else if (op === 'collection-toggle' && find(a) && typeof b === 'string') {
+    const col = find(a);
+    col.items = col.items.filter((x) => x !== b);
+    if (c) col.items.push(b);
+  } else {
+    return { ok: false, favorites: state.favorites, collections: state.collections };
+  }
+  await saveState();
+  return { ok: true, favorites: state.favorites, collections: state.collections };
+});
+
+ipcMain.handle('shortcut', async (_e, id, name, on) => {
+  const r = on ? createShortcut(id, name) : await removeShortcut(id);
+  await saveState();
+  return r;
+});
+// Lancer en ouvrant un fichier (un projet…) choisi pour cette fois
+ipcMain.handle('launch-with-file', async (_e, id) => {
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Ouvrir un fichier avec ce logiciel', properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+  return launchApp(id, [r.filePaths[0]]);
+});
+// Choisir un fichier à mettre dans les options de lancement
+ipcMain.handle('pick-file', async () => {
+  const r = await dialog.showOpenDialog(mainWindow, { title: 'Choisir un fichier', properties: ['openFile'] });
+  return r.canceled ? null : r.filePaths[0] || null;
 });
 
 // Images
@@ -1492,6 +1689,11 @@ ipcMain.handle('add-custom', async (_e, kind = 'game') => {
 });
 ipcMain.handle('remove-custom', async (_e, id) => {
   state.custom = state.custom.filter((c) => c.id !== id);
+  await removeShortcut(id);
+  delete state.appPrefs[id];
+  state.favorites = state.favorites.filter((x) => x !== id);
+  for (const col of state.collections) col.items = col.items.filter((x) => x !== id);
+  syncLoginItem();
   await forgetMedia(id);
   await saveState();
   return { ok: true };
@@ -1510,6 +1712,10 @@ app.whenReady().then(async () => {
   // Mises à jour automatiques des logiciels : peu après le démarrage, puis toutes les heures
   scheduleAutoCheck(8000);
   setInterval(checkAutoUpdates, AUTO_CHECK_EVERY);
+  ready = true;
+  syncLoginItem(); // garde le bon chemin après une mise à jour du launcher
+  if (startup.launch) launchFromShortcut(startup.launch);
+  if (startup.boot) launchStartupApps();
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.
   try {
     let t = null;

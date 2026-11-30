@@ -317,3 +317,31 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .news-title { font-weight: 700; font-size: 15px; }
 .news-item p { margin: 0; color: #cbd2df; font-size: 13px; white-space: pre-wrap; }
 .news-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+/* ---------------------------------------------------------------------------
+   Collections, tri, vue grille, lancement
+   --------------------------------------------------------------------------- */
+.lib-tools { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.lib-tools #collectionSel { grid-column: 1 / -1; }
+.lib-tools select { min-width: 0; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 12px; }
+.view-toggle { padding: 0 10px; border-radius: 7px; background: var(--panel-2); color: var(--muted); font-size: 15px; }
+.view-toggle:hover { color: var(--text); background: #2a3042; }
+
+.extra-btns { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.extra-btns .icon-btn { margin-left: 0; }
+.fav-btn { font-size: 17px; line-height: 1; padding: 7px 11px; }
+.fav-btn.on { color: #facc15; }
+.fav-btn.on:hover { color: #fde047; }
+.hero-back { position: absolute; top: 18px; left: 24px; z-index: 2; padding: 6px 12px; border-radius: 7px; background: #0009; color: #e5e7eb; font-size: 13px; }
+.hero-back:hover { background: #000c; color: #fff; }
+
+.lib-card .cover { position: relative; height: 120px; }
+.lib-card.not-installed { opacity: .6; }
+.fav-mark { position: absolute; top: 8px; right: 10px; color: #facc15; font-size: 18px; text-shadow: 0 1px 6px #000c; }
+
+.col-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.col-row .toggle { flex: 1; min-width: 0; }
+.col-row .toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-col .input, .launch-form .input { padding: 8px 10px; font-size: 13px; }
+.launch-form .field { margin-bottom: 6px; }
+.launch-form .muted.small { margin: 6px 0 0; }
