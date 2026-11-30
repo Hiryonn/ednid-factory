@@ -2,6 +2,13 @@
   "items": [
     {
       "date": "2026-11-30",
+      "type": "update",
+      "app": "ednid-chat",
+      "title": "Midcord 1.2.0",
+      "text": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory"
+    },
+    {
+      "date": "2026-11-30",
       "type": "announce",
       "title": "Nouveau : mises à jour automatiques et file de téléchargements",
       "text": "Les logiciels se mettent à jour tout seuls en arrière-plan et s'installent à leur fermeture. Tu peux aussi installer plusieurs logiciels à la suite, et un téléchargement coupé reprend là où il s'était arrêté. Réglages dans Paramètres."
