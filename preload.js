@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('ednid', {
   repair: (appInfo, opts) => ipcRenderer.invoke('repair', appInfo, opts),
   rollback: (id, opts) => ipcRenderer.invoke('rollback', id, opts),
   journalClear: (id) => ipcRenderer.invoke('journal-clear', id),
-  launch: (id) => ipcRenderer.invoke('launch', id),
+  launch: (id, opts) => ipcRenderer.invoke('launch', id, opts),
   openFolder: (id) => ipcRenderer.invoke('open-folder', id),
   openPath: (p) => ipcRenderer.invoke('open-path', p),
   chooseInstallDir: () => ipcRenderer.invoke('choose-install-dir'),
@@ -41,4 +41,12 @@ contextBridge.exposeInMainWorld('ednid', {
   onQueue: (cb) => ipcRenderer.on('queue', (_e, q) => cb(q)),
   onAutoUpdated: (cb) => ipcRenderer.on('auto-updated', (_e, p) => cb(p)),
   onLibraryChanged: (cb) => ipcRenderer.on('library-changed', () => cb()),
+  // Communauté
+  notify: (n) => ipcRenderer.invoke('notify', n),
+  takeLink: () => ipcRenderer.invoke('take-link'),
+  onLink: (cb) => ipcRenderer.on('open-link', (_e, l) => cb(l)),
+  onNotifyClick: (cb) => ipcRenderer.on('notify-click', (_e, nav) => cb(nav)),
+  onLauncherEvent: (cb) => ipcRenderer.on('launcher-event', (_e, ev) => cb(ev)),
+  onActivity: (cb) => ipcRenderer.on('activity', (_e, a) => cb(a)),
+  onAchievements: (cb) => ipcRenderer.on('achievements', (_e, a) => cb(a)),
 });

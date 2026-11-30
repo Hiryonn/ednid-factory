@@ -1,5 +1,5 @@
 // Ednid Factory — processus principal Electron
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification } = require('electron');
 const path = require('path');
 // Dans Electron, « fs » ouvre les archives .asar comme des dossiers. Les logiciels
 // installés (Midcord, Ednid Music…) contiennent resources/app.asar : avec « fs »,
@@ -21,6 +21,7 @@ const { pipeline } = require('stream/promises');
 const { pathToFileURL } = require('url');
 const media = require('./media');
 const maintenance = require('./maintenance');
+const { createLocalApi } = require('./local-api');
 const V = require('./src/version');
 
 // ---------------------------------------------------------------------------
@@ -42,6 +43,13 @@ const DEFAULT_GAMES_DIR = path.join(app.getPath('documents'), 'Ednid Factory', '
 const GAME_MANIFEST = 'ednid-game.json';
 
 let mainWindow = null;
+
+// Liens ednid-factory://join/<ami>, ednid-factory://profile/<ami>, ednid-factory://app/<id>
+// (ouverts depuis Midcord ou une notification).
+const PROTOCOL = 'ednid-factory';
+const PRESENCE_FILE = path.join(USER_DIR, 'presence.json');
+// Nécessaire pour que Windows affiche les notifications sous le nom « Ednid Factory »
+app.setAppUserModelId('com.ednidfactory.launcher');
 
 // Un seul launcher à la fois : un deuxième lancement réaffiche la fenêtre existante.
 // Sans ça, deux copies se marchaient dessus (nettoyage d'une installation en cours,
@@ -67,6 +75,7 @@ if (!gotLock) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
     mainWindow.focus();
+    handleLink(linkInArgs(argv)); // lien ednid-factory:// (Midcord, notification)
   });
 }
 const running = new Map(); // id -> { proc, startedAt }
@@ -96,6 +105,8 @@ let state = {
     libraryView: 'list', // list | grid
     launchAtStartup: false, // lancer Ednid Factory au démarrage de Windows
   },
+  achievements: {}, // succès envoyés par les logiciels : id -> { succès -> { name, description, at } }
+  knownGames: null, // jeux exportés déjà vus (pour annoncer les nouveaux dans le fil)
 };
 let exportedGames = []; // jeux détectés dans gamesDir
 
@@ -217,7 +228,26 @@ async function scanExportedGames() {
     }
   }
   exportedGames = found;
+  noticeNewGames(found);
   return found;
+}
+
+// Un jeu exporté qui n'avait jamais été vu = un jeu que tu viens de créer
+function noticeNewGames(found) {
+  const ids = found.map((g) => g.id);
+  if (!Array.isArray(state.knownGames)) {
+    state.knownGames = ids; // premier passage : on ne rejoue pas l'historique
+    saveState().catch(() => {});
+    return;
+  }
+  const known = new Set(state.knownGames);
+  const fresh = found.filter((g) => !known.has(g.id));
+  if (!fresh.length) return;
+  state.knownGames = [...known, ...fresh.map((g) => g.id)];
+  saveState().catch(() => {});
+  for (const g of fresh) {
+    emitEvent({ type: 'game_created', id: g.id, name: g.name, kind: 'game', data: { madeWith: g.madeWith || null, version: g.version || '' } });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -754,6 +784,7 @@ async function installApp(appInfo) {
     // mise à jour en attente rendue inutile par cette installation
     if (staged && V.compare(staged.version, version) <= 0) dropPending(id);
     await saveState();
+    if (!prev.version) emitEvent({ type: 'install', id, name: label, kind: appInfo.kind || 'software', data: { version } });
     logEvent(id, {
       type: isUpdate ? 'update' : 'install',
       version,
@@ -1196,6 +1227,9 @@ async function launchApp(id, extraArgs = []) {
         entry.lastPlayed = new Date().toISOString();
         await saveState();
       }
+      endSession(id, seconds);
+      activities.delete(id);
+      sendActivities();
     }
     send('app-status', { id, running: live.has(id) });
     // Fermé : installe la mise à jour qui attendait (s'il ne reste pas dans la zone de notification)
@@ -1274,8 +1308,25 @@ async function trackTick() {
       dirty = true;
     }
     const changed = [...found].filter((id) => !live.has(id)).concat([...live].filter((id) => !found.has(id)));
+    const wasLive = new Set(live);
+    for (const id of found) if (!sessions.has(id)) sessions.set(id, now);
+    for (const id of live) {
+      if (found.has(id)) continue;
+      const start = sessions.get(id);
+      sessions.delete(id);
+      if (start) endSession(id, Math.round((now - start) / 1000));
+    }
     live.clear();
     for (const id of found) live.add(id);
+    // Activité d'un logiciel fermé (ou qui ne donne plus de nouvelles) : effacée
+    let actChanged = false;
+    for (const [id, a] of activities) {
+      if (!found.has(id) && (wasLive.has(id) || now - a.at > 45 * 1000)) {
+        activities.delete(id);
+        actChanged = true;
+      }
+    }
+    if (actChanged || changed.length) sendActivities();
     if (dirty) await saveState();
     for (const id of changed) send('app-status', { id, running: live.has(id) });
     for (const id of changed) if (!live.has(id) && state.pendingUpdates[id]) applyPending(id);
@@ -1289,6 +1340,152 @@ function startTracker() {
   if (!TRACKER_ON) return;
   trackTick();
   setInterval(trackTick, TRACK_EVERY);
+}
+
+// ---------------------------------------------------------------------------
+// Communauté : sessions, fil d'activité, présence détaillée, succès
+// ---------------------------------------------------------------------------
+// Le processus principal détecte les événements ; l'interface (src/social.js)
+// les publie dans le fil des amis si le compte est connecté et si c'est autorisé.
+const sessions = new Map(); // id -> début de la session en cours (ms)
+const activities = new Map(); // id -> { details, state, startedAt, join, at } envoyé par le logiciel
+const MIN_SESSION = 5 * 60; // une session de moins de 5 min n'apparaît pas dans le fil
+
+function emitEvent(ev) {
+  send('launcher-event', { ...ev, at: new Date().toISOString() });
+}
+
+function endSession(id, seconds) {
+  if (!(seconds >= MIN_SESSION)) return;
+  const e = statsEntry(id) || {};
+  const kind = e.kind || exportedGames.find((g) => g.id === id)?.kind || 'software';
+  emitEvent({ type: 'session', id, name: e.name || null, kind, data: { seconds } });
+}
+
+function activitiesList() {
+  const out = {};
+  for (const id of new Set([...live, ...running.keys(), ...activities.keys()])) {
+    const a = activities.get(id) || {};
+    out[id] = {
+      details: a.details || '',
+      state: a.state || '',
+      startedAt: a.startedAt || sessions.get(id) || running.get(id)?.startedAt || null,
+      join: a.join || null,
+    };
+  }
+  return out;
+}
+function sendActivities() {
+  send('activity', activitiesList());
+}
+
+// Quel logiciel parle ? D'abord par le chemin de son exécutable, sinon par son id.
+function resolveAppFromBody(body) {
+  if (body.exe) {
+    const p = path.resolve(String(body.exe)).toLowerCase();
+    for (const t of trackedTargets()) {
+      if (t.exact ? t.exact.includes(p) : p.startsWith(t.prefix)) return t.id;
+    }
+  }
+  const id = String(body.app || '');
+  if (!id) return null;
+  if (state.installed[id] || exportedGames.some((g) => g.id === id) || state.custom.some((c) => c.id === id)) return id;
+  return null;
+}
+
+let localApi = null;
+function startLocalApi() {
+  localApi = createLocalApi({
+    version: app.getVersion(),
+    portFile: PRESENCE_FILE,
+    resolveApp: resolveAppFromBody,
+    onActivity(id, a) {
+      if (!sessions.has(id)) sessions.set(id, Date.now());
+      activities.set(id, { ...a, at: Date.now() });
+      sendActivities();
+    },
+    onClear(id) {
+      activities.delete(id);
+      sendActivities();
+    },
+    onAchievement(id, a) {
+      const list = (state.achievements[id] = state.achievements[id] || {});
+      if (list[a.id]) return false;
+      list[a.id] = { name: a.name, description: a.description, at: new Date().toISOString() };
+      saveState().catch(() => {});
+      const e = statsEntry(id) || {};
+      emitEvent({ type: 'achievement', id, name: e.name || null, kind: e.kind || 'software', data: { key: a.id, title: a.name, description: a.description } });
+      send('achievements', state.achievements);
+      return true;
+    },
+  });
+  localApi.start().then((port) => {
+    if (!port) console.warn('API locale indisponible : ports 47615 à 47619 occupés');
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Notifications Windows
+// ---------------------------------------------------------------------------
+const shownNotifications = new Set(); // garde une référence, sinon le clic est perdu
+
+function showWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function notify({ title, body, nav }) {
+  if (!Notification.isSupported()) return false;
+  const n = new Notification({
+    title: String(title || 'Ednid Factory').slice(0, 120),
+    body: String(body || '').slice(0, 300),
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    silent: false,
+  });
+  shownNotifications.add(n);
+  const forget = () => shownNotifications.delete(n);
+  n.on('click', () => {
+    showWindow();
+    if (nav) send('notify-click', nav);
+    forget();
+  });
+  n.on('close', forget);
+  n.on('failed', forget);
+  n.show();
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Liens ednid-factory://
+// ---------------------------------------------------------------------------
+let pendingLink = null;
+
+function parseLink(url) {
+  const m = /^ednid-factory:\/\/(join|profile|app)\/([A-Za-z0-9_-]{1,100})\/?$/i.exec(String(url || '').trim());
+  return m ? { action: m[1].toLowerCase(), target: m[2] } : null;
+}
+
+function handleLink(url) {
+  const link = parseLink(url);
+  if (!link) return;
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+    showWindow();
+    send('open-link', link);
+  } else pendingLink = link;
+}
+
+const linkInArgs = (argv) => (argv || []).find((a) => String(a).toLowerCase().startsWith(PROTOCOL + '://'));
+
+function registerProtocol() {
+  try {
+    if (process.defaultApp && process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+    } else app.setAsDefaultProtocolClient(PROTOCOL);
+  } catch (e) {
+    console.warn('Lien ednid-factory:// non enregistré :', e);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1489,7 +1686,15 @@ ipcMain.handle('get-state', async () => ({
     .map(([id]) => id),
   platform: process.platform,
   journal: journal ? journal.all() : {},
+  activities: activitiesList(),
+  achievements: state.achievements || {},
 }));
+ipcMain.handle('notify', (_e, n) => notify(n || {}));
+ipcMain.handle('take-link', () => {
+  const l = pendingLink;
+  pendingLink = null;
+  return l;
+});
 ipcMain.handle('choose-games-dir', async () => {
   const r = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return state.gamesDir;
@@ -1655,7 +1860,12 @@ ipcMain.handle('journal-clear', (_e, id) => {
   if (journal) journal.clear(id);
   return { ok: true };
 });
-ipcMain.handle('launch', (_e, id) => launchApp(id));
+// opts.join : secret de « Rejoindre » d'un ami, passé au jeu en --ednid-join=<secret>
+ipcMain.handle('launch', (_e, id, opts) => {
+  const join = opts && opts.join;
+  if (join && !/^[A-Za-z0-9._:~-]{1,200}$/.test(String(join))) return { ok: false, error: 'Invitation invalide.' };
+  return launchApp(id, join ? ['--ednid-join=' + join] : []);
+});
 ipcMain.handle('open-folder', (_e, id) => {
   const info = state.installed[id];
   if (info) shell.openPath(info.path);
@@ -1701,12 +1911,15 @@ ipcMain.handle('remove-custom', async (_e, id) => {
 
 app.whenReady().then(async () => {
   if (!gotLock) return;
+  registerProtocol();
+  pendingLink = parseLink(linkInArgs(process.argv));
   await loadState();
   journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
   await scanExportedGames();
   cleanupInstallDir();
   createWindow();
+  startLocalApi();
   startTracker();
   setupUpdater();
   // Mises à jour automatiques des logiciels : peu après le démarrage, puis toutes les heures
@@ -1730,6 +1943,7 @@ app.whenReady().then(async () => {
 
 app.on('will-quit', () => {
   if (journal) journal.flush();
+  if (localApi) localApi.stop();
 });
 
 app.on('window-all-closed', () => {

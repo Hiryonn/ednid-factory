@@ -9,10 +9,11 @@ const appEvents = {};
 const electron = {
   app: {
     getPath: (k) => path.join(ROOT, k), getAppPath: () => ROOT, whenReady: () => Promise.resolve(), isPackaged: false, getVersion: () => '1.4.0',
-    on: (n, f) => (appEvents[n] = f), requestSingleInstanceLock: () => true, quit() {}, exit() {}, setLoginItemSettings() {},
+    on: (n, f) => (appEvents[n] = f), requestSingleInstanceLock: () => true, setAppUserModelId() {}, setAsDefaultProtocolClient() {}, quit() {}, exit() {}, setLoginItemSettings() {},
   },
   ipcMain: { handle: (n, f) => (handlers[n] = f), on() {} },
   BrowserWindow: class { constructor() { this.webContents = { send() {} }; } loadFile() {} on() {} isDestroyed() { return false; } isMinimized() { return false; } show() {} focus() {} },
+  Notification: class { static isSupported() { return false; } },
   dialog: {}, shell: { openExternal() {} }, nativeImage: { createFromPath: () => ({ isEmpty: () => true }) },
 };
 const orig = Module._load;

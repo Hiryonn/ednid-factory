@@ -8,9 +8,10 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'efmaj-'));
 const handlers = {};
 const sent = [];
 const electron = {
-  app: { getPath: (k) => path.join(ROOT, k), whenReady: () => Promise.resolve(), isPackaged: false, getVersion: () => '1.3.0', on() {}, requestSingleInstanceLock: () => true, quit() {}, exit() {} },
+  app: { getPath: (k) => path.join(ROOT, k), whenReady: () => Promise.resolve(), isPackaged: false, getVersion: () => '1.3.0', on() {}, requestSingleInstanceLock: () => true, setAppUserModelId() {}, setAsDefaultProtocolClient() {}, quit() {}, exit() {} },
   ipcMain: { handle: (n, f) => (handlers[n] = f), on() {} },
   BrowserWindow: class { constructor() { this.webContents = { send: (c, p) => sent.push([c, p, Date.now()]) }; } loadFile() {} on() {} isDestroyed() { return false; } },
+  Notification: class { static isSupported() { return false; } },
   dialog: {}, shell: { openExternal() {} }, nativeImage: { createFromPath: () => ({ isEmpty: () => true }) },
 };
 const orig = Module._load;

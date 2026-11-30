@@ -345,3 +345,45 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .new-col .input, .launch-form .input { padding: 8px 10px; font-size: 13px; }
 .launch-form .field { margin-bottom: 6px; }
 .launch-form .muted.small { margin: 6px 0 0; }
+/* Communauté : fil, présence détaillée, profil, partage */
+.feed-day { margin: 14px 0 4px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.feed-day:first-of-type { margin-top: 0; }
+.feed-row { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 8px; }
+.feed-row:hover { background: var(--panel-2); }
+.feed-row.now { align-items: flex-start; }
+.feed-icon { width: 28px; text-align: center; font-size: 16px; flex-shrink: 0; }
+.feed-text { flex: 1; min-width: 0; }
+.feed-row .small { margin-top: 0; }
+.share-msg { color: #cbd5e1; font-style: italic; margin-top: 2px; }
+.user-link { color: var(--text); font-weight: 700; text-decoration: none; }
+.app-link { color: #93c5fd; font-weight: 600; text-decoration: none; }
+.user-link:hover, .app-link:hover { text-decoration: underline; }
+.act-block { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 6px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+.act-block.compact { padding: 6px 10px; }
+.act-text { flex: 1; min-width: 0; }
+.act-app { font-size: 13px; }
+.act-details { color: var(--play); font-size: 13px; }
+.act-state, .act-since { color: var(--muted); font-size: 12px; }
+.pstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.pstat { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pstat .value { font-size: 22px; font-weight: 700; }
+.pstat .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+.details-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.badge-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 8px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
+.badge-card .b-ic { font-size: 28px; }
+.badge-card .b-name { font-weight: 700; font-size: 13px; }
+.badge-card .b-app { color: var(--muted); font-size: 11px; }
+.badge-card.pick { cursor: pointer; opacity: .55; }
+.badge-card.pick:hover { opacity: .85; }
+.badge-card.pick.on { opacity: 1; border-color: var(--accent); }
+.priv-title { margin: 16px 0 6px; font-weight: 600; font-size: 13px; }
+.toggle + .toggle { margin-top: 6px; }
+.toggle.disabled { opacity: .5; cursor: default; }
+.priv-apps { margin-top: 14px; }
+.priv-apps summary { cursor: pointer; color: var(--muted); }
+.select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
+.modal-back { position: fixed; inset: 0; background: #0009; display: grid; place-items: center; z-index: 50; }
+.modal { width: 440px; max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+.share-list { overflow-y: auto; max-height: 50vh; }
+.friend-row.static { cursor: default; }

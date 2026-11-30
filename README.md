@@ -54,9 +54,42 @@ Le launcher utilise **le même compte et les mêmes amis que Midcord** (même pr
 - Seuls le nom, la version et le temps d'utilisation sont partagés : jamais l'emplacement des fichiers sur ton PC.
 - Sans compte, le launcher fonctionne normalement.
 
-### Mise en place (une seule fois)
+### Mise en place (une seule fois, et après chaque mise à jour de ce fichier)
 
-Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le contenu de `supabase/launcher.sql`, puis **Run**. Le script ajoute la table des bibliothèques et ses règles de sécurité, sans rien changer à Midcord. Il peut être relancé sans risque.
+Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le contenu de `supabase/launcher.sql`, puis **Run**. Le script ajoute les tables du launcher (bibliothèques, profils, activité, fil, partages) et leurs règles de sécurité, sans rien changer à Midcord. Il peut être relancé sans risque.
+
+> Version 1.5 : il faut **relancer** `supabase/launcher.sql` pour créer les tables de la communauté. Tant que ce n'est pas fait, le launcher fonctionne mais l'onglet Activité affiche un avertissement.
+
+## Communauté
+
+- **Onglet Activité** : « Partagé avec toi », ce que font tes amis **en ce moment** (avec **Rejoindre** pour les jeux qui le permettent), et le **fil d'activité** des 14 derniers jours : installations, sessions de plus de 5 min (« Sam a joué 1 h 20 à Mon fangame »), nouveaux jeux créés, succès.
+- **Présence détaillée** : les logiciels peuvent dire ce que tu fais (« Édite la carte 3 », « Écoute Shadow is the Light », « Regarde Frieren S1 É4 »). Affiché dans le launcher et dans Midcord (liste d'amis, messages privés, membres, carte de profil).
+- **Notifications Windows** : ami connecté, demande d'ami reçue ou acceptée, mise à jour disponible (logiciels et launcher), jeu partagé avec toi. Chaque type se coupe dans *Paramètres → Notifications*. Elles s'affichent quand le launcher est ouvert mais pas au premier plan ; au premier plan, c'est un simple message en bas.
+- **Profil** : temps total, logiciels préférés, jeux créés, vitrine de 6 succès au choix (bouton *Choisir*), puis la bibliothèque. Clique sur ton nom en haut à droite pour le voir.
+- **Partager** : bouton *↗ Partager* sur la page d'un logiciel ou d'un jeu, pour l'envoyer à un ami avec un petit mot.
+- **Confidentialité** (*Paramètres*) : profil visible par tout le monde / tes amis / toi seul ; montrer ou non ce que tu fais, avec ou sans le détail ; publier ou non dans le fil ; et logiciel par logiciel : *Tout montrer*, *Nom seulement* ou *Masqué* (le logiciel n'apparaît alors nulle part). L'activité et le fil ne sont jamais visibles hors de tes amis : c'est la base de données qui l'impose.
+
+Les liens `ednid-factory://join/<id>`, `ednid-factory://profile/<id>` et `ednid-factory://app/<id>` ouvrent le launcher (c'est ce qu'utilise Midcord pour *Rejoindre* et *Profil Ednid Factory*). Ils sont enregistrés par l'installateur et à chaque démarrage du launcher.
+
+## Présence et succès dans tes logiciels
+
+Copie `sdk/ednid-presence.js` dans le processus principal Electron du logiciel :
+
+```js
+const presence = require('./ednid-presence');
+presence.setActivity({ details: 'Édite la carte 3', state: 'Projet : Mon fangame' });
+presence.setActivity({ details: 'Écoute Shadow is the Light', startedAt: Date.now() });
+presence.clearActivity();
+presence.unlockAchievement({ id: 'premiere-carte', name: 'Cartographe', description: 'Créer sa première carte' });
+
+// Jeu multijoueur : bouton « Rejoindre » chez tes amis
+presence.setActivity({ details: 'Partie en ligne', state: '2 / 4 joueurs', join: { secret: 'salon-8f2a' } });
+const secret = presence.joinSecret(process.argv); // reçu en --ednid-join=<secret> quand un ami clique sur Rejoindre
+```
+
+Le logiciel est reconnu par le chemin de son `.exe` (il doit être installé par le launcher, exporté dans le dossier des jeux, ou ajouté à la main). Sans launcher ouvert, les appels ne font rien.
+
+Autre langage (PhotoDraw en Go…) : `POST http://127.0.0.1:47615/v1/activity` avec l'en-tête `Content-Type: application/json` et le corps `{ "exe": "<chemin complet du .exe>", "details": "…", "state": "…" }`. Mêmes routes pour `/v1/activity/clear` et `/v1/achievement` (`id`, `name`, `description`). Le port réel est dans `%APPDATA%\Ednid Factory\presence.json`. Renvoie l'activité toutes les 30 s environ : sans nouvelles, elle est effacée quand le logiciel se ferme. L'API n'écoute que sur ton PC et refuse les requêtes venant d'un navigateur.
 
 La configuration Supabase (URL et clé publique) est dans `src/config.js`, la même que dans Midcord. La bibliothèque `supabase-js` est copiée automatiquement dans `src/vendor/` par `npm install`.
 

@@ -109,13 +109,25 @@ async function refresh() {
 // ---------------------------------------------------------------------------
 const hasSocial = () => typeof window.Social !== 'undefined';
 
-// Envoie la bibliothèque et le logiciel en cours d'utilisation (si connecté)
+// Envoie la bibliothèque, le profil et ce qui est en cours d'utilisation (si connecté)
 function syncSocial() {
   if (!hasSocial() || !ui.state) return;
   const entries = allEntries();
   Social.syncLibrary(entries);
-  const names = new Map(entries.map((e) => [e.id, e.name]));
-  Social.setRunning(ui.state.running.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id) })));
+  Social.syncProfile(entries, ui.state.achievements || {});
+  const map = new Map(entries.map((e) => [e.id, e]));
+  const acts = ui.state.activities || {};
+  // Logiciels lancés + ceux qui ont envoyé leur activité avant d'être repérés
+  const ids = [...new Set([...ui.state.running, ...Object.keys(acts)])].filter((id) => map.has(id));
+  Social.setRunning(
+    ids.map((id) => {
+      const e = map.get(id);
+      const a = acts[id] || {};
+      return { id, name: e.name, kind: e.kind || 'software', details: a.details || '', state: a.state || '', startedAt: a.startedAt || null, join: a.join || null };
+    })
+  );
+  // Les mises à jour automatiques s'installent seules : on ne prévient que pour les autres
+  Social.notifyUpdates(entries.filter((e) => !e.autoUpdate));
 }
 
 function renderAccount() {
@@ -148,13 +160,45 @@ function renderFriends() {
     $('#content').innerHTML = `<div class="empty">Les profils ne sont pas disponibles dans cette version.</div>`;
     return;
   }
-  const html = ui.friendId
-    ? Social.friendProfileHtml(ui.friendId, {
-        catalog: ui.catalog,
-        installedIds: new Set(allEntries().filter((e) => e.installed).map((e) => e.id)),
-      })
-    : Social.friendsHtml();
+  const html = ui.friendId ? Social.friendProfileHtml(ui.friendId) : Social.friendsHtml();
   setContentKeepingInputs(html);
+}
+
+function renderActivity() {
+  if (!hasSocial()) {
+    $('#content').innerHTML = `<div class="empty">Les profils ne sont pas disponibles dans cette version.</div>`;
+    return;
+  }
+  setContentKeepingInputs(Social.feedHtml());
+}
+
+// Pastille « partagé avec toi » sur l'onglet Activité
+function renderTabBadges() {
+  const tab = document.querySelector('.tab[data-view="activity"]');
+  if (!tab) return;
+  const n = hasSocial() ? Social.unseenCount() : 0;
+  tab.innerHTML = `Activité${n ? ` <span class="tab-badge">${n}</span>` : ''}`;
+}
+
+// Notification Windows si le launcher n'est pas au premier plan, sinon simple message
+function notifyUser(n) {
+  if (document.hasFocus()) {
+    toast(n.body ? `${n.title} — ${n.body}` : n.title);
+    return;
+  }
+  api.notify(n);
+}
+
+function navigateTo(to) {
+  if (!to) return;
+  if (to.view === 'app') {
+    if (to.appId) ui.selected = to.appId;
+    ui.view = 'library';
+  } else if (to.view === 'friends') {
+    ui.view = 'friends';
+    ui.friendId = to.friendId || null;
+  } else if (['library', 'store', 'activity', 'settings'].includes(to.view)) ui.view = to.view;
+  render();
 }
 
 // ---------------------------------------------------------------------------
@@ -747,6 +791,9 @@ function renderDetail(e) {
   if (e.installed && (e.source === 'catalog' || e.source === 'exported')) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
   if (e.installed && e.source === 'catalog') extraBtns.push(`<button class="icon-btn danger" data-act="uninstall">Désinstaller</button>`);
   if (e.source === 'custom') extraBtns.push(`<button class="icon-btn danger" data-act="remove">Retirer de la bibliothèque</button>`);
+  if (hasSocial() && Social.signedIn && (e.installed || e.source === 'catalog')) {
+    extraBtns.splice(e.installed ? 1 : 0, 0, `<button class="icon-btn" data-act="share" title="Envoyer à un ami">↗ Partager</button>`);
+  }
 
   setContentKeepingInputs(`
     <section class="hero" style="${visual(e)}">
@@ -1046,10 +1093,12 @@ function render() {
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
   renderAccount();
+  renderTabBadges();
   renderSidebar();
   if (ui.view === 'library') renderLibrary();
   else if (ui.view === 'store') renderStore();
   else if (ui.view === 'friends') renderFriends();
+  else if (ui.view === 'activity') renderActivity();
   else renderSettings();
 }
 
@@ -1255,6 +1304,8 @@ async function doAction(act, el) {
       return render();
     case 'update-install':
       return api.updaterInstall();
+    case 'share':
+      return hasSocial() && Social.openShare(e);
   }
 }
 
@@ -1432,7 +1483,12 @@ if (api.onQueue) {
     if (ui.view === 'store') renderStore();
   });
 }
-if (api.onAutoUpdated) api.onAutoUpdated((u) => toast(`${u.name} a été mis à jour automatiquement (version ${u.version}).`));
+if (api.onAutoUpdated) {
+  api.onAutoUpdated((u) => {
+    toast(`${u.name} a été mis à jour automatiquement (version ${u.version}).`);
+    if (!document.hasFocus() && hasSocial()) Social.notify('update', `${u.name} est à jour`, `Version ${u.version} installée automatiquement.`, { view: 'app', appId: u.id });
+  });
+}
 let libTimer = null;
 if (api.onLibraryChanged) {
   api.onLibraryChanged(() => {
@@ -1449,12 +1505,44 @@ if (api.onJournal) api.onJournal(() => refresh());
 if (api.onCrash) api.onCrash((c) => toast(`${byId(c.id)?.name || c.id} s'est fermé avec une erreur : ${c.message.replace(/^.*?: /, '')}`, true));
 // Temps d'utilisation qui avance pendant qu'un logiciel tourne (toutes les 20 s)
 if (api.onPlaytime) api.onPlaytime(() => refresh());
+let announcedLauncherUpdate = null;
 api.onUpdater((u) => {
   if (!ui.state) return;
+  if (u.status === 'ready' && u.version !== announcedLauncherUpdate && hasSocial()) {
+    announcedLauncherUpdate = u.version;
+    Social.notify('update', 'Ednid Factory est à jour', `La version ${u.version} s'installera au prochain redémarrage du launcher.`, { view: 'settings' });
+  }
   ui.state.update = u;
   renderUpdateBar();
   if (ui.view === 'settings') renderSettings();
 });
+
+// Communauté : événements détectés par le launcher, activité envoyée par les logiciels, liens
+if (api.onLauncherEvent) {
+  api.onLauncherEvent((ev) => {
+    if (!hasSocial()) return;
+    const e = ev.id ? byId(ev.id) : null;
+    const name = ev.name || (e && e.name);
+    if (!name) return;
+    Social.postEvent({ ...ev, name, kind: (e && e.kind) || ev.kind || 'software' });
+  });
+}
+if (api.onActivity) {
+  api.onActivity((a) => {
+    if (!ui.state) return;
+    ui.state.activities = a;
+    syncSocial();
+  });
+}
+if (api.onAchievements) {
+  api.onAchievements((a) => {
+    if (!ui.state) return;
+    ui.state.achievements = a;
+    syncSocial();
+  });
+}
+if (api.onNotifyClick) api.onNotifyClick((nav) => navigateTo(nav));
+if (api.onLink) api.onLink((l) => hasSocial() && Social.handleLink(l));
 
 // Démarrage
 (async () => {
@@ -1482,21 +1570,24 @@ api.onUpdater((u) => {
       onChange() {
         if (!ui.state) return;
         renderAccount();
+        renderTabBadges();
         if (ui.view === 'friends') renderFriends();
+        else if (ui.view === 'activity') renderActivity();
         else if (ui.view === 'settings') renderSettings();
         syncSocial();
       },
-      navigate(to) {
-        if (to.view === 'app') {
-          ui.selected = to.appId;
-          ui.view = 'library';
-        } else {
-          ui.view = 'friends';
-          ui.friendId = to.friendId || null;
-        }
-        render();
+      navigate: navigateTo,
+      ctx: () => (ui.state ? { catalog: ui.catalog, entries: allEntries() } : { catalog: ui.catalog, entries: [] }),
+      launch: async (id, opts) => {
+        const r = await api.launch(id, opts);
+        refresh();
+        return r;
       },
+      notify: notifyUser,
       toast,
+    }).then(async () => {
+      if (api.takeLink) Social.handleLink(await api.takeLink());
     });
   }
+  await refresh();
 })();
