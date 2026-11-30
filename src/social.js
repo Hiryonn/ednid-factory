@@ -878,10 +878,21 @@
     { key: 'ef:creator', icon: '🎨', name: 'Créateur', desc: 'Créer un premier jeu', test: (x) => x.created >= 1 },
     { key: 'ef:studio', icon: '🎬', name: 'Studio', desc: 'Créer 5 jeux', test: (x) => x.created >= 5 },
     { key: 'ef:friends', icon: '🤝', name: 'Bien entouré', desc: 'Avoir 5 amis', test: (x) => x.friends >= 5 },
+    // Succès Ednid : à travers les logiciels (compteurs envoyés par sdk/ednid-link.js)
+    { key: 'ef:music-10h', icon: '🎵', name: "À l'écoute", desc: '10 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 36000 },
+    { key: 'ef:music-100h', icon: '🎧', name: 'Mélomane', desc: '100 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 360000 },
+    { key: 'ef:anime-100ep', icon: '🍿', name: 'Marathon', desc: '100 épisodes regardés dans Ednid Anime', test: (x) => x.episodes >= 100 },
+    { key: 'ef:anime-10', icon: '📺', name: 'Otaku', desc: '10 animés terminés dans Ednid Anime', test: (x) => x.seriesCompleted >= 10 },
+    { key: 'ef:photodraw-50', icon: '🖌', name: 'Artiste', desc: '50 images exportées dans PhotoDraw', test: (x) => x.exports >= 50 },
+    { key: 'ef:published', icon: '📦', name: 'Premier jeu publié', desc: 'Partager un de ses jeux (lien ou Atelier)', test: (x) => x.published >= 1 },
   ];
 
+  // Somme d'un compteur sur tous les logiciels
+  const statSum = (appStats, key) =>
+    Object.entries(appStats || {}).reduce((sum, [id, st]) => sum + (privacyOf(id) === 'hidden' ? 0 : Number((st || {})[key]) || 0), 0);
+
   // entries : liste du launcher ; achievements : succès envoyés par les logiciels
-  function computeProfile(entries, achievements) {
+  function computeProfile(entries, achievements, extra = {}) {
     const visible = entries.filter((e) => e.installed && privacyOf(e.id) !== 'hidden');
     const total = visible.reduce((s, e) => s + (e.playtime || 0), 0);
     const created = visible.filter((e) => e.source === 'exported');
@@ -891,6 +902,11 @@
       total,
       created: created.length,
       friends: friendRows().length,
+      musicSeconds: statSum(extra.appStats, 'music_seconds'),
+      episodes: statSum(extra.appStats, 'anime_episodes_completed'),
+      seriesCompleted: statSum(extra.appStats, 'anime_series_completed'),
+      exports: statSum(extra.appStats, 'photodraw_exports'),
+      published: Number(extra.published) || 0,
     };
     let fresh = [];
     const firstRun = !settings.badgesInit;
@@ -927,13 +943,16 @@
         .map((e) => ({ id: e.id, name: e.name, kind: e.kind || 'software', playtime: Math.round(e.playtime || 0) })),
       created: created.slice(0, 30).map((e) => ({ id: e.id, name: e.name, madeWith: e.madeWith || null, madeWithName: e.madeWith ? catalogName(e.madeWith) : null, version: e.version || '' })),
       achievements: list.slice(0, 80),
+      musicSeconds: Math.round(facts.musicSeconds),
+      episodes: Math.round(facts.episodes),
+      seriesCompleted: Math.round(facts.seriesCompleted),
     };
     return { stats, fresh };
   }
 
-  function syncProfile(entries, achievements) {
+  function syncProfile(entries, achievements, extra) {
     if (!S.me || S.communityError || !S.myLProfile) return;
-    const { stats, fresh } = computeProfile(entries, achievements);
+    const { stats, fresh } = computeProfile(entries, achievements, extra);
     for (const b of fresh) postEvent({ type: 'achievement', id: null, name: 'Ednid Factory', kind: 'software', data: { key: b.key, title: b.name, description: b.desc } });
     const json = JSON.stringify(stats);
     if ((json === S.lastProfile && !S.myLProfile._new) || json === S.pendingProfile) return;
@@ -1312,6 +1331,9 @@
           ${statBox('Jeux', String(st.games || 0))}
           ${statBox('Jeux créés', String((st.created || []).length))}
           ${statBox('Succès', String(ach.length))}
+          ${st.musicSeconds ? statBox('Musique écoutée', fmtHours(st.musicSeconds)) : ''}
+          ${st.episodes ? statBox('Épisodes vus', String(st.episodes)) : ''}
+          ${st.seriesCompleted ? statBox('Animés terminés', String(st.seriesCompleted)) : ''}
         </div>
         <div class="card">
           <div class="row" style="margin-bottom:10px"><h3 style="margin:0;flex:1">Vitrine de succès</h3>

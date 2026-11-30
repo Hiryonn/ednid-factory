@@ -67,4 +67,11 @@ contextBridge.exposeInMainWorld('ednid', {
   onLauncherEvent: (cb) => ipcRenderer.on('launcher-event', (_e, ev) => cb(ev)),
   onActivity: (cb) => ipcRenderer.on('activity', (_e, a) => cb(a)),
   onAppAchievements: (cb) => ipcRenderer.on('app-achievements', (_e, a) => cb(a)),
+  // Logiciels reliés : compte, apparence, « Reprendre », compteurs
+  accountProfile: (p) => ipcRenderer.invoke('account-profile', p),
+  setAppearance: (p) => ipcRenderer.invoke('set-appearance', p),
+  resumeOpen: (id) => ipcRenderer.invoke('resume-open', id),
+  resumeRemove: (id) => ipcRenderer.invoke('resume-remove', id),
+  onResume: (cb) => ipcRenderer.on('resume', (_e, r) => cb(r)),
+  onAppStats: (cb) => ipcRenderer.on('app-stats', (_e, s) => cb(s)),
 });

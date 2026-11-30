@@ -121,7 +121,12 @@ let state = {
     libraryView: 'list', // list | grid
     launchAtStartup: false, // lancer Ednid Factory au démarrage de Windows
     cloudSaves: true, // synchroniser les sauvegardes des jeux qui le permettent
+    theme: 'dark', // thème commun à tous les logiciels : dark | light
+    accent: '', // couleur d'accent commune (#rrggbb), vide = couleur propre à chaque logiciel
+    language: 'fr', // langue commune (seul le français existe pour l'instant)
   },
+  resume: {}, // widgets « Reprendre » : id -> { title, subtitle, image, resume, at }
+  appStats: {}, // compteurs envoyés par les logiciels (succès Ednid) : id -> { clé -> nombre }
   appAchievements: {}, // succès envoyés par les logiciels (sdk/ednid-presence.js) : id -> { succès -> { name, description, at } }
   knownGames: null, // jeux exportés déjà vus (pour annoncer les nouveaux dans le fil)
 };
@@ -136,7 +141,7 @@ async function loadState() {
     state.pendingUpdates = state.pendingUpdates || {};
     state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
     state.shared = Array.isArray(state.shared) ? state.shared : [];
-    for (const k of ['published', 'achievements', 'appAchievements', 'cloudSaves']) state[k] = state[k] && typeof state[k] === 'object' ? state[k] : {};
+    for (const k of ['published', 'achievements', 'appAchievements', 'cloudSaves', 'resume', 'appStats']) state[k] = state[k] && typeof state[k] === 'object' ? state[k] : {};
     state.collections = Array.isArray(state.collections) ? state.collections : [];
   } catch {
     /* premier lancement */
@@ -1233,7 +1238,7 @@ async function launchApp(id, extraArgs = []) {
   const dataDir = gameDataDir(id);
   await fsp.mkdir(dataDir, { recursive: true }).catch(() => {});
   const saveDir = saveDirOf(id);
-  const env = { ...process.env, EDNID_GAME_ID: id, EDNID_DATA_DIR: dataDir, ...(saveDir ? { EDNID_SAVE_DIR: saveDir } : {}) };
+  const env = { ...process.env, EDNID_GAME_ID: id, EDNID_DATA_DIR: dataDir, ...(saveDir ? { EDNID_SAVE_DIR: saveDir } : {}), ...linkEnv(id) };
   if (!exe) {
     return { ok: false, error: "Ce logiciel n'est pas installé." };
   }
@@ -1446,12 +1451,91 @@ function resolveAppFromBody(body) {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Relier les logiciels au launcher : compte, apparence, « Reprendre », compteurs
+// ---------------------------------------------------------------------------
+// Clé secrète de cette session du launcher : seuls les logiciels qu'il lance la reçoivent
+// (variable EDNID_LAUNCHER_KEY), et elle est exigée pour lire le compte (/v1/account).
+const LAUNCHER_KEY = crypto.randomBytes(24).toString('hex');
+let accountProfile = null; // { id, username, displayName, avatarUrl } envoyé par l'interface
+
+function appearance() {
+  const s = state.settings || {};
+  return {
+    theme: s.theme === 'light' ? 'light' : 'dark',
+    accent: /^#[0-9a-fA-F]{6}$/.test(s.accent || '') ? s.accent : '',
+    language: s.language || 'fr',
+  };
+}
+
+// Le compte n'est confié qu'aux logiciels officiels du catalogue : jamais aux jeux
+// reçus par lien ou de l'Atelier, ni aux jeux exportés ou ajoutés à la main.
+function trustedApp(id) {
+  if (!state.installed[id]) return false;
+  if ((state.shared || []).some((g) => g.id === id)) return false;
+  if ((state.custom || []).some((c) => c.id === id)) return false;
+  return !String(id).startsWith('game-') && !String(id).startsWith('atelier-');
+}
+
+function linkEnv(id) {
+  const a = appearance();
+  const env = {
+    EDNID_THEME: a.theme,
+    EDNID_ACCENT: a.accent,
+    EDNID_LANG: a.language,
+    ...(localApi && localApi.port ? { EDNID_API_PORT: String(localApi.port) } : {}),
+  };
+  if (trustedApp(id)) env.EDNID_LAUNCHER_KEY = LAUNCHER_KEY;
+  return env;
+}
+
+function jwtExpiry(token) {
+  try {
+    const p = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
+    return Number.isFinite(p.exp) ? p.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function accountForApps() {
+  if (!cloud) return { signedIn: false };
+  const prof = accountProfile && accountProfile.id === cloud.userId ? accountProfile : { id: cloud.userId };
+  return {
+    signedIn: true,
+    user: prof,
+    supabase: { url: cloud.url, anonKey: cloud.anonKey, accessToken: cloud.token, expiresAt: jwtExpiry(cloud.token) },
+  };
+}
+
+let saveSoonTimer = null;
+function saveStateSoon() {
+  clearTimeout(saveSoonTimer);
+  saveSoonTimer = setTimeout(() => saveState().catch(() => {}), 3000);
+}
+
 let localApi = null;
 function startLocalApi() {
   localApi = createLocalApi({
     version: app.getVersion(),
     portFile: PRESENCE_FILE,
+    key: LAUNCHER_KEY,
     resolveApp: resolveAppFromBody,
+    getPreferences: appearance,
+    getAccount: accountForApps,
+    onResume(id, item) {
+      if (item) state.resume[id] = { ...item, at: new Date().toISOString() };
+      else delete state.resume[id];
+      saveStateSoon();
+      send('resume', state.resume);
+    },
+    onStat(id, st) {
+      const list = (state.appStats[id] = state.appStats[id] || {});
+      list[st.key] = st.mode === 'set' ? st.value : Math.round(((list[st.key] || 0) + st.value) * 100) / 100;
+      saveStateSoon();
+      send('app-stats', state.appStats);
+      return list[st.key];
+    },
     onActivity(id, a) {
       if (!sessions.has(id)) sessions.set(id, Date.now());
       activities.set(id, { ...a, at: Date.now() });
@@ -2166,6 +2250,38 @@ ipcMain.handle('set-published', async (_e, id, patch) => {
 ipcMain.handle('cloud-session', (_e, c) => {
   // https obligatoire (http seulement en local, pour les tests)
   cloud = c && typeof c.token === 'string' && /^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(c.url) && /^[0-9a-f-]{36}$/.test(c.userId) ? c : null;
+  return { ok: true };
+});
+// Profil affiché par les logiciels reliés (nom, avatar) : seulement des informations publiques
+ipcMain.handle('account-profile', (_e, p) => {
+  accountProfile =
+    p && /^[0-9a-f-]{36}$/.test(String(p.id || ''))
+      ? {
+          id: p.id,
+          username: String(p.username || '').slice(0, 40),
+          displayName: String(p.displayName || p.username || '').slice(0, 60),
+          avatarUrl: /^https:\/\//.test(String(p.avatarUrl || '')) ? String(p.avatarUrl).slice(0, 500) : null,
+        }
+      : null;
+  return { ok: true };
+});
+ipcMain.handle('set-appearance', async (_e, patch) => {
+  const p = patch || {};
+  if (p.theme === 'light' || p.theme === 'dark') state.settings.theme = p.theme;
+  if (p.accent === '' || /^#[0-9a-fA-F]{6}$/.test(String(p.accent || ''))) state.settings.accent = p.accent;
+  if (p.language === 'fr') state.settings.language = p.language;
+  await saveState();
+  if (localApi) localApi.broadcastPreferences();
+  return appearance();
+});
+ipcMain.handle('resume-open', (_e, id) => {
+  const r = state.resume[id];
+  if (!r) return { ok: false, error: 'Rien à reprendre.' };
+  return launchApp(id, ['--ednid-resume=' + r.resume]);
+});
+ipcMain.handle('resume-remove', async (_e, id) => {
+  delete state.resume[id];
+  await saveState();
   return { ok: true };
 });
 ipcMain.handle('cloud-sync', async (_e, id) => {

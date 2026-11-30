@@ -91,6 +91,40 @@ Le logiciel est reconnu par le chemin de son `.exe` (il doit être installé par
 
 Autre langage (PhotoDraw en Go…) : `POST http://127.0.0.1:47615/v1/activity` avec l'en-tête `Content-Type: application/json` et le corps `{ "exe": "<chemin complet du .exe>", "details": "…", "state": "…" }`. Mêmes routes pour `/v1/activity/clear` et `/v1/achievement` (`id`, `name`, `description`). Le port réel est dans `%APPDATA%\Ednid Factory\presence.json`. Renvoie l'activité toutes les 30 s environ : sans nouvelles, elle est effacée quand le logiciel se ferme. L'API n'écoute que sur ton PC et refuse les requêtes venant d'un navigateur.
 
+## Relier un logiciel au launcher (compte, thème, Reprendre, succès Ednid)
+
+Ednid Music, Ednid Anime et PhotoDraw sont reliés au launcher quand il les lance :
+- **Compte unique** : ils reconnaissent l'utilisateur connecté au launcher (nom et avatar affichés, pseudo des playlists d'Ednid Music), sans nouvelle connexion.
+- **Thème et couleur d'accent communs** : *Paramètres → Apparence* (sombre ou clair, 6 couleurs ou celle de chaque logiciel). Appliqués en direct. Seul le français existe pour l'instant.
+- **Reprendre** : sur l'accueil de la bibliothèque (vue en grille) et sur la page de chaque logiciel, le dernier élément ouvert (playlist ou morceau, épisode, projet PhotoDraw). Un clic relance le logiciel au bon endroit.
+- **Succès Ednid** : « À l'écoute » (10 h de musique), « Mélomane » (100 h), « Marathon » (100 épisodes), « Otaku » (10 animés terminés), « Artiste » (50 images exportées dans PhotoDraw), « Premier jeu publié ». Ils s'ajoutent aux autres sur le profil, avec le temps de musique et les épisodes vus.
+
+Pour un nouveau logiciel Electron :
+1. Copie `sdk/ednid-link.js` dans son dossier (ex. `src/`) et, dans le processus principal :
+   ```js
+   const ednidLink = require('./src/ednid-link');
+   const ednid = ednidLink.bindElectron({ ipcMain, getWindow: () => win, nativeImage });
+   app.on('second-instance', (_e, argv) => ednid.handleArgv(argv)); // avec app.requestSingleInstanceLock()
+   ```
+2. Dans le preload, expose `window.ednid` :
+   ```js
+   contextBridge.exposeInMainWorld('ednid', {
+     prefs: () => ipcRenderer.invoke('ednid:prefs'),
+     account: () => ipcRenderer.invoke('ednid:account'),
+     presence: (a) => ipcRenderer.invoke('ednid:presence', a || null),
+     resume: (r) => ipcRenderer.invoke('ednid:resume', r || null),
+     stat: (key, n) => ipcRenderer.invoke('ednid:stat', key, n),
+     takeResume: () => ipcRenderer.invoke('ednid:take-resume'),
+     on: (ch, cb) => ['prefs', 'account', 'resume-open'].includes(ch) && ipcRenderer.on('ednid:' + ch, (_e, d) => cb(d)),
+   });
+   ```
+3. Dans la page, charge `sdk/ednid-ui.js` puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
+4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`).
+
+Compteurs connus (succès Ednid) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`.
+
+Sécurité : le jeton du compte n'est donné qu'aux logiciels **officiels du catalogue** lancés par le launcher (clé secrète `EDNID_LAUNCHER_KEY`, différente à chaque démarrage). Les jeux reçus par lien, de l'Atelier, exportés ou ajoutés à la main ne l'ont jamais. Autre langage : voir `PhotoEditor/desktop/ednid.go` (routes `/v1/preferences`, `/v1/account` avec l'en-tête `X-Ednid-Key`, `/v1/resume`, `/v1/stat`, décrites en tête de `local-api.js`).
+
 La configuration Supabase (URL et clé publique) est dans `src/config.js`, la même que dans Midcord. La bibliothèque `supabase-js` est copiée automatiquement dans `src/vendor/` par `npm install`.
 
 ## Icônes et images de fond

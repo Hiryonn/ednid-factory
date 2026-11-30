@@ -419,7 +419,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .act-app { font-size: 13px; }
 .act-details { color: var(--play); font-size: 13px; }
 .act-state, .act-since { color: var(--muted); font-size: 12px; }
-.pstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.pstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .pstat { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .pstat .value { font-size: 22px; font-weight: 700; }
 .pstat .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
@@ -442,3 +442,59 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .modal { width: 440px; max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
 .share-list { overflow-y: auto; max-height: 50vh; }
 .friend-row.static { cursor: default; }
+
+/* Apparence commune : thème clair (le sombre reste le thème par défaut) */
+html[data-theme='light'] {
+  --bg: #f4f5f8;
+  --panel: #ffffff;
+  --panel-2: #eceef3;
+  --line: #d9dde6;
+  --text: #1b1f2a;
+  --muted: #5d6475;
+  --accent: #d97706;
+  --accent-2: #f59e0b;
+  --play: #16a34a;
+  --danger: #dc2626;
+}
+html[data-theme='light'] .lib-item.selected,
+html[data-theme='light'] .games-list button:hover,
+html[data-theme='light'] .secondary:hover,
+html[data-theme='light'] .account-chip:hover,
+html[data-theme='light'] .mini-btn:hover,
+html[data-theme='light'] .queue-box:hover,
+html[data-theme='light'] .view-toggle:hover { background: #dfe3ec; }
+html[data-theme='light'] ::-webkit-scrollbar-thumb { background: #c5cad6; }
+html[data-theme='light'] .history p,
+html[data-theme='light'] .news-item p,
+html[data-theme='light'] .cloud-line,
+html[data-theme='light'] .at-by,
+html[data-theme='light'] .at-comments p,
+html[data-theme='light'] .share-msg { color: #3d4452; }
+html[data-theme='light'] .btn.running { background: #d1d5db; color: #1f2937; }
+html[data-theme='light'] .btn.running:hover { background: #c4c9d1; }
+html[data-theme='light'] .stars,
+html[data-theme='light'] .stars.pick button { color: #c4c9d1; }
+/* bannières et images : le texte posé dessus reste clair */
+html[data-theme='light'] .hero { color: #fff; }
+html[data-theme='light'] .act-details { color: #15803d; }
+html[data-theme='light'] .app-link { color: #1d4ed8; }
+.chip.active { color: #111; }
+
+/* Réglage de l'apparence */
+.field-title { margin: 14px 0 6px; color: var(--muted); font-size: 12px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 10px; padding: 0; }
+.swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
+
+/* Widgets « Reprendre » */
+.resume-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.resume-row.single { margin: 14px 0 0; grid-template-columns: minmax(260px, 420px); }
+.resume-card { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); cursor: pointer; text-align: left; transition: border-color .15s, transform .15s; }
+.resume-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.resume-img { width: 64px; height: 64px; flex-shrink: 0; border-radius: 8px; background-size: cover; background-position: center; display: grid; place-items: center; overflow: hidden; }
+.resume-body { flex: 1; min-width: 0; }
+.resume-app { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+.resume-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-x { position: absolute; top: 4px; right: 6px; background: none; color: var(--muted); font-size: 12px; padding: 2px 4px; opacity: 0; }
+.resume-card:hover .resume-x { opacity: 1; }

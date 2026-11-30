@@ -124,6 +124,7 @@ const softwareName = (id) => ui.catalog.find((a) => a.id === id)?.name || id;
 
 async function refresh() {
   ui.state = await api.getState();
+  applyAppearance();
   render();
   ensureMedia();
   syncSocial();
@@ -134,8 +135,97 @@ async function refresh() {
 // ---------------------------------------------------------------------------
 const hasSocial = () => typeof window.Social !== 'undefined';
 
+// ---------------------------------------------------------------------------
+// Apparence commune (thème, accent) et widgets « Reprendre »
+// ---------------------------------------------------------------------------
+const ACCENTS = [
+  ['', 'Celle de chaque logiciel'],
+  ['#f59e0b', 'Ambre'],
+  ['#8f6bff', 'Violet'],
+  ['#3d8bfd', 'Bleu'],
+  ['#22c55e', 'Vert'],
+  ['#ff5fa2', 'Rose'],
+  ['#ef4444', 'Rouge'],
+];
+
+function applyAppearance() {
+  const s = (ui.state && ui.state.settings) || {};
+  const root = document.documentElement;
+  root.dataset.theme = s.theme === 'light' ? 'light' : 'dark';
+  root.style.colorScheme = s.theme === 'light' ? 'light' : 'dark';
+  if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) {
+    root.style.setProperty('--accent', s.accent);
+    root.style.setProperty('--accent-2', s.accent);
+  } else {
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-2');
+  }
+}
+
+function appearanceCard() {
+  const s = ui.state.settings || {};
+  const theme = s.theme === 'light' ? 'light' : 'dark';
+  return `<div class="card">
+      <h3>Apparence (launcher et logiciels Ednid)</h3>
+      <div class="row" style="gap:8px">
+        <button class="chip ${theme === 'dark' ? 'active' : ''}" data-act="theme" data-theme="dark">🌙 Sombre</button>
+        <button class="chip ${theme === 'light' ? 'active' : ''}" data-act="theme" data-theme="light">☀️ Clair</button>
+      </div>
+      <div class="field-title">Couleur d'accent</div>
+      <div class="swatches">${ACCENTS.map(
+        ([c, label]) =>
+          `<button class="swatch ${(s.accent || '') === c ? 'active' : ''}" data-act="accent" data-accent="${c}" title="${esc(label)}" style="${
+            c ? `background:${c}` : ''
+          }">${c ? '' : 'Auto'}</button>`
+      ).join('')}</div>
+      <label class="field" style="margin-top:12px">Langue
+        <select id="optLanguage" disabled><option value="fr" selected>Français</option></select>
+      </label>
+      <p class="muted small">Appliqué tout de suite à Ednid Music, Ednid Anime et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). D'autres langues viendront plus tard.</p>
+    </div>`;
+}
+
+async function setAppearance(patch) {
+  const a = await api.setAppearance(patch);
+  ui.state.settings = { ...ui.state.settings, ...a };
+  applyAppearance();
+  render();
+}
+
+// Cartes « Reprendre » : le dernier élément ouvert dans chaque logiciel relié
+function resumeItems() {
+  const r = (ui.state && ui.state.resume) || {};
+  return Object.entries(r)
+    .map(([id, it]) => ({ id, ...it, entry: byId(id) }))
+    .filter((x) => x.entry && x.entry.installed)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(0, 6);
+}
+
+function resumeCard(x) {
+  const img = x.image
+    ? `<div class="resume-img" style="background-image:url('${esc(x.image)}')"></div>`
+    : `<div class="resume-img" style="${visual(x.entry)}">${x.entry.banner ? '' : iconHtml(x.entry, 'big')}</div>`;
+  return `<div class="resume-card" data-act="resume-open" data-id="${esc(x.id)}" title="Reprendre dans ${esc(x.entry.name)}">
+      ${img}
+      <div class="resume-body">
+        <div class="resume-app">${esc(x.entry.name)}</div>
+        <div class="resume-title">${esc(x.title)}</div>
+        ${x.subtitle ? `<div class="resume-sub">${esc(x.subtitle)}</div>` : ''}
+      </div>
+      <button class="resume-x" data-act="resume-remove" data-id="${esc(x.id)}" title="Retirer">✕</button>
+    </div>`;
+}
+
+function resumeSection() {
+  const items = resumeItems();
+  if (!items.length) return '';
+  return `<div class="section-title">Reprendre</div><div class="resume-row">${items.map(resumeCard).join('')}</div>`;
+}
+
 // Tous les succès pour le profil : ceux envoyés par les logiciels (sdk/ednid-presence.js)
 // et ceux des jeux (sdk/ednid-game.js, définis dans leur ednid-game.json)
+let lastAccountProfile = null;
 function profileAchievements() {
   const out = {};
   for (const [id, list] of Object.entries(ui.state.appAchievements || {})) out[id] = { ...list };
@@ -155,7 +245,18 @@ function syncSocial() {
   if (!hasSocial() || !ui.state) return;
   const entries = allEntries();
   Social.syncLibrary(entries);
-  Social.syncProfile(entries, profileAchievements());
+  Social.syncProfile(entries, profileAchievements(), {
+    appStats: ui.state.appStats || {},
+    published: Object.keys(ui.state.published || {}).length,
+  });
+  // Nom et avatar montrés par les logiciels reliés (compte unique)
+  const me = Social.me;
+  const prof = me ? { id: me.id, username: me.username, displayName: me.display_name || me.username, avatarUrl: me.avatar_url || null } : null;
+  const key = JSON.stringify(prof);
+  if (key !== lastAccountProfile && api.accountProfile) {
+    lastAccountProfile = key;
+    api.accountProfile(prof);
+  }
   const map = new Map(entries.map((e) => [e.id, e]));
   const acts = ui.state.activities || {};
   const pres = ui.state.presence || {}; // texte écrit par les jeux (sdk/ednid-game.js)
@@ -517,6 +618,7 @@ function renderLibraryGrid() {
     <div class="store">
       <div class="store-head"><div><h2>${esc(col || 'Bibliothèque')}</h2>
         <div class="sub">Triée par ${esc(SORTS[ui.state.settings?.librarySort || 'name'].toLowerCase())}</div></div></div>
+      ${ui.collection ? '' : resumeSection()}
       ${
         groups.length
           ? groups.map(([label, items]) => `<div class="section-title">${label} (${items.length})</div><div class="grid">${items.map(libTile).join('')}</div>`).join('')
@@ -931,6 +1033,7 @@ function renderDetail(e) {
       <div class="extra-btns">${extraBtns.join('')}</div>
     </div>
     ${errorLine}
+    ${e.installed && ui.state.resume && ui.state.resume[e.id] ? `<div class="resume-row single">${resumeCard({ id: e.id, ...ui.state.resume[e.id], entry: e })}</div>` : ''}
     ${sharedBox(e)}
     ${
       e.pending && !p
@@ -1078,6 +1181,7 @@ function renderSettings() {
   $('#content').innerHTML = `
     <div class="settings">
       <h2 style="margin:0">Paramètres</h2>
+      ${appearanceCard()}
       <div class="card">
         <h3>Affichage</h3>
         <label class="toggle">
@@ -1582,6 +1686,20 @@ async function doAction(act, el) {
       return render();
     case 'update-install':
       return api.updaterInstall();
+    case 'theme':
+      return setAppearance({ theme: el.dataset.theme });
+    case 'accent':
+      return setAppearance({ accent: el.dataset.accent });
+    case 'resume-open': {
+      const id = el.dataset.id;
+      const r = await api.resumeOpen(id);
+      if (r && r.ok === false) toast(r.error || 'Impossible de reprendre.', true);
+      else toast(`Reprise dans ${byId(id)?.name || 'le logiciel'}…`);
+      return refresh();
+    }
+    case 'resume-remove':
+      await api.resumeRemove(el.dataset.id);
+      return refresh();
     case 'share-friend':
       return hasSocial() && Social.openShare(e);
   }
@@ -1874,6 +1992,20 @@ if (api.onActivity) {
   api.onActivity((a) => {
     if (!ui.state) return;
     ui.state.activities = a;
+    syncSocial();
+  });
+}
+if (api.onResume) {
+  api.onResume((r) => {
+    if (!ui.state) return;
+    ui.state.resume = r;
+    if (ui.view === 'library') render();
+  });
+}
+if (api.onAppStats) {
+  api.onAppStats((st) => {
+    if (!ui.state) return;
+    ui.state.appStats = st;
     syncSocial();
   });
 }
