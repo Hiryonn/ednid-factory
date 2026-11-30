@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs'), http = require('http'), os = r
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'eflt-'));
 const handlers = {}; const sent = [];
 const electron = {
-  app: { getPath: (k) => path.join(ROOT, k), whenReady: () => Promise.resolve(), isPackaged: false, getVersion: () => '1.2.0', on() {}, requestSingleInstanceLock: () => true, quit() {} },
+  app: { getPath: (k) => path.join(ROOT, k), whenReady: () => Promise.resolve(), isPackaged: false, getVersion: () => '1.2.0', on() {}, requestSingleInstanceLock: () => true, quit() {}, exit() {} },
   ipcMain: { handle: (n, f) => (handlers[n] = f), on() {} },
   BrowserWindow: class { constructor() { this.webContents = { send: (c, p) => sent.push([c, p]) }; } loadFile() {} on() {} isDestroyed() { return false; } },
   dialog: {}, shell: {}, nativeImage: { createFromPath: () => ({ isEmpty: () => true }) },

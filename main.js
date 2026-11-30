@@ -28,6 +28,21 @@ const DEFAULT_GAMES_DIR = path.join(app.getPath('documents'), 'Ednid Factory', '
 const GAME_MANIFEST = 'ednid-game.json';
 
 let mainWindow = null;
+
+// Un seul launcher à la fois : un deuxième lancement réaffiche la fenêtre existante.
+// Sans ça, deux copies se marchaient dessus (nettoyage d'une installation en cours,
+// bibliothèque écrasée, session de compte inaccessible).
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.exit(0);
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
 const running = new Map(); // id -> { proc, startedAt }
 const downloads = new Map(); // id -> AbortController
 
@@ -333,8 +348,13 @@ function logEvent(id, entry) {
 // Restes d'une mise à jour interrompue, ancien dossier verrouillé, versions précédentes expirées
 async function cleanupInstallDir() {
   try {
+    const recent = Date.now() - 10 * 60 * 1000; // une installation peut être en cours
     for (const name of await fsp.readdir(state.installDir)) {
-      if (/\.(new|old-\d+)$/.test(name)) removeDir(path.join(state.installDir, name)).catch(() => {});
+      if (!/\.(new|old-\d+)$/.test(name)) continue;
+      const full = path.join(state.installDir, name);
+      const st = await fsp.stat(full).catch(() => null);
+      if (st && st.mtimeMs > recent) continue;
+      removeDir(full).catch(() => {});
     }
   } catch {
     /* dossier pas encore créé */
@@ -979,6 +999,7 @@ ipcMain.handle('remove-custom', async (_e, id) => {
 });
 
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   await loadState();
   journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
