@@ -1,8 +1,8 @@
 -- =====================================================================
---  Ednid Factory (launcher) — ajout à la base Supabase d'Ednid Chat
---  À coller dans le MÊME projet Supabase qu'Ednid Chat :
+--  Ednid Factory (launcher) — ajout à la base Supabase de Midcord
+--  À coller dans le MÊME projet Supabase que Midcord :
 --  Supabase > SQL Editor > New query > coller ce fichier > "Run".
---  Le script peut être relancé sans risque. Il ne modifie rien d'Ednid Chat :
+--  Le script peut être relancé sans risque. Il ne modifie rien de Midcord :
 --  il réutilise ses comptes (profiles) et ses amis (friendships).
 -- =====================================================================
 

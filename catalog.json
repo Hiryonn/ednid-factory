@@ -39,14 +39,14 @@
     {
       "id": "ednid-chat",
       "kind": "software",
-      "name": "Ednid Chat",
+      "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/latest/download/Ednid-Chat-win.zip",
-      "executable": "Ednid Chat.exe",
-      "changelog": "Grosse mise à jour des serveurs : rôles colorés et permissions, catégories et glisser-déposer, salons privés, réactions, messages épinglés, recherche, modération (expulser, bannir, exclure temporairement), invitations temporaires. Profils : bannière, bio, pronoms, pseudo par serveur, changement de nom d'utilisateur, e-mail et mot de passe."
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/latest/download/Midcord-win.zip",
+      "executable": "Midcord.exe",
+      "changelog": "Ednid Chat s'appelle maintenant Midcord. Ton compte, tes serveurs et tes réglages ne changent pas."
     }
   ]
 }

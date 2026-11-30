@@ -46,9 +46,9 @@ Double-clique sur `creer-installateur.bat` : l'installateur arrive dans `dist`. 
 
 ## Profils et amis
 
-Le launcher utilise **le même compte et les mêmes amis qu'Ednid Chat** (même projet Supabase).
+Le launcher utilise **le même compte et les mêmes amis que Midcord** (même projet Supabase).
 
-- Onglet **Amis** : connexion avec le compte Ednid Chat (ou création d'un compte), liste des amis avec leur statut et le logiciel qu'ils utilisent, demandes d'ami reçues et envoyées, ajout d'un ami par son nom d'utilisateur.
+- Onglet **Amis** : connexion avec le compte Midcord (ou création d'un compte), liste des amis avec leur statut et le logiciel qu'ils utilisent, demandes d'ami reçues et envoyées, ajout d'un ami par son nom d'utilisateur.
 - Clique sur un ami pour voir **sa bibliothèque** : logiciels et jeux, temps d'utilisation, dernière session, et « Tu l'as aussi » / « Voir dans la boutique ».
 - **Paramètres → Confidentialité** : bibliothèque visible par tes amis ou privée, et choix de montrer ou non le logiciel que tu utilises.
 - Seuls le nom, la version et le temps d'utilisation sont partagés : jamais l'emplacement des fichiers sur ton PC.
@@ -56,9 +56,9 @@ Le launcher utilise **le même compte et les mêmes amis qu'Ednid Chat** (même 
 
 ### Mise en place (une seule fois)
 
-Dans le projet Supabase d'Ednid Chat : **SQL Editor → New query**, colle le contenu de `supabase/launcher.sql`, puis **Run**. Le script ajoute la table des bibliothèques et ses règles de sécurité, sans rien changer à Ednid Chat. Il peut être relancé sans risque.
+Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le contenu de `supabase/launcher.sql`, puis **Run**. Le script ajoute la table des bibliothèques et ses règles de sécurité, sans rien changer à Midcord. Il peut être relancé sans risque.
 
-La configuration Supabase (URL et clé publique) est dans `src/config.js`, la même que dans Ednid Chat. La bibliothèque `supabase-js` est copiée automatiquement dans `src/vendor/` par `npm install`.
+La configuration Supabase (URL et clé publique) est dans `src/config.js`, la même que dans Midcord. La bibliothèque `supabase-js` est copiée automatiquement dans `src/vendor/` par `npm install`.
 
 ## Icônes et images de fond
 

@@ -1,5 +1,5 @@
 // Ednid Factory — profils et amis.
-// Même compte et mêmes amis qu'Ednid Chat (même projet Supabase, tables profiles et friendships).
+// Même compte et mêmes amis que Midcord (même projet Supabase, tables profiles et friendships).
 // La bibliothèque est partagée avec les amis via la table launcher_libraries (supabase/launcher.sql).
 (function () {
   'use strict';
@@ -33,7 +33,7 @@
     me: null,
     profiles: new Map(), // id -> profil
     friendships: [], // lignes de la table friendships
-    chatPresence: new Map(), // id -> { status } (présence d'Ednid Chat)
+    chatPresence: new Map(), // id -> { status } (présence de Midcord)
     launcherPresence: new Map(), // id -> { playing: [{ id, name }] } (présence du launcher)
     libraries: new Map(), // id -> ligne launcher_libraries | null (privée / absente) | 'loading'
     myLibrary: null,
@@ -188,7 +188,7 @@
       })
       .subscribe();
 
-    // Présence d'Ednid Chat : on écoute seulement (sans s'y annoncer)
+    // Présence de Midcord : on écoute seulement (sans s'y annoncer)
     const chat = sb.channel('ednid-presence', { config: { presence: { key: S.me.id } } });
     chat
       .on('presence', { event: 'sync' }, () => {
@@ -418,7 +418,7 @@
       <div class="social-auth">
         <form class="card auth-card" data-sform="${reg ? 'register' : 'login'}">
           <h2>${reg ? 'Créer un compte' : 'Connexion'}</h2>
-          <p class="muted">Le même compte qu'<b>Ednid Chat</b> : tes amis sont déjà là.</p>
+          <p class="muted">Le même compte que <b>Midcord</b> : tes amis sont déjà là.</p>
           <label>E-mail</label>
           <input class="input" name="email" type="email" autocomplete="email" placeholder="toi@exemple.fr" required />
           ${
@@ -473,7 +473,7 @@
           <div class="me-text">
             <h2>${esc(nameOf(S.me.id))}</h2>
             <div class="muted">@${esc(me.username)}${me.status_text ? ' · ' + esc(me.status_text) : ''}</div>
-            <div class="muted small">Profil, avatar et statut se modifient dans Ednid Chat.</div>
+            <div class="muted small">Profil, avatar et statut se modifient dans Midcord.</div>
           </div>
           <button class="secondary" data-sact="open-friend" data-id="${esc(S.me.id)}">Voir ma bibliothèque</button>
         </div>
@@ -507,7 +507,7 @@
           ${
             friends.length
               ? friends.map((x) => row(x.id, '')).join('')
-              : `<p class="muted">Pas encore d'amis. Ajoute-les avec leur nom d'utilisateur : ce sont les mêmes que dans Ednid Chat.</p>`
+              : `<p class="muted">Pas encore d'amis. Ajoute-les avec leur nom d'utilisateur : ce sont les mêmes que dans Midcord.</p>`
           }
         </div>
 
@@ -600,7 +600,7 @@
     if (S.unavailable) return '';
     if (!S.me) {
       return `<div class="card"><h3>Compte</h3>
-        <div class="row"><span style="flex:1">Connecte-toi avec ton compte Ednid Chat pour retrouver tes amis et partager ta bibliothèque.</span>
+        <div class="row"><span style="flex:1">Connecte-toi avec ton compte Midcord pour retrouver tes amis et partager ta bibliothèque.</span>
         <button class="secondary" data-sact="open-friends">Se connecter</button></div></div>`;
     }
     const vis = (S.myLibrary && S.myLibrary.visibility) || 'friends';

@@ -258,7 +258,7 @@ async function renameWithRetry(from, to, tries = 12) {
   }
 }
 
-// Processus dont l'exécutable se trouve dans dir (ex. Ednid Chat caché dans la zone de notification)
+// Processus dont l'exécutable se trouve dans dir (ex. Midcord caché dans la zone de notification)
 function processesIn(dir) {
   if (process.platform !== 'win32' || !fs.existsSync(dir)) return Promise.resolve([]);
   const ps =
@@ -451,7 +451,7 @@ function launchApp(id) {
   if (!exe || !fs.existsSync(exe)) return { ok: false, error: 'Exécutable introuvable : ' + exe };
   if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
-    // (Ednid Chat) réaffiche alors sa fenêtre cachée dans la zone de notification.
+    // (Midcord) réaffiche alors sa fenêtre cachée dans la zone de notification.
     const again = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
     again.on('error', () => {});
     again.unref();

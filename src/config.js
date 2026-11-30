@@ -1,4 +1,4 @@
-// Comptes et amis : le launcher utilise le même projet Supabase qu'Ednid Chat
+// Comptes et amis : le launcher utilise le même projet Supabase que Midcord
 // (même compte, mêmes amis). La clé "anon public" est faite pour être intégrée
 // aux applications : ce sont les règles de sécurité de la base qui protègent les données.
 window.EDNID_CONFIG = {
