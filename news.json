@@ -3,6 +3,27 @@
     {
       "date": "2026-11-30",
       "type": "update",
+      "app": "ednid-anime",
+      "title": "Ednid Anime 1.1.0",
+      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid."
+    },
+    {
+      "date": "2026-11-30",
+      "type": "update",
+      "app": "ednid-music",
+      "title": "Ednid Music 1.2.0",
+      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid."
+    },
+    {
+      "date": "2026-11-30",
+      "type": "update",
+      "app": "photoeditor",
+      "title": "PhotoDraw 1.1.0",
+      "text": "Relié au launcher : ton compte Ednid, le thème commun (clair ou sombre), « Édite … » chez tes amis, Reprendre ton dernier projet depuis le launcher."
+    },
+    {
+      "date": "2026-11-30",
+      "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.2.0",
       "text": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory"
