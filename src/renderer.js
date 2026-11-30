@@ -179,9 +179,9 @@ function appearanceCard() {
           }">${c ? '' : 'Auto'}</button>`
       ).join('')}</div>
       <label class="field" style="margin-top:12px">Langue
-        <select id="optLanguage" disabled><option value="fr" selected>Français</option></select>
+        <select id="optLanguage" disabled title="Seul le français est disponible pour l'instant"><option value="fr" selected>Français (seule langue disponible pour l'instant)</option></select>
       </label>
-      <p class="muted small">Appliqué tout de suite à Ednid Music, Ednid Anime et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). D'autres langues viendront plus tard.</p>
+      <p class="muted small">Le thème et l'accent s'appliquent tout de suite à Ednid Music, Ednid Anime et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). Le choix de la langue arrivera avec la traduction anglaise.</p>
     </div>`;
 }
 
@@ -1341,7 +1341,7 @@ function render() {
   renderBadges();
   renderQueueBox();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
-  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
+  document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
   renderAccount();
   renderTabBadges();
@@ -1728,7 +1728,7 @@ document.addEventListener('click', async (ev) => {
     if (ui.view === 'library') return refresh();
     return render();
   }
-  const chip = ev.target.closest('.chip');
+  const chip = ev.target.closest('.chip[data-filter]');
   if (chip) {
     ui.filter = chip.dataset.filter;
     return render();
