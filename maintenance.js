@@ -1,7 +1,14 @@
 // Ednid Factory — journal, vérification des fichiers et réparation.
 // Module Node pur (pas d'Electron) : testé par scripts/test-maintenance.js.
 'use strict';
-const fs = require('fs');
+// Dans Electron, « fs » ouvre les archives .asar comme des dossiers (app.asar…).
+// Ici on veut les fichiers tels qu'ils sont sur le disque : « original-fs ».
+let fs;
+try {
+  fs = require('original-fs');
+} catch {
+  fs = require('fs'); // hors Electron (tests)
+}
 const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
