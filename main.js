@@ -449,7 +449,7 @@ function statsEntry(id) {
 function launchApp(id) {
   const exe = resolveExecutable(id);
   if (!exe || !fs.existsSync(exe)) return { ok: false, error: 'Exécutable introuvable : ' + exe };
-  if (running.has(id)) {
+  if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
     // (Ednid Chat) réaffiche alors sa fenêtre cachée dans la zone de notification.
     const again = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
@@ -469,16 +469,105 @@ function launchApp(id) {
   });
   proc.on('exit', async () => {
     running.delete(id);
-    const seconds = Math.round((Date.now() - startedAt) / 1000);
-    const entry = statsEntry(id);
-    if (entry) {
-      entry.playtime = (entry.playtime || 0) + seconds;
-      entry.lastPlayed = new Date().toISOString();
-      await saveState();
+    // Sous Windows, le temps est compté par le suivi des processus (voir plus bas).
+    if (!TRACKER_ON) {
+      const seconds = Math.round((Date.now() - startedAt) / 1000);
+      const entry = statsEntry(id);
+      if (entry) {
+        entry.playtime = (entry.playtime || 0) + seconds;
+        entry.lastPlayed = new Date().toISOString();
+        await saveState();
+      }
     }
-    send('app-status', { id, running: false });
+    send('app-status', { id, running: live.has(id) });
   });
+  setTimeout(trackTick, 4000); // détecte vite la nouvelle session
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Suivi du temps d'utilisation par les processus (Windows)
+// ---------------------------------------------------------------------------
+// Toutes les 20 s, on regarde quels programmes des dossiers du launcher tournent
+// et on ajoute le temps écoulé. Ça marche même si le logiciel a été lancé hors du
+// launcher, s'il reste dans la zone de notification, ou si le launcher redémarre.
+const TRACKER_ON = process.platform === 'win32';
+const TRACK_EVERY = 20 * 1000;
+const live = new Set(); // ids des logiciels en cours d'utilisation
+let lastTick = 0;
+let ticking = false;
+
+function listProcesses() {
+  const ps =
+    'Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath } | ' +
+    'Select-Object -ExpandProperty ExecutablePath | ConvertTo-Json -Compress';
+  return new Promise((resolve) => {
+    const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true });
+    let out = '';
+    p.stdout.on('data', (d) => (out += d));
+    p.on('error', () => resolve(null));
+    p.on('close', () => {
+      try {
+        const j = out.trim() ? JSON.parse(out) : [];
+        resolve((Array.isArray(j) ? j : [j]).map((x) => String(x).toLowerCase()));
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+// Ce qu'on surveille : le dossier de chaque logiciel installé ou jeu exporté,
+// et l'exécutable exact des ajouts manuels (leur dossier peut être partagé).
+function trackedTargets() {
+  const sep = path.sep;
+  const dir = (d) => path.resolve(d).toLowerCase().replace(/[\\/]+$/, '') + sep;
+  const out = [];
+  for (const [id, info] of Object.entries(state.installed)) if (info.path) out.push({ id, prefix: dir(info.path) });
+  for (const g of exportedGames) if (g.folder) out.push({ id: g.id, prefix: dir(g.folder) });
+  for (const c of state.custom) {
+    if (c.executable) out.push({ id: c.id, exact: [path.resolve(c.executable).toLowerCase(), String(c.executable).toLowerCase()] });
+  }
+  return out;
+}
+
+async function trackTick() {
+  if (!TRACKER_ON || ticking) return;
+  ticking = true;
+  try {
+    const procs = await listProcesses();
+    if (!procs) return;
+    const now = Date.now();
+    // Écart réel depuis le dernier passage, plafonné (veille du PC, launcher fermé…)
+    const dt = lastTick ? Math.min(now - lastTick, TRACK_EVERY * 2) : 0;
+    lastTick = now;
+    const found = new Set();
+    for (const t of trackedTargets()) {
+      if (procs.some((p) => (t.exact ? t.exact.includes(p) : p.startsWith(t.prefix)))) found.add(t.id);
+    }
+    let dirty = false;
+    for (const id of found) {
+      const entry = statsEntry(id);
+      if (!entry) continue;
+      if (live.has(id) && dt > 0) entry.playtime = Math.round((entry.playtime || 0) + dt / 1000);
+      entry.lastPlayed = new Date(now).toISOString();
+      dirty = true;
+    }
+    const changed = [...found].filter((id) => !live.has(id)).concat([...live].filter((id) => !found.has(id)));
+    live.clear();
+    for (const id of found) live.add(id);
+    if (dirty) await saveState();
+    for (const id of changed) send('app-status', { id, running: live.has(id) });
+    if (found.size) send('playtime', [...found]);
+  } finally {
+    ticking = false;
+  }
+}
+
+function startTracker() {
+  if (!TRACKER_ON) return;
+  trackTick();
+  setInterval(trackTick, TRACK_EVERY);
 }
 
 // ---------------------------------------------------------------------------
@@ -580,7 +669,7 @@ ipcMain.handle('get-state', async () => ({
   mediaUrls: mediaUrls(),
   appVersion: app.getVersion(),
   update: updateState,
-  running: [...running.keys()],
+  running: [...new Set([...running.keys(), ...live])],
   downloading: [...downloads.keys()],
 }));
 ipcMain.handle('choose-games-dir', async () => {
@@ -693,6 +782,7 @@ app.whenReady().then(async () => {
   await scanExportedGames();
   cleanupInstallDir();
   createWindow();
+  startTracker();
   setupUpdater();
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.
   try {

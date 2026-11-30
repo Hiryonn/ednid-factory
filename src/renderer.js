@@ -737,6 +737,8 @@ api.onStatus((s) => {
   refresh();
 });
 api.onGamesChanged(() => refresh());
+// Temps d'utilisation qui avance pendant qu'un logiciel tourne (toutes les 20 s)
+if (api.onPlaytime) api.onPlaytime(() => refresh());
 api.onUpdater((u) => {
   if (!ui.state) return;
   ui.state.update = u;

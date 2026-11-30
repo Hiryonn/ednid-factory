@@ -23,5 +23,6 @@ contextBridge.exposeInMainWorld('ednid', {
   onUpdater: (cb) => ipcRenderer.on('updater', (_e, u) => cb(u)),
   onProgress: (cb) => ipcRenderer.on('install-progress', (_e, p) => cb(p)),
   onStatus: (cb) => ipcRenderer.on('app-status', (_e, p) => cb(p)),
+  onPlaytime: (cb) => ipcRenderer.on('playtime', (_e, ids) => cb(ids)),
   onGamesChanged: (cb) => ipcRenderer.on('games-changed', (_e, g) => cb(g)),
 });
