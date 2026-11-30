@@ -124,11 +124,13 @@
     S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ednid-factory-auth' },
     });
-    S.sb.auth.onAuthStateChange((event) => {
+    S.sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         reset();
         changed();
       }
+      // Session (jeton qui se renouvelle) pour les sauvegardes cloud du launcher
+      if (S.hooks.onSession) S.hooks.onSession(event === 'SIGNED_OUT' ? null : session || null);
     });
     try {
       const {
@@ -546,6 +548,8 @@
         playtime: Math.round(e.playtime || 0),
         lastPlayed: e.lastPlayed || null,
         madeWith: e.madeWith || null,
+        // succès débloqués / total (jeux avec le SDK)
+        ...(e.achievementsTotal ? { achievements: { unlocked: e.achievementsUnlocked || 0, total: e.achievementsTotal } } : {}),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const json = JSON.stringify(apps);
@@ -981,6 +985,10 @@
     if (S.me && id === S.me.id && S.launcherCh) return 'online'; // soi-même : connecté au launcher
     return 'offline';
   }
+  // Texte court de ce que fait id (utilisé par l'Atelier et les listes)
+  function activityOf(id) {
+    return appsOf(id).map(activityText).join(', ');
+  }
   function nameOf(id) {
     const p = S.profiles.get(id);
     return p ? p.display_name || p.username : 'Utilisateur';
@@ -1271,6 +1279,7 @@
               <div class="title">${esc(a.name)}</div>
               <div class="tl">${a.kind === 'game' ? 'Jeu' : 'Logiciel'}${a.version ? ' · v' + esc(a.version) : ''}</div>
               <div class="tl">${fmtTime(a.playtime)} · dernière session ${fmtDate(a.lastPlayed)}</div>
+              ${a.achievements && a.achievements.total ? `<div class="tl">🏆 ${Number(a.achievements.unlocked) || 0} / ${Number(a.achievements.total)} succès</div>` : ''}
               <div class="foot">${action}</div>
             </div>
           </div>`;
@@ -1644,6 +1653,16 @@
     get signedIn() {
       return !!S.me;
     },
+    // Pour l'Atelier (renderer.js)
+    get client() {
+      return S.sb;
+    },
+    get me() {
+      return S.me;
+    },
+    ensureProfiles,
+    nameOf,
+    avatar,
     _state: S, // pour les tests
   };
 })();

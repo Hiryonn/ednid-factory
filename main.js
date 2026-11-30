@@ -1,5 +1,7 @@
 // Ednid Factory — processus principal Electron
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification } = require('electron');
+const electron = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = electron;
+const { Notification } = electron;
 const path = require('path');
 // Dans Electron, « fs » ouvre les archives .asar comme des dossiers. Les logiciels
 // installés (Midcord, Ednid Music…) contiennent resources/app.asar : avec « fs »,
@@ -23,6 +25,7 @@ const media = require('./media');
 const maintenance = require('./maintenance');
 const { createLocalApi } = require('./local-api');
 const V = require('./src/version');
+const partage = require('./partage');
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -41,6 +44,9 @@ const DEFAULT_INSTALL_DIR = path.join(app.getPath('documents'), 'Ednid Factory',
 // Chaque jeu = un sous-dossier contenant un fichier ednid-game.json.
 const DEFAULT_GAMES_DIR = path.join(app.getPath('documents'), 'Ednid Factory', 'Jeux');
 const GAME_MANIFEST = 'ednid-game.json';
+// Application OAuth GitHub d'Ednid Factory (connexion « device flow », sans secret).
+// Créée sur github.com > Settings > Developer settings > OAuth Apps (« Enable Device Flow » coché).
+const GITHUB_CLIENT_ID = process.env.EDNID_GITHUB_CLIENT_ID || 'Ov23lityI4MGcU1zHK8H'; // public : pas un secret
 
 let mainWindow = null;
 
@@ -60,7 +66,11 @@ function argValue(argv, name) {
   const a = (argv || []).find((x) => typeof x === 'string' && x.startsWith(prefix));
   return a ? a.slice(prefix.length) : null;
 }
-const startup = { launch: argValue(process.argv, 'lancer'), boot: process.argv.includes('--demarrage') };
+const startup = {
+  launch: argValue(process.argv, 'lancer'),
+  boot: process.argv.includes('--demarrage'),
+  share: partage.shareFromArgv(process.argv),
+};
 let ready = false; // état chargé
 
 const gotLock = app.requestSingleInstanceLock();
@@ -71,6 +81,8 @@ if (!gotLock) {
     // Raccourci bureau pendant que le launcher tourne : on lance sans afficher la fenêtre
     const id = argValue(argv, 'lancer');
     if (id && ready) return launchFromShortcut(id);
+    const link = partage.shareFromArgv(argv); // lien ednidfactory://jeu/… cliqué
+    if (link && ready) return openShareLink(link);
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
@@ -93,6 +105,10 @@ let state = {
   media: {}, // images : id -> { icon, banner, v }
   appPrefs: {}, // par logiciel : id -> { autoUpdate: true | false | absent (réglage général), beta, args, startup, shortcut }
   favorites: [], // ids des favoris
+  shared: [], // jeux reçus par lien ou installés depuis l'Atelier : [{ id, origin: link|atelier, name, version, download, sha256, … }]
+  published: {}, // jeux exportés partagés : id -> { version, download, sha256, link, at, atelierId }
+  achievements: {}, // succès débloqués : id du jeu -> { id du succès: date }
+  cloudSaves: {}, // sauvegardes cloud : clé -> { remoteAt, syncedAt }
   collections: [], // collections perso : [{ id, name, items: [ids] }]
   pendingUpdates: {}, // mises à jour téléchargées en avance : id -> infos + localZip
   settings: {
@@ -104,8 +120,9 @@ let state = {
     librarySort: 'name', // tri de la bibliothèque : name | lastPlayed | playtime
     libraryView: 'list', // list | grid
     launchAtStartup: false, // lancer Ednid Factory au démarrage de Windows
+    cloudSaves: true, // synchroniser les sauvegardes des jeux qui le permettent
   },
-  achievements: {}, // succès envoyés par les logiciels : id -> { succès -> { name, description, at } }
+  appAchievements: {}, // succès envoyés par les logiciels (sdk/ednid-presence.js) : id -> { succès -> { name, description, at } }
   knownGames: null, // jeux exportés déjà vus (pour annoncer les nouveaux dans le fil)
 };
 let exportedGames = []; // jeux détectés dans gamesDir
@@ -118,6 +135,8 @@ async function loadState() {
     state.appPrefs = state.appPrefs || {};
     state.pendingUpdates = state.pendingUpdates || {};
     state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
+    state.shared = Array.isArray(state.shared) ? state.shared : [];
+    for (const k of ['published', 'achievements', 'appAchievements', 'cloudSaves']) state[k] = state[k] && typeof state[k] === 'object' ? state[k] : {};
     state.collections = Array.isArray(state.collections) ? state.collections : [];
   } catch {
     /* premier lancement */
@@ -192,6 +211,20 @@ async function getNews() {
 //   "cover": "cover.png",               // optionnel, relatif au dossier
 //   "banner": "banner.png"              // optionnel
 // }
+// Succès déclarés dans ednid-game.json : [{ id, name, description }]
+function cleanAchievements(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((a) => a && typeof a.id === 'string' && /^[\w.-]{1,64}$/.test(a.id))
+    .slice(0, 200)
+    .map((a) => ({
+      id: a.id,
+      name: String(a.name || a.id).slice(0, 80),
+      description: typeof a.description === 'string' ? a.description.slice(0, 200) : '',
+      hidden: !!a.hidden, // secret tant qu'il n'est pas débloqué
+    }));
+}
+
 async function scanExportedGames() {
   const found = [];
   await fsp.mkdir(state.gamesDir, { recursive: true }).catch(() => {});
@@ -221,6 +254,11 @@ async function scanExportedGames() {
         description: m.description || '',
         cover: fileUrl(m.cover),
         banner: fileUrl(m.banner),
+        coverFile: m.cover ? path.join(dir, m.cover) : null,
+        relExecutable: m.executable || 'Game.exe',
+        achievements: cleanAchievements(m.achievements),
+        saves: typeof m.saves === 'string' ? m.saves : null,
+        atelierRequest: !!m.atelier, // l'éditeur propose de publier ce jeu dans l'Atelier
         ...(state.stats[id] || { playtime: 0, lastPlayed: null }),
       });
     } catch {
@@ -1183,6 +1221,19 @@ async function launchApp(id, extraArgs = []) {
   const exe = resolveExecutable(id);
   // Options de lancement enregistrées pour ce logiciel, puis celles de ce lancement (fichier à ouvrir…)
   const args = [...parseArgs(prefsOf(id).args), ...extraArgs.filter((a) => typeof a === 'string')];
+  // Jeux avec sauvegarde cloud : on récupère celle d'un autre PC si elle est plus récente
+  if (!running.has(id) && !live.has(id) && saveDirOf(id)) {
+    try {
+      await Promise.race([syncSavesDown(id), sleep(20000)]);
+    } catch (e) {
+      logEvent(id, { level: 'warn', type: 'save', message: `Sauvegarde en ligne non récupérée : ${e.message}` });
+    }
+  }
+  // Pour le SDK (sdk/ednid-game.js) : où écrire les succès et la présence
+  const dataDir = gameDataDir(id);
+  await fsp.mkdir(dataDir, { recursive: true }).catch(() => {});
+  const saveDir = saveDirOf(id);
+  const env = { ...process.env, EDNID_GAME_ID: id, EDNID_DATA_DIR: dataDir, ...(saveDir ? { EDNID_SAVE_DIR: saveDir } : {}) };
   if (!exe) {
     return { ok: false, error: "Ce logiciel n'est pas installé." };
   }
@@ -1194,13 +1245,13 @@ async function launchApp(id, extraArgs = []) {
   if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
     // (Midcord) réaffiche alors sa fenêtre cachée dans la zone de notification.
-    const again = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+    const again = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore', env });
     again.on('error', () => {});
     again.unref();
     return { ok: true, shown: true };
   }
 
-  const proc = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+  const proc = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore', env });
   const startedAt = Date.now();
   running.set(id, { proc, startedAt });
   send('app-status', { id, running: true });
@@ -1234,6 +1285,7 @@ async function launchApp(id, extraArgs = []) {
     send('app-status', { id, running: live.has(id) });
     // Fermé : installe la mise à jour qui attendait (s'il ne reste pas dans la zone de notification)
     if (state.pendingUpdates[id]) setTimeout(() => applyPending(id), 1500);
+    if (!live.has(id)) onGameStopped(id);
   });
   setTimeout(trackTick, 4000); // détecte vite la nouvelle session
   return { ok: true };
@@ -1330,6 +1382,7 @@ async function trackTick() {
     if (dirty) await saveState();
     for (const id of changed) send('app-status', { id, running: live.has(id) });
     for (const id of changed) if (!live.has(id) && state.pendingUpdates[id]) applyPending(id);
+    for (const id of changed) if (!live.has(id) && !running.has(id)) onGameStopped(id);
     if (found.size) send('playtime', [...found]);
   } finally {
     ticking = false;
@@ -1409,13 +1462,13 @@ function startLocalApi() {
       sendActivities();
     },
     onAchievement(id, a) {
-      const list = (state.achievements[id] = state.achievements[id] || {});
+      const list = (state.appAchievements[id] = state.appAchievements[id] || {});
       if (list[a.id]) return false;
       list[a.id] = { name: a.name, description: a.description, at: new Date().toISOString() };
       saveState().catch(() => {});
       const e = statsEntry(id) || {};
       emitEvent({ type: 'achievement', id, name: e.name || null, kind: e.kind || 'software', data: { key: a.id, title: a.name, description: a.description } });
-      send('achievements', state.achievements);
+      send('app-achievements', state.appAchievements);
       return true;
     },
   });
@@ -1559,6 +1612,285 @@ function setupUpdater() {
 }
 
 // ---------------------------------------------------------------------------
+// Compte GitHub (pour partager ses jeux) : jeton chiffré par Windows (safeStorage)
+// ---------------------------------------------------------------------------
+const GITHUB_FILE = () => path.join(USER_DIR, 'github.json');
+let github = null; // { login, token }
+let githubFlow = null; // connexion en cours : AbortController
+
+function loadGithub() {
+  try {
+    const j = JSON.parse(fs.readFileSync(GITHUB_FILE(), 'utf8'));
+    const ss = electron.safeStorage;
+    const token = j.enc && ss && ss.isEncryptionAvailable() ? ss.decryptString(Buffer.from(j.enc, 'base64')) : j.token;
+    if (token && j.login) github = { login: j.login, token };
+  } catch {
+    github = null;
+  }
+}
+async function saveGithub() {
+  if (!github) return fsp.rm(GITHUB_FILE(), { force: true });
+  const ss = electron.safeStorage;
+  const data = ss && ss.isEncryptionAvailable()
+    ? { login: github.login, enc: ss.encryptString(github.token).toString('base64') }
+    : { login: github.login, token: github.token };
+  await fsp.mkdir(USER_DIR, { recursive: true });
+  await fsp.writeFile(GITHUB_FILE(), JSON.stringify(data), 'utf8');
+}
+const githubStatus = () => ({ configured: !!GITHUB_CLIENT_ID, login: github ? github.login : null, connecting: !!githubFlow });
+
+async function githubConnect() {
+  if (!GITHUB_CLIENT_ID) return { ok: false, error: "La connexion à GitHub n'est pas encore configurée dans cette version d'Ednid Factory." };
+  if (githubFlow) githubFlow.abort();
+  const start = await partage.deviceStart(GITHUB_CLIENT_ID);
+  const ctl = new AbortController();
+  githubFlow = ctl;
+  (async () => {
+    try {
+      const token = await partage.devicePoll(GITHUB_CLIENT_ID, start, { signal: ctl.signal });
+      const user = await partage.githubUser(token);
+      github = { login: user.login, token };
+      await saveGithub();
+      send('github', { ...githubStatus(), connected: true });
+    } catch (e) {
+      if (!ctl.signal.aborted) send('github', { ...githubStatus(), error: e.message });
+    } finally {
+      if (githubFlow === ctl) githubFlow = null;
+      send('github', githubStatus());
+    }
+  })();
+  shell.openExternal(start.url);
+  return { ok: true, userCode: start.userCode, url: start.url };
+}
+
+// ---------------------------------------------------------------------------
+// Partager un jeu exporté : zip -> Release GitHub -> lien
+// ---------------------------------------------------------------------------
+async function shareGame(id) {
+  const g = exportedGames.find((x) => x.id === id);
+  if (!g) return { ok: false, error: 'Seuls les jeux exportés par tes éditeurs peuvent être partagés.' };
+  if (!github) return { ok: false, code: 'GITHUB', error: 'Connecte d\'abord ton compte GitHub.' };
+  const progress = (p) => send('share-progress', { id, ...p });
+  try {
+    const info = await partage.publishGame(
+      github.token,
+      {
+        folder: g.folder,
+        name: g.name,
+        version: g.version || '1.0.0',
+        executable: g.relExecutable,
+        author: g.author,
+        description: g.description,
+        madeWith: g.madeWith,
+        cover: g.coverFile,
+      },
+      { tmpDir: path.join(app.getPath('temp'), 'ednid-partage'), onProgress: progress }
+    );
+    const links = partage.encodeShare(info);
+    state.published[id] = { ...(state.published[id] || {}), ...info, link: links.link, direct: links.direct, at: new Date().toISOString() };
+    await saveState();
+    logEvent(id, { type: 'share', version: info.version, message: `Partagé (version ${info.version}) : ${links.link}` });
+    progress({ step: 'done' });
+    return { ok: true, info, ...links };
+  } catch (e) {
+    progress({ step: 'error', message: e.message });
+    if (e.code === 'GITHUB_AUTH') {
+      github = null;
+      await saveGithub();
+      send('github', githubStatus());
+    }
+    return { ok: false, error: e.message };
+  }
+}
+
+// Jeu reçu par lien (ou fiche de l'Atelier) : ajouté à la bibliothèque, prêt à installer
+async function addShared(info, origin = 'link', forcedId = null) {
+  const entry = partage.decodeShare(partage.encodeShare(info).data); // mêmes vérifications qu'un lien
+  if (forcedId) entry.id = forcedId;
+  entry.origin = origin;
+  if (origin === 'atelier' && forcedId) entry.atelierId = forcedId.replace(/^atelier-/, '');
+  entry.addedAt = new Date().toISOString();
+  const i = state.shared.findIndex((x) => x.id === entry.id);
+  if (i >= 0) state.shared[i] = { ...state.shared[i], ...entry, addedAt: state.shared[i].addedAt };
+  else state.shared.push(entry);
+  await saveState();
+  return entry;
+}
+
+async function openShareLink(link) {
+  try {
+    const entry = await addShared(partage.decodeShare(link), 'link');
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+    send('open-entry', { id: entry.id, shared: true });
+    return { ok: true, id: entry.id, name: entry.name };
+  } catch (e) {
+    send('notice', { message: e.message, error: true });
+    return { ok: false, error: e.message };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// SDK des jeux : succès, présence, sauvegardes cloud
+// ---------------------------------------------------------------------------
+// Au lancement, le jeu reçoit EDNID_GAME_ID, EDNID_DATA_DIR et EDNID_SAVE_DIR.
+// sdk/ednid-game.js y écrit succes.json et presence.json ; le launcher les lit.
+const gameDataDir = (id) => path.join(USER_DIR, 'donnees-jeux', id.replace(/[^\w.-]/g, '_'));
+const manifestCache = new Map(); // dossier -> { mtime, data }
+
+function gameFolder(id) {
+  if (state.installed[id]) return state.installed[id].path;
+  const g = exportedGames.find((x) => x.id === id);
+  return g ? g.folder : null;
+}
+function gameManifest(id) {
+  const dir = gameFolder(id);
+  if (!dir) return null;
+  const file = path.join(dir, GAME_MANIFEST);
+  try {
+    const mtime = fs.statSync(file).mtimeMs;
+    const c = manifestCache.get(file);
+    if (c && c.mtime === mtime) return c.data;
+    const m = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const data = { name: m.name, author: m.author || '', achievements: cleanAchievements(m.achievements), saves: typeof m.saves === 'string' ? m.saves : null };
+    manifestCache.set(file, { mtime, data });
+    return data;
+  } catch {
+    return null;
+  }
+}
+function saveDirOf(id) {
+  const m = gameManifest(id);
+  return m && m.saves ? partage.resolveSaveDir(m.saves, gameFolder(id), process.env, app.getPath('documents')) : null;
+}
+// Même clé pour un jeu, quel que soit l'endroit d'où il est installé (exporté, lien, Atelier)
+const cloudKey = (id) => {
+  const m = gameManifest(id) || {};
+  return `${partage.slug(m.author || 'ednid')}-${partage.slug(m.name || id)}`.slice(0, 100);
+};
+
+let cloud = null; // { url, anonKey, token, userId } : session du compte, envoyée par l'interface
+const presence = new Map(); // id -> texte (« Chapitre 3 », « Route 12 »…)
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+// Lit les succès et la présence écrits par les jeux en cours
+async function pollGameData(ids) {
+  let dirty = false;
+  for (const id of ids) {
+    const dir = gameDataDir(id);
+    const s = readJson(path.join(dir, 'succes.json'));
+    const unlocked = s && (Array.isArray(s.unlocked) ? Object.fromEntries(s.unlocked.map((k) => [k, new Date().toISOString()])) : s.unlocked);
+    if (unlocked && typeof unlocked === 'object') {
+      const mine = (state.achievements[id] = state.achievements[id] || {});
+      const defs = (gameManifest(id) || {}).achievements || [];
+      for (const [k, at] of Object.entries(unlocked)) {
+        if (!/^[\w.-]{1,64}$/.test(k) || mine[k]) continue;
+        mine[k] = typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? at : new Date().toISOString();
+        dirty = true;
+        const def = defs.find((d) => d.id === k);
+        send('achievement', { id, achievement: k, name: def ? def.name : k });
+        const e = statsEntry(id) || {};
+        emitEvent({ type: 'achievement', id, name: e.name || null, kind: 'game', data: { key: k, title: def ? def.name : k, description: (def && def.description) || '' } });
+        logEvent(id, { type: 'achievement', message: `Succès débloqué : ${def ? def.name : k}` });
+      }
+    }
+    const p = readJson(path.join(dir, 'presence.json'));
+    const text = p && typeof p.text === 'string' ? p.text.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80) : '';
+    if ((presence.get(id) || '') !== text) {
+      if (text) presence.set(id, text);
+      else presence.delete(id);
+      send('presence', Object.fromEntries(presence));
+    }
+  }
+  if (dirty) await saveState();
+}
+setInterval(() => {
+  const ids = [...new Set([...running.keys(), ...live])];
+  if (ids.length) pollGameData(ids).catch(() => {});
+}, 5000);
+
+// Sauvegarde la plus récente : celle d'un autre PC est récupérée avant de jouer
+async function syncSavesDown(id) {
+  const dir = saveDirOf(id);
+  if (!dir || !cloud || !state.settings.cloudSaves) return null;
+  const key = cloudKey(id);
+  const known = state.cloudSaves[key] || {};
+  const remote = await partage.cloudInfo(cloud, key);
+  if (!remote || remote.updatedAt <= (known.remoteAt || 0) + 1000) return null; // rien de neuf en ligne
+  const local = await partage.newestMtime(dir);
+  if (local > remote.updatedAt) return null; // la sauvegarde de ce PC est plus récente : elle sera envoyée en fin de partie
+  const tmp = path.join(app.getPath('temp'), `ednid-save-${Date.now()}.zip`);
+  await partage.cloudDownload(cloud, key, tmp);
+  try {
+    if (local) await backupSaves(key, dir); // on garde la version de ce PC, au cas où
+    await removeDir(dir);
+    await fsp.mkdir(dir, { recursive: true });
+    await extractZip(tmp, dir);
+  } finally {
+    fsp.rm(tmp, { force: true }).catch(() => {});
+  }
+  state.cloudSaves[key] = { remoteAt: remote.updatedAt, syncedAt: Date.now() };
+  await saveState();
+  logEvent(id, { type: 'save', message: 'Sauvegarde récupérée en ligne (partie jouée sur un autre PC)' });
+  return { downloaded: true };
+}
+
+async function syncSavesUp(id) {
+  const dir = saveDirOf(id);
+  if (!dir || !cloud || !state.settings.cloudSaves || !fs.existsSync(dir)) return null;
+  const key = cloudKey(id);
+  const known = state.cloudSaves[key] || {};
+  const local = await partage.newestMtime(dir);
+  if (!local || local <= (known.syncedAt || 0)) return null; // rien n'a changé
+  const tmp = path.join(app.getPath('temp'), `ednid-save-${Date.now()}.zip`);
+  try {
+    await partage.zipDir(dir, tmp);
+    await partage.cloudUpload(cloud, key, tmp);
+  } finally {
+    fsp.rm(tmp, { force: true }).catch(() => {});
+  }
+  const info = await partage.cloudInfo(cloud, key).catch(() => null);
+  state.cloudSaves[key] = { remoteAt: info ? info.updatedAt : Date.now(), syncedAt: Date.now() };
+  await saveState();
+  send('notice', { message: 'Sauvegarde envoyée en ligne.' });
+  return { uploaded: true };
+}
+
+async function backupSaves(key, dir) {
+  const root = path.join(USER_DIR, 'sauvegardes');
+  await fsp.mkdir(root, { recursive: true });
+  await partage.zipDir(dir, path.join(root, `${key}-${new Date().toISOString().replace(/[:.]/g, '-')}.zip`));
+  const mine = (await fsp.readdir(root)).filter((f) => f.startsWith(key + '-')).sort();
+  for (const f of mine.slice(0, -5)) fsp.rm(path.join(root, f), { force: true }).catch(() => {}); // 5 copies gardées
+}
+
+// Jeu fermé : dernière lecture des succès, envoi de la sauvegarde
+const stopping = new Map(); // un seul envoi à la fois par jeu (fin de processus + suivi Windows)
+function onGameStopped(id) {
+  if (!stopping.has(id)) stopping.set(id, gameStopped(id).finally(() => stopping.delete(id)));
+  return stopping.get(id);
+}
+async function gameStopped(id) {
+  await pollGameData([id]).catch(() => {});
+  if (presence.delete(id)) send('presence', Object.fromEntries(presence));
+  try {
+    await syncSavesUp(id);
+  } catch (e) {
+    logEvent(id, { level: 'warn', type: 'save', message: `Sauvegarde non envoyée : ${e.message}` });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Raccourcis bureau et démarrage de Windows
 // ---------------------------------------------------------------------------
 // Le raccourci lance le logiciel PAR le launcher (--lancer=<id>) : le temps d'utilisation
@@ -1681,13 +2013,23 @@ ipcMain.handle('get-state', async () => ({
   running: [...new Set([...running.keys(), ...live])],
   downloading: [...downloads.keys()],
   queue: queueSnapshot(),
+  github: githubStatus(),
+  presence: Object.fromEntries(presence),
+  cloudConnected: !!cloud,
+  // succès et sauvegarde des jeux installés depuis un lien ou l'Atelier (lus dans leur ednid-game.json)
+  manifests: Object.fromEntries(
+    [...Object.keys(state.installed), ...exportedGames.map((g) => g.id)]
+      .map((id) => [id, gameManifest(id)])
+      .filter(([, m]) => m && (m.achievements.length || m.saves))
+      .map(([id, m]) => [id, { achievements: m.achievements, saves: !!m.saves }])
+  ),
   shortcuts: Object.entries(state.appPrefs)
     .filter(([, p]) => p && p.shortcut && fs.existsSync(p.shortcut))
     .map(([id]) => id),
   platform: process.platform,
   journal: journal ? journal.all() : {},
   activities: activitiesList(),
-  achievements: state.achievements || {},
+  appAchievements: state.appAchievements || {},
 }));
 ipcMain.handle('notify', (_e, n) => notify(n || {}));
 ipcMain.handle('take-link', () => {
@@ -1709,7 +2051,7 @@ ipcMain.handle('open-external', (_e, url) => {
 });
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
   if (key === 'librarySort' && !['name', 'lastPlayed', 'playtime'].includes(value)) return state.settings;
@@ -1767,6 +2109,73 @@ ipcMain.handle('library-meta', async (_e, op, a, b, c) => {
   }
   await saveState();
   return { ok: true, favorites: state.favorites, collections: state.collections };
+});
+
+// Partage et Atelier
+ipcMain.handle('github-status', () => githubStatus());
+ipcMain.handle('github-connect', async () => {
+  try {
+    return await githubConnect();
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('github-cancel', () => {
+  if (githubFlow) githubFlow.abort();
+  githubFlow = null;
+  return githubStatus();
+});
+ipcMain.handle('github-disconnect', async () => {
+  github = null;
+  await saveGithub();
+  return githubStatus();
+});
+ipcMain.handle('share-game', (_e, id) => exclusive('share:' + id, () => shareGame(id)));
+ipcMain.handle('share-link-of', (_e, info) => {
+  try {
+    return { ok: true, ...partage.encodeShare(partage.decodeShare(partage.encodeShare(info).data)) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('open-share-link', (_e, link) => openShareLink(link));
+// Fiche de l'Atelier : enregistrée dans la bibliothèque pour pouvoir l'installer et la mettre à jour
+ipcMain.handle('shared-upsert', async (_e, info, atelierId) => {
+  if (!/^[0-9a-f-]{36}$/.test(String(atelierId || ''))) return { ok: false, error: 'Jeu de l\'Atelier inconnu' };
+  try {
+    const entry = await addShared(info, 'atelier', `atelier-${atelierId}`);
+    return { ok: true, entry };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('shared-remove', async (_e, id) => {
+  if (state.installed[id]) return { ok: false, error: 'Désinstalle-le d\'abord.' };
+  state.shared = state.shared.filter((x) => x.id !== id);
+  await saveState();
+  return { ok: true };
+});
+ipcMain.handle('set-published', async (_e, id, patch) => {
+  if (!state.published[id] || !patch || typeof patch !== 'object') return { ok: false };
+  if (typeof patch.atelierId === 'string' && /^[0-9a-f-]{36}$/.test(patch.atelierId)) state.published[id].atelierId = patch.atelierId;
+  if (patch.atelierId === null) delete state.published[id].atelierId;
+  await saveState();
+  return { ok: true };
+});
+// Session du compte (Supabase) pour les sauvegardes cloud ; null à la déconnexion
+ipcMain.handle('cloud-session', (_e, c) => {
+  // https obligatoire (http seulement en local, pour les tests)
+  cloud = c && typeof c.token === 'string' && /^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(c.url) && /^[0-9a-f-]{36}$/.test(c.userId) ? c : null;
+  return { ok: true };
+});
+ipcMain.handle('cloud-sync', async (_e, id) => {
+  try {
+    const down = await syncSavesDown(id);
+    const up = down ? null : await syncSavesUp(id);
+    return { ok: true, downloaded: !!(down && down.downloaded), uploaded: !!(up && up.uploaded) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
 });
 
 ipcMain.handle('shortcut', async (_e, id, name, on) => {
@@ -1914,6 +2323,7 @@ app.whenReady().then(async () => {
   registerProtocol();
   pendingLink = parseLink(linkInArgs(process.argv));
   await loadState();
+  loadGithub();
   journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)
   await scanExportedGames();
@@ -1929,6 +2339,9 @@ app.whenReady().then(async () => {
   syncLoginItem(); // garde le bon chemin après une mise à jour du launcher
   if (startup.launch) launchFromShortcut(startup.launch);
   if (startup.boot) launchStartupApps();
+  if (startup.share) setTimeout(() => openShareLink(startup.share), 1500); // laisse l'interface se charger
+  // Les liens ednidfactory:// ouvrent Ednid Factory
+  if (app.isPackaged && app.setAsDefaultProtocolClient) app.setAsDefaultProtocolClient(partage.PROTOCOL);
   // Rafraîchit la bibliothèque quand un éditeur exporte un nouveau jeu.
   try {
     let t = null;

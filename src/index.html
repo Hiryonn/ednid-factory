@@ -13,6 +13,7 @@
     <nav class="tabs">
       <button class="tab active" data-view="library">Bibliothèque<span id="badgeLibrary" class="tab-badge hidden"></span></button>
       <button class="tab" data-view="store">Boutique<span id="badgeStore" class="tab-badge dot hidden" title="Nouvelles actualités"></span></button>
+      <button class="tab" data-view="atelier">Atelier</button>
       <button class="tab" data-view="friends">Amis</button>
       <button class="tab" data-view="activity">Activité</button>
       <button class="tab" data-view="settings">Paramètres</button>
@@ -41,6 +42,7 @@
       <div class="sidebar-actions">
         <button id="addGame" class="ghost">+ Ajouter un jeu</button>
         <button id="addSoftware" class="ghost">+ Ajouter un logiciel</button>
+        <button id="addLink" class="ghost">+ Ajouter un jeu par lien</button>
       </div>
     </aside>
 
@@ -49,10 +51,12 @@
 
   <div id="toast" class="toast hidden"></div>
   <div id="lightbox" class="lightbox hidden-bar"></div>
+  <div id="dialog" class="dialog hidden-bar"></div>
   <script src="version.js"></script>
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="social.js"></script>
+  <script src="atelier.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

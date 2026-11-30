@@ -33,6 +33,7 @@
       "media.js",
       "maintenance.js",
       "local-api.js",
+      "partage.js",
       "preload.js",
       "src/**/*",
       "catalog.json",

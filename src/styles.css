@@ -345,6 +345,61 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .new-col .input, .launch-form .input { padding: 8px 10px; font-size: 13px; }
 .launch-form .field { margin-bottom: 6px; }
 .launch-form .muted.small { margin: 6px 0 0; }
+
+/* ---------------------------------------------------------------------------
+   Partage, Atelier, succès, sauvegardes
+   --------------------------------------------------------------------------- */
+.dialog { position: fixed; inset: 0; z-index: 60; background: #000a; display: grid; place-items: center; padding: 30px; }
+.dialog.hidden-bar { display: none; }
+.dialog-box { width: min(460px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; box-shadow: 0 20px 60px #000a; }
+.dialog-box h3 { margin: 0 0 10px; }
+.dialog-box p { margin: 0 0 10px; }
+.gh-code { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0; padding: 14px; border-radius: 9px; background: var(--bg);
+  font: 700 26px/1 ui-monospace, Consolas, monospace; letter-spacing: 3px; }
+.share-link .input { font-size: 12px; }
+.games-list button.hl { outline: 1px solid var(--accent); color: var(--accent-2); }
+.shared-box { margin: 12px 36px 0; padding: 10px 16px; border-radius: 10px; background: #13233f; border: 1px solid #1d4ed8; color: #bfdbfe; font-size: 13px; }
+.shared-box .link { color: #93c5fd; }
+.cloud-line { margin-top: 12px; padding: 8px 10px; border-radius: 7px; background: var(--bg); font-size: 12.5px; color: #cbd2df; }
+
+.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.achievements li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.achievements li.locked { opacity: .55; }
+.achievements .ach-ic { font-size: 20px; line-height: 1; }
+.achievements b { display: block; font-size: 13px; }
+.achievements span { color: var(--muted); font-size: 12px; }
+
+.at-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.at-tools .search { width: 260px; }
+.at-tools select { padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.at-tile { position: relative; }
+.at-tile .cover { background-size: cover; background-position: center; }
+.at-flag { position: absolute; top: 10px; left: 10px; }
+.stars { color: #4b5563; letter-spacing: 1px; white-space: nowrap; }
+.stars i { font-style: normal; }
+.stars .on { color: #facc15; }
+.stars.pick button { font-size: 26px; padding: 0 2px; color: #4b5563; }
+.stars.pick button.on, .stars.pick:hover button { color: #facc15; }
+.stars.pick button:hover ~ button { color: #4b5563; }
+.at-head { display: grid; grid-template-columns: 340px 1fr; gap: 24px; margin-top: 14px; align-items: end; }
+.at-head .cover { border-radius: 10px; background-size: cover; background-position: center; }
+.at-head h2 { margin: 0 0 6px; font-size: 28px; }
+.at-by { display: flex; align-items: center; gap: 8px; color: #cbd2df; }
+.at-meta { margin-top: 8px; font-size: 13px; }
+.at-actions { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.at-comment { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+.at-comment textarea { resize: vertical; font-size: 13px; }
+.at-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.at-comments li { display: flex; gap: 10px; }
+.at-comments li > div { flex: 1; min-width: 0; }
+.at-comments p { font-size: 13px; color: #cbd2df; margin-top: 2px; }
+.at-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.at-stats div { background: var(--bg); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; }
+.at-stats b { font-size: 20px; }
+.at-stats span { color: var(--muted); font-size: 12px; }
+.at-bar { display: grid; grid-template-columns: 90px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; margin: 4px 0; }
+.at-bar i { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.at-bar em { font-style: normal; color: var(--muted); text-align: right; }
 /* Communauté : fil, présence détaillée, profil, partage */
 .feed-day { margin: 14px 0 4px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
 .feed-day:first-of-type { margin-top: 0; }
