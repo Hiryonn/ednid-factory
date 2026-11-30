@@ -45,12 +45,12 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.1.2/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.1.3/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Nouvelle icône. Ednid Chat s'appelle maintenant Midcord : ton compte, tes serveurs et tes réglages ne changent pas.",
-      "sha256": "db118e109465fc1e0555413831e1d5124cb572af0b7aeed12ffdf73d8a48cb1b"
+      "changelog": "L'indicateur vert du vocal reste allumé pendant que tu parles au lieu de clignoter, et s'éteint quand tu as fini.",
+      "sha256": "269e2e94cc1c8e8e21ba4e8c9b0f4a64bdf8d55a5773f0e3b4286bc4dc316627"
     }
   ]
 }
