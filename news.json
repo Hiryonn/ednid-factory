@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "date": "2026-12-01",
+      "type": "update",
+      "app": "ednid-chat",
+      "title": "Midcord 1.3.0",
+      "text": "Forums, salons d'annonces (Suivre, Publier), vue modération et journal de modération, bannières de serveur, et façon Nitro offert : émojis et stickers de serveur utilisables partout, super réactions, thème de profil, décorations d'avatar et style du nom."
+    },
+    {
       "date": "2026-11-30",
       "type": "update",
       "app": "ednid-anime",

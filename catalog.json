@@ -102,14 +102,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.2.0",
-      "date": "2026-11-30",
+      "version": "1.3.0",
+      "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.2.0/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.3.0/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory",
-      "sha256": "3ec8fb0597992e8798c2198e3c6c74e7d631f7060469f4cc19a7cacbc9fa97eb",
+      "changelog": "Forums, salons d'annonces (Suivre, Publier), vue modération et journal de modération, bannières de serveur, et façon Nitro offert : émojis et stickers de serveur utilisables partout, super réactions, thème de profil, décorations d'avatar et style du nom.",
+      "sha256": "86695a7a2da945259050bdd3a81526f46ca1e4d5207097b57223a97b93dd67bc",
       "history": [
+        {
+          "version": "1.2.0",
+          "date": "2026-11-30",
+          "changelog": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory"
+        },
         {
           "version": "1.1.4",
           "date": "2026-11-30",
