@@ -102,14 +102,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.3.2/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.3.3/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder ».",
-      "sha256": "8952978c777d20e9d4e9514ef40a49490dbcacde44605d6bb617c6139e2caa69",
+      "changelog": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération.",
+      "sha256": "4a2fcde7e9ef5405b21d42d1bc7d1371c7f0f2b572904ab35fd6c054968a8523",
       "history": [
+        {
+          "version": "1.3.2",
+          "date": "2026-12-01",
+          "changelog": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder »."
+        },
         {
           "version": "1.3.1",
           "date": "2026-12-01",

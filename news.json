@@ -4,6 +4,13 @@
       "date": "2026-12-01",
       "type": "update",
       "app": "ednid-chat",
+      "title": "Midcord 1.3.3",
+      "text": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération."
+    },
+    {
+      "date": "2026-12-01",
+      "type": "update",
+      "app": "ednid-chat",
       "title": "Midcord 1.3.2",
       "text": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder »."
     },
