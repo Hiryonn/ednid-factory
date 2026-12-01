@@ -1504,7 +1504,7 @@
     }
     if (link.action === 'join') {
       await ensureProfiles([link.target]).catch(() => {});
-      return run(() => joinFriend(link.target));
+      return run(() => joinFriend(link.target, link.app || undefined));
     }
   }
 

@@ -1599,9 +1599,14 @@ function notify({ title, body, nav }) {
 // ---------------------------------------------------------------------------
 let pendingLink = null;
 
+// ednid-factory://join/<ami>/<logiciel> : rejoindre un logiciel précis (« Écouter avec » Spot-On
+// quand l'ami regarde aussi un animé). Sans logiciel : le premier qu'on peut rejoindre.
 function parseLink(url) {
-  const m = /^ednid-factory:\/\/(join|profile|app)\/([A-Za-z0-9_-]{1,100})\/?$/i.exec(String(url || '').trim());
-  return m ? { action: m[1].toLowerCase(), target: m[2] } : null;
+  const m = /^ednid-factory:\/\/(join|profile|app)\/([A-Za-z0-9_-]{1,100})(?:\/([a-z0-9-]{1,64}))?\/?$/i.exec(String(url || '').trim());
+  if (!m) return null;
+  const link = { action: m[1].toLowerCase(), target: m[2] };
+  if (m[3] && link.action === 'join') link.app = m[3].toLowerCase();
+  return link;
 }
 
 function handleLink(url) {
