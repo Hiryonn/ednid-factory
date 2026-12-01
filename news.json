@@ -4,6 +4,20 @@
       "date": "2026-12-01",
       "type": "update",
       "app": "ednid-chat",
+      "title": "Midcord 1.5.1 : mode jeu",
+      "text": "Quand un jeu est lancé, Midcord passe en priorité basse, allège la voix et coupe ses animations pour ne plus faire laguer tes parties."
+    },
+    {
+      "date": "2026-12-01",
+      "type": "update",
+      "app": "ednid-chat",
+      "title": "Midcord 1.5.0",
+      "text": "Aperçus de liens (YouTube, X, articles), fils dans les salons, notifications par serveur et salon, mentions de rôle, non-lus synchronisés et ligne « Nouveaux messages », sondages, évènements avec rappel, messages vocaux, appui pour parler, soundboard, dossiers de serveurs, webhooks (GitHub) et bot de serveur."
+    },
+    {
+      "date": "2026-12-01",
+      "type": "update",
+      "app": "ednid-chat",
       "title": "Midcord 1.4.0",
       "text": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud."
     },

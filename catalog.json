@@ -101,15 +101,25 @@
       "kind": "software",
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
-      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.4.0",
+      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues",
+      "version": "1.5.1",
       "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.4.0/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.5.1/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud.",
-      "sha256": "c8af4a24cf7b5da2c736c76cf85526f8b45d8a73e2500808e9a53cb9dd9442e9",
+      "changelog": "Mode jeu : quand tu joues (Valorant, LoL, CS2, Fortnite, Genshin…), Midcord passe en priorité basse, envoie une voix plus légère, coupe ses animations et met les vidéos en pause quand il est caché ; option pour couper l'accélération matérielle. Comprend aussi toute la 1.5.0 (fils, sondages, évènements, soundboard, dossiers, webhooks…).",
+      "sha256": "2a90fccdec8edaf45cfb5338c761881a41d279549ec09164607da5c535b649be",
       "history": [
+        {
+          "version": "1.5.0",
+          "date": "2026-12-01",
+          "changelog": "Aperçus de liens (YouTube, X, articles), fils dans les salons, notifications par serveur et salon, mentions de rôle, non-lus synchronisés et ligne « Nouveaux messages », sondages, évènements avec rappel, messages vocaux, appui pour parler, soundboard, dossiers de serveurs, webhooks (GitHub) et bot de serveur."
+        },
+        {
+          "version": "1.4.0",
+          "date": "2026-12-01",
+          "changelog": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud."
+        },
         {
           "version": "1.3.3",
           "date": "2026-12-01",
