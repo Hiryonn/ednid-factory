@@ -102,14 +102,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.3.1/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.3.2/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Écrire comme sur Discord : barre de mise en forme, titres, listes, liens masqués ; suggestions @membre, #salon et :émoji: ; images en spoiler ; nombre de mentions sur les salons ; icône du vocal en haut du serveur ; profil Midcord complet.",
-      "sha256": "3e450a703a265b084541f5e99075678d4d461eca99b3bef77da2604e26ad260e",
+      "changelog": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder ».",
+      "sha256": "8952978c777d20e9d4e9514ef40a49490dbcacde44605d6bb617c6139e2caa69",
       "history": [
+        {
+          "version": "1.3.1",
+          "date": "2026-12-01",
+          "changelog": "Écrire comme sur Discord : barre de mise en forme, titres, listes, liens masqués ; suggestions @membre, #salon et :émoji: ; images en spoiler ; nombre de mentions sur les salons ; icône du vocal en haut du serveur ; profil Midcord complet."
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-01",
