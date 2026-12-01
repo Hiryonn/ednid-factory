@@ -4,6 +4,13 @@
       "date": "2026-12-01",
       "type": "update",
       "app": "ednid-chat",
+      "title": "Midcord 1.6.0 : nameplates",
+      "text": "Décore ton pseudo avec une nameplate (dont 8 animées) et essaie les 8 nouveaux cadres d'avatar animés."
+    },
+    {
+      "date": "2026-12-01",
+      "type": "update",
+      "app": "ednid-chat",
       "title": "Midcord 1.5.1 : mode jeu",
       "text": "Quand un jeu est lancé, Midcord passe en priorité basse, allège la voix et coupe ses animations pour ne plus faire laguer tes parties."
     },

@@ -101,15 +101,20 @@
       "kind": "software",
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
-      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues",
-      "version": "1.5.1",
+      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés",
+      "version": "1.6.0",
       "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.5.1/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.6.0/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Mode jeu : quand tu joues (Valorant, LoL, CS2, Fortnite, Genshin…), Midcord passe en priorité basse, envoie une voix plus légère, coupe ses animations et met les vidéos en pause quand il est caché ; option pour couper l'accélération matérielle. Comprend aussi toute la 1.5.0 (fils, sondages, évènements, soundboard, dossiers, webhooks…).",
-      "sha256": "2a90fccdec8edaf45cfb5338c761881a41d279549ec09164607da5c535b649be",
+      "changelog": "Nameplates : un décor derrière ton pseudo, visible par tes amis dans les MP et la liste des membres (16 décors dont 8 animés). 8 nouveaux cadres d'avatar animés, pastille de statut toujours visible, bannière affichée en entier et fenêtre des rôles bien placée.",
+      "sha256": "61aaa62993731431ca58cd1874c667926cf04927f03c4b29ff33e203443461ce",
       "history": [
+        {
+          "version": "1.5.1",
+          "date": "2026-12-01",
+          "changelog": "Mode jeu : quand tu joues (Valorant, LoL, CS2, Fortnite, Genshin…), Midcord passe en priorité basse, envoie une voix plus légère, coupe ses animations et met les vidéos en pause quand il est caché ; option pour couper l'accélération matérielle. Comprend aussi toute la 1.5.0 (fils, sondages, évènements, soundboard, dossiers, webhooks…)."
+        },
         {
           "version": "1.5.0",
           "date": "2026-12-01",
