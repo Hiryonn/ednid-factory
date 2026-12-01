@@ -116,6 +116,11 @@
       "sha256": "42fb96a752956d098b5eab1c6b508fcfbe8769768f919d0f529da290f71933f6",
       "history": [
         {
+          "version": "1.8.0",
+          "date": "2026-12-01",
+          "changelog": ""
+        },
+        {
           "version": "1.7.0",
           "date": "2026-12-01",
           "changelog": "Importe tes propres cadres et nameplates créés avec l'appli Better Midcord (fichiers .mcframe et .mcplate) : tout le monde les voit sur toi."
