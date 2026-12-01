@@ -181,7 +181,7 @@ function appearanceCard() {
       <label class="field" style="margin-top:12px">Langue
         <select id="optLanguage" disabled title="Seul le français est disponible pour l'instant"><option value="fr" selected>Français (seule langue disponible pour l'instant)</option></select>
       </label>
-      <p class="muted small">Le thème et l'accent s'appliquent tout de suite à Ednid Music, Ednid Anime et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). Le choix de la langue arrivera avec la traduction anglaise.</p>
+      <p class="muted small">Le thème et l'accent s'appliquent tout de suite à Spot-On, Ednid Anime et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). Le choix de la langue arrivera avec la traduction anglaise.</p>
     </div>`;
 }
 

@@ -35,17 +35,22 @@
     {
       "id": "ednid-music",
       "kind": "software",
-      "name": "Ednid Music",
+      "name": "Spot-On",
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
-      "version": "1.2.0",
-      "date": "2026-11-30",
+      "version": "1.2.1",
+      "date": "2026-12-01",
       "color": "#1db954",
-      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.2.0/Ednid-Music-win.zip",
-      "executable": "Ednid Music.exe",
-      "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid.",
-      "sha256": "352f3a8942728138240c28d3bb9f24f7725d555259e8644465aae9b0e614070d",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.2.1/Spot-On-win.zip",
+      "executable": "Spot-On.exe",
+      "changelog": "Ednid Music s'appelle maintenant Spot-On. Ta bibliothèque, tes playlists et tes réglages sont gardés.",
+      "sha256": "713efe57918c1d7d0bd644812905d6924909b5c1d8789cba9d8da09ce11912c7",
       "history": [
+        {
+          "version": "1.2.0",
+          "date": "2026-11-30",
+          "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid."
+        },
         {
           "version": "1.1.0",
           "date": "2026-11-30",
@@ -101,15 +106,25 @@
       "kind": "software",
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
-      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés",
-      "version": "1.6.0",
+      "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
+      "version": "1.7.1",
       "date": "2026-12-01",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.6.0/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.7.1/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Nameplates : un décor derrière ton pseudo, visible par tes amis dans les MP et la liste des membres (16 décors dont 8 animés). 8 nouveaux cadres d'avatar animés, pastille de statut toujours visible, bannière affichée en entier et fenêtre des rôles bien placée.",
-      "sha256": "61aaa62993731431ca58cd1874c667926cf04927f03c4b29ff33e203443461ce",
+      "changelog": "Importe tes propres cadres et nameplates (Mon profil → Personnalisation), créés avec l'appli Better Midcord ou reçus d'un ami : tout le monde les voit sur toi.",
+      "sha256": "42fb96a752956d098b5eab1c6b508fcfbe8769768f919d0f529da290f71933f6",
       "history": [
+        {
+          "version": "1.7.0",
+          "date": "2026-12-01",
+          "changelog": "Importe tes propres cadres et nameplates créés avec l'appli Better Midcord (fichiers .mcframe et .mcplate) : tout le monde les voit sur toi."
+        },
+        {
+          "version": "1.6.0",
+          "date": "2026-12-01",
+          "changelog": "Nameplates : un décor derrière ton pseudo, visible par tes amis dans les MP et la liste des membres (16 décors dont 8 animés). 8 nouveaux cadres d'avatar animés, pastille de statut toujours visible, bannière affichée en entier et fenêtre des rôles bien placée."
+        },
         {
           "version": "1.5.1",
           "date": "2026-12-01",
@@ -201,17 +216,23 @@
     {
       "id": "better-midcord-studio",
       "kind": "software",
-      "name": "Better Midcord Studio",
+      "name": "Better Midcord",
       "tagline": "Crée tes cadres d'avatar, nameplates et thèmes pour Midcord",
       "description": "L'atelier de personnalisation de Midcord.\n\n• Cadres d'avatar et nameplates : éditeur de calques (anneaux, formes, émojis, particules, images), animations, lueur et dégradés\n• 32 modèles à remixer, ou importe ta propre image (GIF animé compris)\n• Aperçu en direct comme dans Midcord : profil, messages, liste des membres, messages privés\n• Thèmes Better Midcord : couleurs, police, arrondis, image de fond, CSS perso, installés dans Midcord en un clic\n• Fichiers .mcframe et .mcplate à échanger avec tes amis, à importer dans Midcord (Mon profil → Personnalisation)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "date": "2026-12-01",
       "color": "#a35cff",
-      "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.0.0/Better-Midcord-Studio-win.zip",
-      "executable": "Better Midcord Studio.exe",
-      "changelog": "Première version : cadres, nameplates et thèmes pour Midcord, avec 32 modèles à remixer et l'installation des thèmes en un clic.",
-      "sha256": "4a9b00095f1b6814851fe39d1a0f2aa54c85ab7bf27f34ec05289d4281dc14a5",
-      "history": [],
+      "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.0.1/Better-Midcord-win.zip",
+      "executable": "Better Midcord.exe",
+      "changelog": "Better Midcord Studio s'appelle maintenant Better Midcord. Tes projets en cours sont gardés.",
+      "sha256": "022648a057d3baf61b18d99cdb0c94015f60c5030ccbd3eed9cc54406c7d75b0",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-01",
+          "changelog": "Première version : cadres, nameplates et thèmes pour Midcord, avec 32 modèles à remixer et l'installation des thèmes en un clic."
+        }
+      ],
       "size": "113 Mo"
     }
   ]
