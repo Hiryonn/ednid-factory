@@ -3,6 +3,13 @@
     {
       "date": "2026-12-01",
       "type": "update",
+      "app": "better-midcord-studio",
+      "title": "Nouveau : Better Midcord Studio",
+      "text": "Crée tes propres cadres d'avatar, nameplates et thèmes pour Midcord, pars des 32 modèles à remixer, et échange tes créations avec tes amis."
+    },
+    {
+      "date": "2026-12-01",
+      "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.6.0 : nameplates",
       "text": "Décore ton pseudo avec une nameplate (dont 8 animées) et essaie les 8 nouveaux cadres d'avatar animés."

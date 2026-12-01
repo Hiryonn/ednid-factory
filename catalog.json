@@ -197,6 +197,22 @@
         }
       ],
       "size": "113 Mo"
+    },
+    {
+      "id": "better-midcord-studio",
+      "kind": "software",
+      "name": "Better Midcord Studio",
+      "tagline": "Crée tes cadres d'avatar, nameplates et thèmes pour Midcord",
+      "description": "L'atelier de personnalisation de Midcord.\n\n• Cadres d'avatar et nameplates : éditeur de calques (anneaux, formes, émojis, particules, images), animations, lueur et dégradés\n• 32 modèles à remixer, ou importe ta propre image (GIF animé compris)\n• Aperçu en direct comme dans Midcord : profil, messages, liste des membres, messages privés\n• Thèmes Better Midcord : couleurs, police, arrondis, image de fond, CSS perso, installés dans Midcord en un clic\n• Fichiers .mcframe et .mcplate à échanger avec tes amis, à importer dans Midcord (Mon profil → Personnalisation)",
+      "version": "1.0.0",
+      "date": "2026-12-01",
+      "color": "#a35cff",
+      "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.0.0/Better-Midcord-Studio-win.zip",
+      "executable": "Better Midcord Studio.exe",
+      "changelog": "Première version : cadres, nameplates et thèmes pour Midcord, avec 32 modèles à remixer et l'installation des thèmes en un clic.",
+      "sha256": "4a9b00095f1b6814851fe39d1a0f2aa54c85ab7bf27f34ec05289d4281dc14a5",
+      "history": [],
+      "size": "113 Mo"
     }
   ]
 }
