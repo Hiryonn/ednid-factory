@@ -1,6 +1,27 @@
 {
   "items": [
     {
+      "date": "2026-12-02",
+      "type": "update",
+      "app": "ednid-chat",
+      "title": "Midcord 1.8 : jouer et regarder ensemble",
+      "text": "Mini-jeux dans le vocal, « Regarder avec » et « Écouter avec », relais vocal contre le lag, AutoMod, accueil et règles, modèles de serveur."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "update",
+      "app": "ednid-music",
+      "title": "Spot-On 1.3 : Écouter ensemble",
+      "text": "Tes amis peuvent suivre ta musique en direct depuis ta carte de profil."
+    },
+    {
+      "date": "2026-12-02",
+      "type": "update",
+      "app": "ednid-anime",
+      "title": "Ednid Anime 1.2 : Regarder ensemble",
+      "text": "Lance une séance et regardez le même épisode en même temps, pauses comprises."
+    },
+    {
       "date": "2026-12-01",
       "type": "update",
       "app": "ednid-chat",

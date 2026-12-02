@@ -38,14 +38,19 @@
       "name": "Spot-On",
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
-      "version": "1.2.1",
-      "date": "2026-12-01",
+      "version": "1.3.0",
+      "date": "2026-12-02",
       "color": "#1db954",
-      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.2.1/Spot-On-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.3.0/Spot-On-win.zip",
       "executable": "Spot-On.exe",
-      "changelog": "Ednid Music s'appelle maintenant Spot-On. Ta bibliothèque, tes playlists et tes réglages sont gardés.",
-      "sha256": "713efe57918c1d7d0bd644812905d6924909b5c1d8789cba9d8da09ce11912c7",
+      "changelog": "Écouter ensemble : tes amis ont « Écouter avec » sur ta carte de profil Midcord et dans le launcher, et leur Spot-On suit ta lecture (même morceau dans leur bibliothèque, même moment, pauses comprises).",
+      "sha256": "de75a0d82c3df11f750e1d6d44c4ed4d69f6c86e4f07a8a74e5d5815c18c0ce1",
       "history": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-01",
+          "changelog": "Ednid Music s'appelle maintenant Spot-On. Ta bibliothèque, tes playlists et tes réglages sont gardés."
+        },
         {
           "version": "1.2.0",
           "date": "2026-11-30",
@@ -75,14 +80,19 @@
       "name": "Ednid Anime",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.1.0",
-      "date": "2026-11-30",
+      "version": "1.2.0",
+      "date": "2026-12-02",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.1.0/Ednid-Anime-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.2.0/Ednid-Anime-win.zip",
       "executable": "Ednid Anime.exe",
-      "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid.",
-      "sha256": "bb314de656f7f7281aed3fc7461b96e3e48fba1237d5d5788d75626841927ea5",
+      "changelog": "Regarder ensemble : lance une séance depuis le lecteur, tes amis la rejoignent avec « Regarder avec » (Midcord, salon vocal, launcher) ; lecture, pause, avance et épisode suivant sont partagés.",
+      "sha256": "7e14be45ff411b22a85f19b114db639ea01f974eb38f1478da1911440a6d6231",
       "history": [
+        {
+          "version": "1.1.0",
+          "date": "2026-11-30",
+          "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid."
+        },
         {
           "version": "1.0.3",
           "date": "2026-11-29",
@@ -107,18 +117,18 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
-      "version": "1.7.1",
-      "date": "2026-12-01",
+      "version": "1.8.1",
+      "date": "2026-12-02",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.7.1/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.8.1/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Importe tes propres cadres et nameplates (Mon profil → Personnalisation), créés avec l'appli Better Midcord ou reçus d'un ami : tout le monde les voit sur toi.",
-      "sha256": "42fb96a752956d098b5eab1c6b508fcfbe8769768f919d0f529da290f71933f6",
+      "changelog": "Mini-jeux dans le salon vocal (Dessine et devine, Quiz, Échecs), « Regarder avec » / « Écouter avec » tes amis, relais vocal LiveKit contre le lag à plusieurs, AutoMod, écran d'accueil avec règles et rôles, rôles par réaction, modèles de serveur. Voix plus forte, partage d'écran plus léger et meilleure suppression de bruit.",
+      "sha256": "fd734ebce94189428e52fd38117c5d512a2cb47d30d661b520a87868ff3b3356",
       "history": [
         {
-          "version": "1.8.0",
+          "version": "1.7.1",
           "date": "2026-12-01",
-          "changelog": ""
+          "changelog": "Importe tes propres cadres et nameplates (Mon profil → Personnalisation), créés avec l'appli Better Midcord ou reçus d'un ami : tout le monde les voit sur toi."
         },
         {
           "version": "1.7.0",
