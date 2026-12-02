@@ -57,14 +57,19 @@
       "name": "Spot-On",
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
-      "version": "1.3.0",
-      "date": "2026-12-01T23:13:41Z",
+      "version": "1.3.1",
+      "date": "2026-12-02T18:17:25Z",
       "color": "#1db954",
-      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.3.0/Spot-On-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.3.1/Spot-On-win.zip",
       "executable": "Spot-On.exe",
-      "changelog": "Écouter ensemble : tes amis ont « Écouter avec » sur ta carte de profil Midcord et dans le launcher, et leur Spot-On suit ta lecture (même morceau dans leur bibliothèque, même moment, pauses comprises).",
-      "sha256": "de75a0d82c3df11f750e1d6d44c4ed4d69f6c86e4f07a8a74e5d5815c18c0ce1",
+      "changelog": "Correction : avec beaucoup de playlists dans une fenêtre pas très haute, la liste ne passe plus par-dessus « Ajouter des musiques » : elle défile.",
+      "sha256": "4602d854c846b6f89b274dc68465d24eed4460ef7a0453472cf4b291e836f510",
       "history": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-01T23:13:41Z",
+          "changelog": "Écouter ensemble : tes amis ont « Écouter avec » sur ta carte de profil Midcord et dans le launcher, et leur Spot-On suit ta lecture (même morceau dans leur bibliothèque, même moment, pauses comprises)."
+        },
         {
           "version": "1.2.1",
           "date": "2026-12-01T20:00:47Z",
@@ -176,14 +181,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
-      "version": "1.8.1",
-      "date": "2026-12-01T23:17:20Z",
+      "version": "1.8.2",
+      "date": "2026-12-02T18:14:37Z",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.8.1/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.8.2/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Mini-jeux dans le salon vocal (Dessine et devine, Quiz, Échecs), « Regarder avec » / « Écouter avec » tes amis, relais vocal LiveKit contre le lag à plusieurs, AutoMod, écran d'accueil avec règles et rôles, rôles par réaction, modèles de serveur. Voix plus forte, partage d'écran plus léger et meilleure suppression de bruit.",
-      "sha256": "fd734ebce94189428e52fd38117c5d512a2cb47d30d661b520a87868ff3b3356",
+      "changelog": "Nouvelle page Paramètres → Personnalisation, faite pour ça : aperçu en direct (carte de profil, chat, listes), cadres, nameplates, couleur, effet et police du pseudo, thème de profil, et barre « modifications non enregistrées ».",
+      "sha256": "d96326ed6726b87c0e4a2187d8037399ce455280c6723062c43ad3617dae39b0",
       "history": [
+        {
+          "version": "1.8.1",
+          "date": "2026-12-01T23:17:20Z",
+          "changelog": "Mini-jeux dans le salon vocal (Dessine et devine, Quiz, Échecs), « Regarder avec » / « Écouter avec » tes amis, relais vocal LiveKit contre le lag à plusieurs, AutoMod, écran d'accueil avec règles et rôles, rôles par réaction, modèles de serveur. Voix plus forte, partage d'écran plus léger et meilleure suppression de bruit."
+        },
         {
           "version": "1.7.1",
           "date": "2026-12-01T19:57:45Z",
