@@ -7,7 +7,7 @@
       "tagline": "Retouche d'image dans l'esprit de Photoshop / Photopea",
       "description": "Logiciel de retouche d'image pour Windows.\n\n• Onglets et calques : opacité, modes de fusion, réorganiser, dupliquer, fusionner, aplatir\n• Outils : sélection, pinceau, gomme, pot de peinture, dégradé, texte, formes, zoom\n• Réglages de couleurs et de tons, filtres flou, netteté, pixelisation, bruit\n• Redimensionner, recadrer, pivoter, retourner\n• Actions : enregistre des étapes et rejoue-les sur une image ou un dossier entier\n• Ouvre PNG, JPG, WebP, GIF, BMP, SVG — exporte en PNG, JPEG, WebP — projets .pforge",
       "version": "1.1.0",
-      "date": "2026-11-30",
+      "date": "2026-11-30T22:34:24Z",
       "color": "#4a6fa5",
       "download": "https://github.com/Hiryonn/PhotoEditor/releases/download/v1.1.0/PhotoDraw-win.zip",
       "executable": "PhotoDraw.exe",
@@ -16,7 +16,7 @@
       "history": [
         {
           "version": "1.0.2",
-          "date": "2026-11-30",
+          "date": "2026-11-30T15:09:44Z",
           "changelog": "Livré comme les autres logiciels (dossier complet en .zip, empreinte vérifiée)."
         },
         {
@@ -30,7 +30,26 @@
           "changelog": "Première version disponible dans Ednid Factory."
         }
       ],
-      "size": "3 Mo"
+      "size": "3 Mo",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/photoeditor-1.jpg",
+          "caption": "Calques, modes de fusion et sélections"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/photoeditor-2.jpg",
+          "caption": "Filtres : flou, netteté, stylisation…"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/photoeditor-3.jpg",
+          "caption": "Formats prêts à l’emploi pour un nouveau projet"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "2 Go",
+        "storage": "20 Mo"
+      }
     },
     {
       "id": "ednid-music",
@@ -39,7 +58,7 @@
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
       "version": "1.3.0",
-      "date": "2026-12-02",
+      "date": "2026-12-01T23:13:41Z",
       "color": "#1db954",
       "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.3.0/Spot-On-win.zip",
       "executable": "Spot-On.exe",
@@ -48,31 +67,51 @@
       "history": [
         {
           "version": "1.2.1",
-          "date": "2026-12-01",
+          "date": "2026-12-01T20:00:47Z",
           "changelog": "Ednid Music s'appelle maintenant Spot-On. Ta bibliothèque, tes playlists et tes réglages sont gardés."
         },
         {
           "version": "1.2.0",
-          "date": "2026-11-30",
+          "date": "2026-11-30T22:36:09Z",
           "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid."
         },
         {
           "version": "1.1.0",
-          "date": "2026-11-30",
+          "date": "2026-11-29T23:23:47Z",
           "changelog": "Serveur Navidrome, cache, envoi SFTP et playlists synchronisées."
         },
         {
           "version": "1.0.1",
-          "date": "2026-11-29",
+          "date": "2026-11-29T19:22:32Z",
           "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable)."
         },
         {
           "version": "1.0.0",
-          "date": "2026-11-28",
+          "date": "2026-11-28T20:03:18Z",
           "changelog": "Première version disponible dans Ednid Factory."
         }
       ],
-      "size": "143 Mo"
+      "size": "143 Mo",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-music-1.jpg",
+          "caption": "Ta bibliothèque, avec pochettes et temps d’écoute"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-music-2.jpg",
+          "caption": "Mes tops : artistes et morceaux les plus écoutés"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-music-3.jpg",
+          "caption": "Playlists à partager avec tes amis"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "400 Mo, plus la place de tes musiques",
+        "network": "Facultatif (Spotify, serveur Navidrome)"
+      }
     },
     {
       "id": "ednid-anime",
@@ -81,7 +120,7 @@
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
       "version": "1.2.0",
-      "date": "2026-12-02",
+      "date": "2026-12-01T23:14:27Z",
       "color": "#f47521",
       "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.2.0/Ednid-Anime-win.zip",
       "executable": "Ednid Anime.exe",
@@ -90,26 +129,46 @@
       "history": [
         {
           "version": "1.1.0",
-          "date": "2026-11-30",
+          "date": "2026-11-30T22:35:20Z",
           "changelog": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid."
         },
         {
           "version": "1.0.3",
-          "date": "2026-11-29",
+          "date": "2026-11-29T19:22:34Z",
           "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable)."
         },
         {
           "version": "1.0.2",
-          "date": "2026-11-29",
+          "date": "2026-11-29T00:21:44Z",
           "changelog": "Ajout de l'icône d'Ednid Anime."
         },
         {
           "version": "1.0.0",
-          "date": "2026-11-29",
+          "date": "2026-11-29T00:15:28Z",
           "changelog": "Première version disponible dans Ednid Factory."
         }
       ],
-      "size": "113 Mo"
+      "size": "113 Mo",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-anime-1.jpg",
+          "caption": "Accueil façon Crunchyroll : reprends où tu t’es arrêté"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-anime-2.jpg",
+          "caption": "Fiche d’un animé : saisons, épisodes, progression"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-anime-3.jpg",
+          "caption": "Catalogue trié par genre"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo, plus la place de tes épisodes",
+        "network": "Facultatif (affiches et synopsis via AniList)"
+      }
     },
     {
       "id": "ednid-chat",
@@ -118,7 +177,7 @@
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
       "version": "1.8.1",
-      "date": "2026-12-02",
+      "date": "2026-12-01T23:17:20Z",
       "color": "#7c5cff",
       "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.8.1/Midcord-win.zip",
       "executable": "Midcord.exe",
@@ -127,106 +186,127 @@
       "history": [
         {
           "version": "1.7.1",
-          "date": "2026-12-01",
+          "date": "2026-12-01T19:57:45Z",
           "changelog": "Importe tes propres cadres et nameplates (Mon profil → Personnalisation), créés avec l'appli Better Midcord ou reçus d'un ami : tout le monde les voit sur toi."
         },
         {
           "version": "1.7.0",
-          "date": "2026-12-01",
+          "date": "2026-12-01T19:45:50Z",
           "changelog": "Importe tes propres cadres et nameplates créés avec l'appli Better Midcord (fichiers .mcframe et .mcplate) : tout le monde les voit sur toi."
         },
         {
           "version": "1.6.0",
-          "date": "2026-12-01",
+          "date": "2026-12-01T18:24:04Z",
           "changelog": "Nameplates : un décor derrière ton pseudo, visible par tes amis dans les MP et la liste des membres (16 décors dont 8 animés). 8 nouveaux cadres d'avatar animés, pastille de statut toujours visible, bannière affichée en entier et fenêtre des rôles bien placée."
         },
         {
           "version": "1.5.1",
-          "date": "2026-12-01",
+          "date": "2026-12-01T17:59:45Z",
           "changelog": "Mode jeu : quand tu joues (Valorant, LoL, CS2, Fortnite, Genshin…), Midcord passe en priorité basse, envoie une voix plus légère, coupe ses animations et met les vidéos en pause quand il est caché ; option pour couper l'accélération matérielle. Comprend aussi toute la 1.5.0 (fils, sondages, évènements, soundboard, dossiers, webhooks…)."
         },
         {
           "version": "1.5.0",
-          "date": "2026-12-01",
+          "date": "2026-12-01T16:25:53Z",
           "changelog": "Aperçus de liens (YouTube, X, articles), fils dans les salons, notifications par serveur et salon, mentions de rôle, non-lus synchronisés et ligne « Nouveaux messages », sondages, évènements avec rappel, messages vocaux, appui pour parler, soundboard, dossiers de serveurs, webhooks (GitHub) et bot de serveur."
         },
         {
           "version": "1.4.0",
-          "date": "2026-12-01",
+          "date": "2026-12-01T15:46:15Z",
           "changelog": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud."
         },
         {
           "version": "1.3.3",
-          "date": "2026-12-01",
+          "date": "2026-12-01T11:42:47Z",
           "changelog": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération."
         },
         {
           "version": "1.3.2",
-          "date": "2026-12-01",
+          "date": "2026-11-30T23:57:00Z",
           "changelog": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder »."
         },
         {
           "version": "1.3.1",
-          "date": "2026-12-01",
+          "date": "2026-11-30T23:46:19Z",
           "changelog": "Écrire comme sur Discord : barre de mise en forme, titres, listes, liens masqués ; suggestions @membre, #salon et :émoji: ; images en spoiler ; nombre de mentions sur les salons ; icône du vocal en haut du serveur ; profil Midcord complet."
         },
         {
           "version": "1.3.0",
-          "date": "2026-12-01",
+          "date": "2026-11-30T23:13:26Z",
           "changelog": "Forums, salons d'annonces (Suivre, Publier), vue modération et journal de modération, bannières de serveur, et façon Nitro offert : émojis et stickers de serveur utilisables partout, super réactions, thème de profil, décorations d'avatar et style du nom."
         },
         {
           "version": "1.2.0",
-          "date": "2026-11-30",
+          "date": "2026-11-30T18:34:56Z",
           "changelog": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory"
         },
         {
           "version": "1.1.4",
-          "date": "2026-11-30",
+          "date": "2026-11-30T16:34:40Z",
           "changelog": "Volume des autres réglable jusqu'à 200 % (par personne, et pour tout le monde dans Paramètres → Voix et vidéo). Caméra qui s'allume et se coupe tout de suite. Recadrage de la photo de profil et de la bannière. Indicateur vert du vocal qui ne clignote plus."
         },
         {
           "version": "1.1.3",
-          "date": "2026-11-30",
+          "date": "2026-11-30T16:00:19Z",
           "changelog": "L'indicateur vert du vocal reste allumé pendant que tu parles au lieu de clignoter, et s'éteint quand tu as fini."
         },
         {
           "version": "1.1.2",
-          "date": "2026-11-30",
+          "date": "2026-11-30T14:54:09Z",
           "changelog": "Nouvelle icône. Ednid Chat s'appelle maintenant Midcord : ton compte, tes serveurs et tes réglages ne changent pas."
         },
         {
           "version": "1.1.1",
-          "date": "2026-11-30",
+          "date": "2026-11-30T14:41:25Z",
           "changelog": "Ednid Chat s'appelle maintenant Midcord. Ton compte, tes serveurs et tes réglages ne changent pas."
         },
         {
           "version": "1.1.0",
-          "date": "2026-11-30",
+          "date": "2026-11-29T23:31:48Z",
           "changelog": "Grosse mise à jour des serveurs : rôles colorés et permissions, catégories et glisser-déposer, salons privés, réactions, messages épinglés, recherche, modération (expulser, bannir, exclure temporairement), invitations temporaires. Profils : bannière, bio, pronoms, pseudo par serveur, changement de nom d'utilisateur, e-mail et mot de passe."
         },
         {
           "version": "1.0.3",
-          "date": "2026-11-30",
+          "date": "2026-11-29T23:02:10Z",
           "changelog": "Les salons vocaux affichent correctement qui est connecté (plus de personnes fantômes ni d'absents)."
         },
         {
           "version": "1.0.2",
-          "date": "2026-11-29",
+          "date": "2026-11-29T19:22:28Z",
           "changelog": "Livré en dossier complet : corrige le lancement (.exe qui ne démarrait pas / ffmpeg.dll introuvable)."
         },
         {
           "version": "1.0.1",
-          "date": "2026-11-29",
+          "date": "2026-11-29T16:59:58Z",
           "changelog": "Le serveur Ednid Chat est intégré : plus rien à configurer au premier lancement."
         },
         {
           "version": "1.0.0",
-          "date": "2026-11-29",
+          "date": "2026-11-29T16:27:46Z",
           "changelog": "Première version disponible dans Ednid Factory."
         }
       ],
-      "size": "113 Mo"
+      "size": "113 Mo",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-chat-1.jpg",
+          "caption": "Salons, sondages, fils et réactions"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-chat-2.jpg",
+          "caption": "Personnalisation : cadres, nameplates, style du nom"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-chat-3.jpg",
+          "caption": "Vocal et partage d’écran"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "network": "Connexion Internet",
+        "other": "Micro et casque pour le vocal ; webcam facultative"
+      }
     },
     {
       "id": "better-midcord-studio",
@@ -235,7 +315,7 @@
       "tagline": "Crée tes cadres d'avatar, nameplates et thèmes pour Midcord",
       "description": "L'atelier de personnalisation de Midcord.\n\n• Cadres d'avatar et nameplates : éditeur de calques (anneaux, formes, émojis, particules, images), animations, lueur et dégradés\n• 32 modèles à remixer, ou importe ta propre image (GIF animé compris)\n• Aperçu en direct comme dans Midcord : profil, messages, liste des membres, messages privés\n• Thèmes Better Midcord : couleurs, police, arrondis, image de fond, CSS perso, installés dans Midcord en un clic\n• Fichiers .mcframe et .mcplate à échanger avec tes amis, à importer dans Midcord (Mon profil → Personnalisation)",
       "version": "1.0.1",
-      "date": "2026-12-01",
+      "date": "2026-12-01T19:59:33Z",
       "color": "#a35cff",
       "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.0.1/Better-Midcord-win.zip",
       "executable": "Better Midcord.exe",
@@ -244,11 +324,32 @@
       "history": [
         {
           "version": "1.0.0",
-          "date": "2026-12-01",
+          "date": "2026-12-01T19:36:53Z",
           "changelog": "Première version : cadres, nameplates et thèmes pour Midcord, avec 32 modèles à remixer et l'installation des thèmes en un clic."
         }
       ],
-      "size": "113 Mo"
+      "size": "113 Mo",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/better-midcord-studio-1.jpg",
+          "caption": "Éditeur de cadres d’avatar, avec aperçu dans Midcord"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/better-midcord-studio-2.jpg",
+          "caption": "Nameplates animées"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/better-midcord-studio-3.jpg",
+          "caption": "Thèmes pour Midcord"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "other": "Midcord pour utiliser tes créations"
+      }
     }
-  ]
+  ],
+  "upcoming": []
 }

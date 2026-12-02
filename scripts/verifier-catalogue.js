@@ -129,6 +129,31 @@ function checkExtras(a, where, line) {
   }
 }
 
+// « À venir » : { "upcoming": [ { id, kind, name, tagline?, description?, expected?, screenshots?, video?, requirements? } ] }
+// Pas de téléchargement : quand le logiciel sort, on retire son entrée d'ici et on l'ajoute à "apps" avec le même id.
+function checkUpcoming(list, apps) {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) return err('« upcoming » doit être une liste', lineOf('"upcoming"'));
+  const released = new Set(apps.map((a) => a && a.id));
+  const seen = new Set();
+  list.forEach((u, i) => {
+    const where = u && typeof u.id === 'string' ? `à venir « ${u.id} »` : `à venir n°${i + 1}`;
+    const line = u && typeof u.id === 'string' ? lineOf(`"id": "${u.id}"`) : lineOf('"upcoming"');
+    if (!u || typeof u !== 'object' || Array.isArray(u)) return err(`Entrée ${where} : ce n'est pas un objet`, line);
+    for (const k of ['id', 'name']) if (typeof u[k] !== 'string' || !u[k].trim()) err(`Entrée ${where} : champ obligatoire « ${k} » absent ou vide`, line);
+    if (typeof u.id === 'string') {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(u.id)) err(`Entrée ${where} : l'identifiant ne doit contenir que des minuscules, chiffres et tirets`, line);
+      if (seen.has(u.id)) err(`Identifiant « ${u.id} » en double dans « upcoming »`, line);
+      if (released.has(u.id)) warn(`Entrée ${where} : déjà dans « apps » (sorti) : retire-la de « upcoming »`, line);
+      seen.add(u.id);
+    }
+    if (u.kind !== undefined && !KINDS.includes(u.kind)) err(`Entrée ${where} : kind doit être ${KINDS.join(' ou ')}`, line);
+    if (u.expected !== undefined && typeof u.expected !== 'string') err(`Entrée ${where} : expected doit être un texte (2027-03-01, 2027-03 ou « Printemps 2027 »)`, line);
+    if (u.download !== undefined) warn(`Entrée ${where} : « download » est ignoré pour un logiciel à venir`, line);
+    checkExtras(u, where, line);
+  });
+}
+
 // news.json : actualités affichées en haut de la Boutique
 function checkNews(apps) {
   if (!fs.existsSync(NEWS_FILE)) return;
@@ -145,7 +170,8 @@ function checkNews(apps) {
     if (!n || typeof n.title !== 'string' || !n.title.trim()) report(errors, 'error', `${where} : titre manquant`);
     if (!isDate(n && n.date)) report(errors, 'error', `${where} : date manquante ou incorrecte (format 2026-11-30)`);
     if (n && n.type !== undefined && !['update', 'new', 'announce', 'beta'].includes(n.type)) report(errors, 'error', `${where} : type doit être update, new, announce ou beta`);
-    if (n && n.app !== undefined && !ids.has(n.app)) report(warnings, 'warning', `${where} : le logiciel « ${n.app} » n'est pas dans le catalogue`);
+    if (n && n.app !== undefined && n.app !== 'launcher' && !ids.has(n.app)) report(warnings, 'warning', `${where} : le logiciel « ${n.app} » n'est pas dans le catalogue`);
+    if (n && n.version !== undefined && !V.ANY.test(String(n.version))) report(errors, 'error', `${where} : version « ${n.version} » incorrecte`);
     if (n && n.link !== undefined && !isHttps(n.link)) report(errors, 'error', `${where} : link doit commencer par https://`);
   });
 }
@@ -206,6 +232,7 @@ async function main() {
     return finish();
   }
   checkFormat(data.apps);
+  checkUpcoming(data.upcoming, data.apps);
   checkNews(data.apps);
   if (!offline) await checkOnline(data.apps);
   return finish(data.apps.length);

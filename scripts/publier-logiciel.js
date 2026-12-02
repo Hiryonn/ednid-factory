@@ -273,7 +273,7 @@ async function main() {
     const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog, { beta: isTest });
     // Actualité dans le launcher (les versions de test restent discrètes)
     const hadNews = fs.existsSync(NEWS);
-    if (!isTest) addNews(NEWS, { type: 'update', app: upd.id, title: `${upd.name} ${next}`, text: changelog });
+    if (!isTest) addNews(NEWS, { type: 'update', app: upd.id, version: upd.version, title: `${upd.name} ${next}`, text: changelog, date: upd.date });
     const check = spawnSync(process.execPath, [path.join(__dirname, 'verifier-catalogue.js')], { cwd: EF_DIR, encoding: 'utf8' });
     if (check.status !== 0) {
       git(EF_DIR, ['checkout', '--', 'catalog.json'], { allowFail: true });

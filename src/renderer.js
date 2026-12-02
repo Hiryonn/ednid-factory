@@ -8,6 +8,9 @@ const ui = {
   selected: null,
   catalog: [],
   catalogSource: 'local',
+  catalogAt: 0, // dernière lecture du catalogue (ms)
+  catalogLoading: false,
+  upcoming: [], // logiciels et jeux « à venir » (catalog.json → upcoming)
   state: null,
   progress: {}, // id -> { phase, received, total, message }
   friendId: null, // profil d'ami affiché dans l'onglet Amis (null = liste)
@@ -90,6 +93,8 @@ function allEntries() {
       lastPlayed: inst?.lastPlayed,
     });
   }
+  // « À venir » : page boutique sans téléchargement, à ajouter à sa liste de souhaits
+  for (const u of ui.upcoming) list.push({ ...u, source: 'upcoming', installed: false, hasUpdate: false, playtime: 0 });
   for (const g of s.exportedGames || []) list.push({ ...g, installed: true });
   for (const c of s.custom) {
     list.push({ ...c, kind: c.kind || 'game', source: 'custom', installed: true });
@@ -97,7 +102,9 @@ function allEntries() {
   const mu = s.mediaUrls || {};
   const favs = new Set(s.favorites || []);
   const shortcuts = new Set(s.shortcuts || []);
+  const wished = new Set(s.settings?.wishlist || []);
   for (const e of list) {
+    e.wished = wished.has(e.id);
     const pr = (s.appPrefs || {})[e.id] || {};
     e.favorite = favs.has(e.id);
     e.launchArgs = pr.args || '';
@@ -298,29 +305,22 @@ function setContentKeepingInputs(html) {
   });
 }
 
+// Onglet Amis : la liste, puis ce que font tes amis (« Partagé avec toi », « En ce moment », fil d'activité)
 function renderFriends() {
   if (!hasSocial()) {
     $('#content').innerHTML = `<div class="empty">Les profils ne sont pas disponibles dans cette version.</div>`;
     return;
   }
-  const html = ui.friendId ? Social.friendProfileHtml(ui.friendId) : Social.friendsHtml();
+  const html = ui.friendId ? Social.friendProfileHtml(ui.friendId) : Social.friendsHtml() + (Social.signedIn ? Social.feedHtml() : '');
   setContentKeepingInputs(html);
 }
 
-function renderActivity() {
-  if (!hasSocial()) {
-    $('#content').innerHTML = `<div class="empty">Les profils ne sont pas disponibles dans cette version.</div>`;
-    return;
-  }
-  setContentKeepingInputs(Social.feedHtml());
-}
-
-// Pastille « partagé avec toi » sur l'onglet Activité
+// Pastille « partagé avec toi » sur l'onglet Amis
 function renderTabBadges() {
-  const tab = document.querySelector('.tab[data-view="activity"]');
+  const tab = document.querySelector('.tab[data-view="friends"]');
   if (!tab) return;
   const n = hasSocial() ? Social.unseenCount() : 0;
-  tab.innerHTML = `Activité${n ? ` <span class="tab-badge">${n}</span>` : ''}`;
+  tab.innerHTML = `Amis${n ? ` <span class="tab-badge">${n}</span>` : ''}`;
 }
 
 // Notification Windows si le launcher n'est pas au premier plan, sinon simple message
@@ -337,10 +337,11 @@ function navigateTo(to) {
   if (to.view === 'app') {
     if (to.appId) ui.selected = to.appId;
     ui.view = 'library';
-  } else if (to.view === 'friends') {
+  } else if (to.view === 'friends' || to.view === 'activity') {
+    // l'ancien onglet Activité fait maintenant partie de l'onglet Amis
     ui.view = 'friends';
     ui.friendId = to.friendId || null;
-  } else if (['library', 'store', 'activity', 'settings'].includes(to.view)) ui.view = to.view;
+  } else if (['library', 'store', 'news', 'settings'].includes(to.view)) ui.view = to.view;
   render();
 }
 
@@ -355,6 +356,13 @@ function fmtTime(sec) {
 }
 function fmtDate(iso) {
   return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+}
+// Date de sortie : « 2 déc. 2026 à 18:42 » (l'heure seulement si elle est connue)
+const hasTime = (iso) => typeof iso === 'string' && iso.length > 10;
+const fmtHM = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function fmtRelease(iso) {
+  if (!iso) return '—';
+  return hasTime(iso) ? `${fmtDate(iso)} à ${fmtHM(iso)}` : fmtDate(iso);
 }
 function fmtBytes(b) {
   if (!b) return '0 Mo';
@@ -507,6 +515,7 @@ function libraryEntries() {
   const q = ui.search.toLowerCase();
   const showAll = ui.state.settings?.showUninstalled;
   let list = allEntries()
+    .filter((e) => e.source !== 'upcoming') // « à venir » : seulement dans la Boutique
     .filter((e) => showAll || e.installed || ui.progress[e.id]) // non installés masqués par défaut
     .filter((e) => ui.filter === 'all' || e.kind === ui.filter)
     .filter((e) => !q || e.name.toLowerCase().includes(q));
@@ -666,6 +675,11 @@ function actionButton(e) {
   }
   // Déjà lancé (par exemple réduit dans la zone de notification) : on peut le réafficher
   if (ui.state.running.includes(e.id)) return `<button class="btn running" data-act="launch" title="Le logiciel tourne déjà : clique pour réafficher sa fenêtre">Afficher</button>`;
+  if (e.source === 'upcoming') {
+    return e.wished
+      ? `<button class="btn wish on" data-act="wish" title="Retirer de ta liste de souhaits">♥ Dans ta liste de souhaits</button>`
+      : `<button class="btn wish" data-act="wish" title="Tu seras prévenu dès sa sortie">♡ Ajouter à ma liste de souhaits</button>`;
+  }
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
   if (e.hasUpdate) return `<button class="btn update" data-act="install" ${e.pending ? 'title="Déjà téléchargée : installation immédiate"' : ''}>Mettre à jour${e.isBeta ? ' (test)' : ''}</button>`;
   if (e.needsRepair) {
@@ -778,7 +792,7 @@ function historyCard(e) {
         (r) => `<li class="${r.version === e.installedVersion ? 'current' : ''}">
           <div class="h-head"><b>${esc(r.version)}</b>${r.tag ? '<span class="badge beta">Test</span>' : ''}
             ${r.version === e.installedVersion ? '<span class="badge ok">Installée</span>' : ''}
-            <span class="h-date">${r.date ? esc(fmtDate(r.date)) : ''}</span></div>
+            <span class="h-date">${r.date ? esc(fmtRelease(r.date)) : ''}</span></div>
           ${r.text ? `<p>${esc(r.text)}</p>` : ''}</li>`
       )
       .join('')}</ul>
@@ -978,12 +992,13 @@ function renderDetail(e) {
   const metas = [
     ['Type', kindLabel],
     e.installedVersion || e.version ? ['Version', e.installedVersion ? `${e.installedVersion}${e.hasUpdate ? ` → ${e.version}` : ''}` : e.version + (e.isBeta ? ' (test)' : '')] : null,
-    e.source === 'catalog' && (e.releaseDate || e.date) ? ['Mise à jour', fmtDate(e.releaseDate || e.date)] : null,
+    e.source === 'catalog' && (e.releaseDate || e.date) ? ['Mise à jour', fmtRelease(e.releaseDate || e.date)] : null,
+    e.source === 'upcoming' ? ['Sortie prévue', expectedText(e)] : null,
     e.author ? ['Auteur', e.author] : null,
     e.size ? ['Téléchargement', e.size] : null,
     e.diskSpace && !e.installed ? ['Espace nécessaire', e.diskSpace] : null,
     e.installed && e.installedSize ? ['Espace utilisé', fmtBytes(e.installedSize)] : null,
-    ['Source', { catalog: 'Catalogue Ednid Factory', exported: 'Jeu exporté', custom: 'Ajout manuel' }[e.source]],
+    ['Source', { catalog: 'Catalogue Ednid Factory', upcoming: 'Bientôt dans le catalogue', exported: 'Jeu exporté', custom: 'Ajout manuel', shared: 'Partagé' }[e.source]],
   ].filter(Boolean);
 
   const p = ui.progress[e.id];
@@ -1036,6 +1051,12 @@ function renderDetail(e) {
     ${e.installed && ui.state.resume && ui.state.resume[e.id] ? `<div class="resume-row single">${resumeCard({ id: e.id, ...ui.state.resume[e.id], entry: e })}</div>` : ''}
     ${sharedBox(e)}
     ${
+      e.source === 'upcoming'
+        ? `<div class="upcoming-box">⏳ <b>Bientôt disponible</b>${e.expected ? ` · sortie prévue ${esc(expectedText(e))}` : ''}.
+            ${e.wished ? 'Tu seras prévenu dès sa sortie.' : 'Ajoute-le à ta liste de souhaits pour être prévenu dès sa sortie.'}</div>`
+        : ''
+    }
+    ${
       e.pending && !p
         ? `<div class="pending-box">✓ La version <b>${esc(e.pending.version)}</b> est téléchargée : elle s'installera à la fermeture de ${esc(e.name)}.</div>`
         : ''
@@ -1045,6 +1066,7 @@ function renderDetail(e) {
         ${galleryCard(e)}
         ${achievementsCard(e)}
         <div class="card"><h3>À propos</h3><p>${esc(e.description || 'Pas de description.')}</p></div>
+        ${hasReviews() ? Reviews.card(e) : ''}
         ${historyCard(e)}
       </div>
       <div style="display:flex;flex-direction:column;gap:24px">
@@ -1090,55 +1112,173 @@ function renderLibrary() {
 // Boutique
 // ---------------------------------------------------------------------------
 function tile(e) {
-  const badge = e.hasUpdate
-    ? '<span class="badge upd">Mise à jour</span>'
-    : e.installed
-    ? '<span class="badge ok">Installé</span>'
-    : `<span class="badge">${esc(e.size || 'Gratuit')}</span>`;
+  const badge =
+    e.source === 'upcoming'
+      ? `<span class="badge soon">${e.wished ? '♥ ' : ''}Bientôt</span>`
+      : e.hasUpdate
+      ? '<span class="badge upd">Mise à jour</span>'
+      : e.installed
+      ? '<span class="badge ok">Installé</span>'
+      : `<span class="badge">${esc(e.size || 'Gratuit')}</span>`;
+  const left = e.source === 'upcoming' ? esc(expectedText(e)) : `v${esc(e.version || '?')}`;
+  const shot = !e.banner && shotsOf(e)[0];
   return `
-    <button class="tile" data-goto="${esc(e.id)}">
-      <div class="cover" style="${visual(e)}">${e.banner ? '' : iconHtml(e, 'big')}</div>
+    <button class="tile ${e.source === 'upcoming' ? 'upcoming' : ''}" data-goto="${esc(e.id)}">
+      <div class="cover" style="${shot ? `background-image:url('${esc(shot.src)}')` : visual(e)}">${e.banner || shot ? '' : iconHtml(e, 'big')}</div>
       <div class="body">
         <div class="title">${esc(e.name)}</div>
         <div class="tl">${esc(e.tagline || (e.madeWith ? 'Créé avec ' + softwareName(e.madeWith) : ''))}</div>
-        <div class="foot"><span style="color:var(--muted)">v${esc(e.version || '?')}</span>${badge}</div>
+        ${e.source === 'catalog' && hasReviews() ? Reviews.tileBadge(e.id) : ''}
+        <div class="foot"><span style="color:var(--muted)">${left}</span>${badge}</div>
       </div>
     </button>`;
 }
 
-// Fil d'actualités (news.json du dépôt)
-const NEWS_TYPES = { update: ['Mise à jour', 'upd'], new: ['Nouveau logiciel', 'ok'], announce: ['Annonce', ''], beta: ['Version de test', 'beta'] };
-const latestNewsDate = () => (ui.news[0] ? ui.news[0].date : null);
+// Date de sortie prévue : « 2027-03-01 » → « 1 mars 2027 », « 2027-03 » → « mars 2027 », sinon le texte tel quel
+function expectedText(e) {
+  const x = e.expected;
+  if (typeof x !== 'string' || !x.trim()) return 'date à venir';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (/^\d{4}-\d{2}$/.test(x)) return new Date(x + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  return x.trim();
+}
+const hasReviews = () => typeof window.Reviews !== 'undefined' && hasSocial();
+
+// ---------------------------------------------------------------------------
+// Onglet Actualités : versions du launcher, nouveautés et mises à jour de la Boutique, annonces
+// Sources : catalog.json (chaque version et son heure de sortie) et news.json (titres, annonces, launcher)
+// ---------------------------------------------------------------------------
+const NEWS_KINDS = {
+  launcher: ['Ednid Factory', 'launcher'],
+  update: ['Mise à jour', 'upd'],
+  new: ['Nouveau dans la Boutique', 'ok'],
+  announce: ['Annonce', ''],
+  beta: ['Version de test', 'beta'],
+};
+const NEWS_FILTERS = { all: 'Tout', store: 'Boutique', launcher: 'Ednid Factory', announce: 'Annonces' };
+const dateKey = (iso) => (hasTime(iso) ? iso : `${iso}T12:00:00Z`);
+let feedCache = { key: '', list: [] };
+
+function newsFeed() {
+  const key = `${ui.catalogAt}|${ui.news.length}|${ui.news[0]?.date || ''}`;
+  if (feedCache.key === key) return feedCache.list;
+  const list = [];
+  const byApp = new Map(); // id → entrées de versions (pour y rattacher les actualités)
+  for (const a of ui.catalog) {
+    const versions = [{ version: a.version, date: a.date, changelog: a.changelog }, ...(Array.isArray(a.history) ? a.history : [])]
+      .filter((v) => v && v.version && v.date && !Number.isNaN(Date.parse(v.date)));
+    versions.sort((x, y) => cmpVersion(x.version, y.version));
+    const rows = versions.map((v, i) => ({
+      kind: i === 0 ? 'new' : 'update',
+      appId: a.id,
+      name: a.name,
+      version: v.version,
+      date: v.date,
+      title: i === 0 ? `${a.name} arrive dans la Boutique` : `${a.name} ${v.version}`,
+      text: '',
+      details: v.changelog || '',
+    }));
+    byApp.set(a.id, rows);
+    list.push(...rows);
+  }
+  for (const n of ui.news) {
+    if (n.app === 'launcher') {
+      list.push({ kind: 'launcher', version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link });
+      continue;
+    }
+    const rows = n.app && byApp.get(n.app);
+    // Actualité d'une version du catalogue : elle lui donne son titre et son texte
+    const row = rows && (n.version ? rows.find((r) => r.version === n.version) : rows.filter((r) => r.date.slice(0, 10) === n.date.slice(0, 10)).pop());
+    if (row && !row.merged) {
+      row.merged = true;
+      row.title = n.title;
+      row.text = n.text;
+      if (row.details === n.text) row.details = '';
+      if (n.link) row.link = n.link;
+      continue;
+    }
+    list.push({ kind: NEWS_KINDS[n.type] && n.type !== 'update' ? n.type : n.app ? 'update' : 'announce', appId: n.app && ui.catalog.some((a) => a.id === n.app) ? n.app : null, version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link });
+  }
+  list.sort((x, y) => Date.parse(dateKey(y.date)) - Date.parse(dateKey(x.date)));
+  feedCache = { key, list };
+  return list;
+}
+const latestNewsDate = () => newsFeed()[0]?.date || null;
 const unreadNews = () => {
   const seen = ui.state?.settings?.newsSeenAt;
-  return ui.news.filter((n) => !seen || Date.parse(n.date) > Date.parse(seen)).length;
+  const last = latestNewsDate();
+  return !!last && (!seen || Date.parse(dateKey(last)) > Date.parse(dateKey(seen)));
 };
-
-function newsSection() {
-  if (!ui.news.length) return '';
-  const shown = ui.newsAll ? ui.news : ui.news.slice(0, 3);
-  const since = ui.newsSince;
-  return `<div class="section-title">Actualités</div>
-    <div class="news">${shown
-      .map((n) => {
-        const [label, cls] = NEWS_TYPES[n.type] || NEWS_TYPES.announce;
-        const fresh = !since || Date.parse(n.date) > Date.parse(since);
-        const app = n.app && ui.catalog.find((a) => a.id === n.app);
-        return `<article class="news-item ${fresh ? 'fresh' : ''}">
-          <div class="news-head"><span class="badge ${cls}">${esc(label)}</span>${fresh ? '<span class="badge new">Nouveau</span>' : ''}
-            <span class="h-date">${esc(fmtDate(n.date))}</span></div>
-          <div class="news-title">${esc(n.title)}</div>
-          ${n.text ? `<p>${esc(n.text)}</p>` : ''}
-          ${app || n.link ? `<div class="news-actions">
-            ${app ? `<button class="mini-btn" data-goto="${esc(app.id)}">Voir ${esc(app.name)}</button>` : ''}
-            ${n.link ? `<button class="mini-btn" data-link="${esc(n.link)}">En savoir plus ↗</button>` : ''}</div>` : ''}
-        </article>`;
-      })
-      .join('')}</div>
-    ${ui.news.length > 3 ? `<button class="link" data-act="news-more" style="margin-top:10px">${ui.newsAll ? 'Voir moins' : `Toutes les actualités (${ui.news.length})`}</button>` : ''}`;
+function dayTitle(iso) {
+  const d = new Date(dateKey(iso));
+  const today = new Date();
+  const y = new Date();
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+  if (d.toDateString() === y.toDateString()) return 'Hier';
+  const t = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+  return t[0].toUpperCase() + t.slice(1);
 }
 
-// En ouvrant la Boutique : on garde le repère « Nouveau » pour cette visite, puis on marque tout comme lu
+function newsItemHtml(n, since) {
+  const [label, cls] = NEWS_KINDS[n.kind] || NEWS_KINDS.announce;
+  const fresh = since && Date.parse(dateKey(n.date)) > Date.parse(dateKey(since));
+  const e = n.appId ? byId(n.appId) : null;
+  const icon = n.kind === 'launcher' ? '<img class="news-ic" src="../build/icon.png" alt="" />' : e ? `<span class="news-ic" style="background:${esc(e.color || 'var(--panel-2)')}">${iconHtml(e) || esc((e.name || '?')[0])}</span>` : '<span class="news-ic">📣</span>';
+  const mine = n.kind === 'launcher' && n.version === ui.state.appVersion;
+  const installedHere = e && e.installedVersion === n.version;
+  const open = ui.newsOpen === `${n.appId || n.kind}@${n.version}@${n.date}`;
+  const actions = [];
+  if (e) {
+    const act = !e.installed ? 'Installer' : e.hasUpdate && n.version === e.version ? 'Mettre à jour' : 'Voir';
+    actions.push(`<button class="mini-btn ${act === 'Voir' ? '' : 'ok'}" data-goto="${esc(e.id)}">${act} ${act === 'Voir' ? esc(e.name) : ''}</button>`);
+  }
+  if (n.details) actions.push(`<button class="link" data-act="news-details" data-key="${esc(`${n.appId || n.kind}@${n.version}@${n.date}`)}">${open ? 'Masquer les détails' : 'Détails'}</button>`);
+  if (n.link) actions.push(`<button class="mini-btn" data-link="${esc(n.link)}">En savoir plus ↗</button>`);
+  return `<article class="news-item ${fresh ? 'fresh' : ''}">
+    ${icon}
+    <div class="news-body">
+      <div class="news-head"><span class="badge ${cls}">${esc(label)}</span>
+        ${n.version ? `<span class="news-ver">v${esc(n.version)}</span>` : ''}
+        ${mine ? '<span class="badge ok">Ta version</span>' : installedHere ? '<span class="badge ok">Installée</span>' : ''}
+        ${fresh ? '<span class="badge new">Nouveau</span>' : ''}
+        <span class="news-time" title="${esc(fmtRelease(n.date))}">${hasTime(n.date) ? esc(fmtHM(n.date)) : ''}</span></div>
+      <div class="news-title">${esc(n.title)}</div>
+      ${n.text ? `<p>${esc(n.text)}</p>` : ''}
+      ${open && n.details ? `<p class="news-details">${esc(n.details)}</p>` : ''}
+      ${actions.length ? `<div class="news-actions">${actions.join('')}</div>` : ''}
+    </div>
+  </article>`;
+}
+
+function renderNews() {
+  const f = ui.newsFilter || 'all';
+  const all = newsFeed();
+  const list = all.filter((n) => f === 'all' || (f === 'launcher' ? n.kind === 'launcher' : f === 'announce' ? n.kind === 'announce' : ['update', 'new', 'beta'].includes(n.kind)));
+  const shown = list.slice(0, ui.newsLimit || 40);
+  let lastDay = '';
+  const rows = shown
+    .map((n) => {
+      const d = dayTitle(n.date);
+      const head = d !== lastDay ? `<div class="news-day">${esc(d)}</div>` : '';
+      lastDay = d;
+      return head + newsItemHtml(n, ui.newsSince);
+    })
+    .join('');
+  $('#content').innerHTML = `
+    <div class="store news-page">
+      <div class="store-head"><div><h2>Actualités</h2>
+        <div class="sub">Les nouvelles versions d'Ednid Factory, les logiciels qui arrivent et se mettent à jour dans la Boutique, et les annonces.</div></div>
+        <div class="store-tools"><button class="mini-btn" data-act="refresh-catalog" ${ui.catalogLoading ? 'disabled' : ''}>${ui.catalogLoading ? '↻ Actualisation…' : '↻ Actualiser'}</button></div></div>
+      <div class="filters news-filters">${Object.entries(NEWS_FILTERS)
+        .map(([id, label]) => `<button class="chip ${f === id ? 'active' : ''}" data-act="news-filter" data-f="${id}">${label}</button>`)
+        .join('')}</div>
+      <div class="news">${rows || '<p class="muted">Rien pour l\'instant.</p>'}</div>
+      ${list.length > shown.length ? `<button class="link" data-act="news-more" style="margin-top:14px">Voir les plus anciennes (${list.length - shown.length})</button>` : ''}
+    </div>`;
+}
+
+// En ouvrant les Actualités : on garde le repère « Nouveau » pour cette visite, puis on marque tout comme lu
 async function markNewsSeen() {
   ui.newsSince = ui.state.settings?.newsSeenAt || null;
   const latest = latestNewsDate();
@@ -1147,20 +1287,32 @@ async function markNewsSeen() {
 }
 
 function renderStore() {
-  const entries = allEntries().filter((e) => e.source === 'catalog');
+  const all = allEntries();
+  const entries = all.filter((e) => e.source === 'catalog');
   const soft = entries.filter((e) => e.kind === 'software');
   const games = entries.filter((e) => e.kind === 'game');
   const updates = entries.filter((e) => e.hasUpdate && !ui.progress[e.id]);
+  const soon = all.filter((e) => e.source === 'upcoming').sort((a, b) => b.wished - a.wished);
+  const at = ui.catalogAt ? new Date(ui.catalogAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   $('#content').innerHTML = `
     <div class="store">
       <div class="store-head"><div><h2>Boutique Ednid Factory</h2>
         <div class="sub">Tous les logiciels et jeux publiés par Ednid Factory.</div></div>
-        ${updates.length ? `<button class="btn update" data-act="update-all">Tout mettre à jour (${updates.length})</button>` : ''}</div>
-      ${newsSection()}
+        <div class="store-tools">
+          <span class="muted small">${ui.catalogSource === 'online' ? (at ? `À jour à ${esc(at)}` : '') : 'Hors ligne : catalogue intégré'}</span>
+          <button class="mini-btn" data-act="refresh-catalog" ${ui.catalogLoading ? 'disabled' : ''} title="Relire le catalogue en ligne">${ui.catalogLoading ? '↻ Actualisation…' : '↻ Actualiser'}</button>
+          ${updates.length ? `<button class="btn update" data-act="update-all">Tout mettre à jour (${updates.length})</button>` : ''}</div></div>
       <div class="section-title">Logiciels</div>
       <div class="grid">${soft.map(tile).join('') || '<div style="color:var(--muted)">Aucun logiciel publié.</div>'}</div>
       <div class="section-title">Jeux</div>
       <div class="grid">${games.map(tile).join('') || '<div style="color:var(--muted)">Aucun jeu publié pour l\'instant.</div>'}</div>
+      ${
+        soon.length
+          ? `<div class="section-title">Bientôt disponible</div>
+             <div class="sub" style="margin:-6px 0 12px">Ajoute-les à ta liste de souhaits : tu seras prévenu dès leur sortie.</div>
+             <div class="grid">${soon.map(tile).join('')}</div>`
+          : ''
+      }
     </div>`;
 }
 
@@ -1244,6 +1396,14 @@ function renderSettings() {
       </div>
       ${hasSocial() ? Social.settingsHtml() : ''}
       <div class="card">
+        <h3>Développeur</h3>
+        <label class="toggle">
+          <input type="checkbox" id="optDevMode" ${s.settings?.devMode ? 'checked' : ''} />
+          <span>Mode développeur</span>
+        </label>
+        <p class="muted small">Affiche l'onglet <b>Atelier</b> : les jeux créés avec les éditeurs Ednid Factory, et la publication de tes propres jeux.</p>
+      </div>
+      <div class="card">
         <h3>Dossier d'installation des logiciels</h3>
         <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
       </div>
@@ -1314,7 +1474,7 @@ function renderBadges() {
   lib.textContent = n;
   lib.title = `${n} mise${n > 1 ? 's' : ''} à jour disponible${n > 1 ? 's' : ''}`;
   lib.classList.toggle('hidden', !n);
-  $('#badgeStore').classList.toggle('hidden', !unreadNews());
+  $('#badgeNews').classList.toggle('hidden', !unreadNews());
 }
 
 // Indicateur de la file de téléchargements (barre du haut)
@@ -1340,6 +1500,9 @@ function render() {
   renderUpdateBar();
   renderBadges();
   renderQueueBox();
+  // Onglet Atelier : seulement en mode développeur (Paramètres)
+  const dev = !!ui.state.settings?.devMode;
+  document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !dev);
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
@@ -1349,7 +1512,7 @@ function render() {
   if (ui.view === 'library') renderLibrary();
   else if (ui.view === 'store') renderStore();
   else if (ui.view === 'friends') renderFriends();
-  else if (ui.view === 'activity') renderActivity();
+  else if (ui.view === 'news') renderNews();
   else if (ui.view === 'atelier') renderAtelier();
   else renderSettings();
 }
@@ -1478,6 +1641,7 @@ async function doAction(act, el) {
   switch (act) {
     case 'install':
     case 'force-install':
+      if (!e || e.source === 'upcoming') return;
       await runInstall(e, { force: act === 'force-install' });
       return refresh();
     case 'install-stable': {
@@ -1485,6 +1649,17 @@ async function doAction(act, el) {
       if (!stable || !confirmInline(`Revenir à la version normale ${stable.version} de ${e.name} ?`)) return;
       await runInstall(e, { release: stable });
       return refresh();
+    }
+    case 'refresh-catalog':
+      return reloadCatalog({ force: true, manual: true });
+    case 'wish': {
+      if (!e) return;
+      const list = new Set(ui.state.settings?.wishlist || []);
+      if (list.has(e.id)) list.delete(e.id);
+      else list.add(e.id);
+      ui.state.settings = await api.setSetting('wishlist', [...list]);
+      toast(list.has(e.id) ? `${e.name} est dans ta liste de souhaits : tu seras prévenu dès sa sortie.` : `${e.name} retiré de ta liste de souhaits.`);
+      return render();
     }
     case 'update-all': {
       const list = allEntries().filter((x) => x.source === 'catalog' && x.hasUpdate && !ui.progress[x.id]);
@@ -1586,8 +1761,16 @@ async function doAction(act, el) {
     case 'history-more':
       ui.historyAll = !ui.historyAll;
       return render();
+    case 'news-filter':
+      ui.newsFilter = el.dataset.f;
+      ui.newsLimit = 40;
+      return render();
+    case 'news-details': {
+      ui.newsOpen = ui.newsOpen === el.dataset.key ? null : el.dataset.key;
+      return render();
+    }
     case 'news-more':
-      ui.newsAll = !ui.newsAll;
+      ui.newsLimit = (ui.newsLimit || 40) + 40;
       return render();
     case 'repair':
     case 'force-repair':
@@ -1724,7 +1907,8 @@ document.addEventListener('click', async (ev) => {
     if (tab.dataset.view === 'library' && ui.view === 'library') ui.libraryHome = true; // re-clic : accueil de la grille
     ui.view = tab.dataset.view;
     if (ui.view === 'friends') ui.friendId = null;
-    if (ui.view === 'store') markNewsSeen();
+    if (ui.view === 'store' || ui.view === 'news') reloadCatalog(); // une nouvelle version publiée apparaît sans redémarrer
+    if (ui.view === 'news') markNewsSeen();
     if (ui.view === 'library') return refresh();
     return render();
   }
@@ -1735,9 +1919,11 @@ document.addEventListener('click', async (ev) => {
   }
   if (ev.target.closest('[data-goto-store]')) {
     ui.view = 'store';
-    markNewsSeen();
+    reloadCatalog();
     return render();
   }
+  const ract = ev.target.closest('[data-ract]');
+  if (ract && hasReviews()) return Reviews.action(ract.dataset.ract, ract, ui.selected);
   const item = ev.target.closest('.lib-item, [data-goto]');
   if (item) {
     ui.selected = item.dataset.id || item.dataset.goto;
@@ -1804,6 +1990,10 @@ document.addEventListener('change', async (ev) => {
     return;
   } else if (t.id === 'optCloudSaves') {
     ui.state.settings = await api.setSetting('cloudSaves', t.checked);
+  } else if (t.id === 'optDevMode') {
+    ui.state.settings = await api.setSetting('devMode', t.checked);
+    toast(t.checked ? "Mode développeur activé : l'onglet Atelier est affiché." : "Mode développeur désactivé : l'onglet Atelier est masqué.");
+    render();
   } else if (t.id === 'optLaunchAtStartup') {
     ui.state.settings = await api.setSetting('launchAtStartup', t.checked);
   } else if (t.id === 'launchArgs' && ui.selected) {
@@ -1830,6 +2020,10 @@ document.addEventListener('change', async (ev) => {
 // Formulaires : options de lancement (Entrée) et nouvelle collection
 document.addEventListener('submit', async (ev) => {
   const f = ev.target;
+  if (f.dataset && f.dataset.rform && hasReviews()) {
+    ev.preventDefault();
+    return Reviews.save(f.dataset.rform);
+  }
   if (!f.dataset || !f.dataset.sform) return;
   ev.preventDefault();
   const e = byId(ui.selected);
@@ -1855,6 +2049,7 @@ $('#viewToggle').addEventListener('click', () => doAction('view-toggle'));
 $('#addLink').addEventListener('click', () => doAction('add-link'));
 document.addEventListener('input', (ev) => {
   if (hasAtelier() && ui.view === 'atelier') Atelier.input(ev.target);
+  if (hasReviews() && ev.target.closest && ev.target.closest('[data-rform]')) Reviews.input(ev.target);
 });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && !$('#dialog').classList.contains('hidden-bar')) closeDialog();
@@ -2019,27 +2214,85 @@ if (api.onAppAchievements) {
 if (api.onNotifyClick) api.onNotifyClick((nav) => navigateTo(nav));
 if (api.onLink) api.onLink((l) => hasSocial() && Social.handleLink(l));
 
+// ---------------------------------------------------------------------------
+// Catalogue : relu au démarrage, toutes les heures, et en ouvrant la Boutique
+// ---------------------------------------------------------------------------
+function applyCatalog(cat) {
+  ui.catalog = cat.apps || [];
+  ui.upcoming = Array.isArray(cat.upcoming) ? cat.upcoming : [];
+  ui.catalogSource = cat.source;
+  ui.catalogAt = Date.now();
+}
+
+async function reloadCatalog({ force = false, manual = false } = {}) {
+  if (ui.catalogLoading) return;
+  if (!force && Date.now() - ui.catalogAt < 20 * 1000) return; // relu il y a moins de 20 s
+  ui.catalogLoading = true;
+  if (ui.view === 'store') renderStore();
+  const before = new Map(ui.catalog.map((a) => [a.id, a.version]));
+  try {
+    applyCatalog(await api.getCatalog());
+    if (api.getNews) ui.news = (await api.getNews().catch(() => null))?.items || ui.news;
+  } catch {
+    /* hors ligne : on garde ce qu'on a */
+  }
+  ui.catalogLoading = false;
+  const fresh = ui.catalog.filter((a) => before.has(a.id) && before.get(a.id) !== a.version).length;
+  const added = ui.catalog.filter((a) => !before.has(a.id)).length;
+  if (manual) {
+    toast(
+      ui.catalogSource !== 'online'
+        ? 'Pas de connexion : catalogue intégré affiché.'
+        : fresh || added
+        ? [fresh && `${fresh} nouvelle${fresh > 1 ? 's' : ''} version${fresh > 1 ? 's' : ''}`, added && `${added} nouveauté${added > 1 ? 's' : ''}`].filter(Boolean).join(' et ') + ' dans le catalogue.'
+        : 'Le catalogue est à jour.',
+      ui.catalogSource !== 'online'
+    );
+  }
+  await refresh();
+  checkWishlist();
+}
+
+// Liste de souhaits : un logiciel « à venir » est sorti → notification, puis retiré de la liste
+async function checkWishlist() {
+  const wished = ui.state?.settings?.wishlist || [];
+  if (!wished.length) return;
+  const out = ui.catalog.filter((a) => wished.includes(a.id));
+  if (!out.length) return;
+  for (const a of out) {
+    const nav = { view: 'app', appId: a.id };
+    if (api.notify) api.notify({ title: `${a.name} est disponible !`, body: 'Il était dans ta liste de souhaits. Clique pour l\'installer.', nav });
+    toast(`${a.name} est sorti : il était dans ta liste de souhaits.`);
+  }
+  ui.state.settings = await api.setSetting('wishlist', wished.filter((id) => !out.some((a) => a.id === id)));
+  render();
+}
+
+// Avis de tes amis (src/avis.js)
+if (hasReviews()) {
+  Reviews.setup({
+    esc,
+    fmtDate,
+    toast,
+    confirmInline,
+    // Pas de rafraîchissement pendant qu'on écrit son avis (le texte et le curseur restent en place)
+    rerender: () => {
+      if (document.activeElement && document.activeElement.matches && document.activeElement.matches('.rv-form textarea')) return;
+      if (ui.view === 'library' || ui.view === 'store') render();
+    },
+  });
+}
+
 // Démarrage
 (async () => {
-  const cat = await api.getCatalog();
-  ui.catalog = cat.apps;
-  ui.catalogSource = cat.source;
+  applyCatalog(await api.getCatalog());
   if (api.getNews) ui.news = (await api.getNews().catch(() => ({ items: [] }))).items || [];
   await refresh();
   ui.queue = ui.state.queue || [];
   renderQueueBox();
-  // Catalogue et actualités relus toutes les heures (nouvelles versions publiées)
-  setInterval(async () => {
-    try {
-      const c = await api.getCatalog();
-      ui.catalog = c.apps;
-      ui.catalogSource = c.source;
-      if (api.getNews) ui.news = (await api.getNews()).items || [];
-      refresh();
-    } catch {
-      /* hors ligne */
-    }
-  }, 60 * 60 * 1000);
+  checkWishlist();
+  // Catalogue et actualités relus toutes les heures, et à chaque ouverture de la Boutique
+  setInterval(() => reloadCatalog({ force: true }), 60 * 60 * 1000);
   if (hasAtelier()) {
     Atelier.setup({
       esc,
@@ -2083,7 +2336,7 @@ if (api.onLink) api.onLink((l) => hasSocial() && Social.handleLink(l));
         renderAccount();
         renderTabBadges();
         if (ui.view === 'friends') renderFriends();
-        else if (ui.view === 'activity') renderActivity();
+        else if (ui.view === 'news') renderNews();
         else if (ui.view === 'settings') renderSettings();
         syncSocial();
       },

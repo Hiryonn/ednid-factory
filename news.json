@@ -1,150 +1,284 @@
 {
   "items": [
     {
-      "date": "2026-12-02",
+      "date": "2026-12-02T18:10:30Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.7.0",
+      "title": "Ednid Factory 1.7.0",
+      "text": "Nouvel onglet Actualités avec l'heure de sortie de chaque version, mode développeur pour l'onglet Atelier, avis de tes amis, liste de souhaits et jeux à venir, captures et configuration requise dans la Boutique."
+    },
+    {
+      "date": "2026-12-01T23:17:20Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.8 : jouer et regarder ensemble",
-      "text": "Mini-jeux dans le vocal, « Regarder avec » et « Écouter avec », relais vocal contre le lag, AutoMod, accueil et règles, modèles de serveur."
+      "text": "Mini-jeux dans le vocal, « Regarder avec » et « Écouter avec », relais vocal contre le lag, AutoMod, accueil et règles, modèles de serveur.",
+      "version": "1.8.1"
     },
     {
-      "date": "2026-12-02",
-      "type": "update",
-      "app": "ednid-music",
-      "title": "Spot-On 1.3 : Écouter ensemble",
-      "text": "Tes amis peuvent suivre ta musique en direct depuis ta carte de profil."
-    },
-    {
-      "date": "2026-12-02",
+      "date": "2026-12-01T23:14:27Z",
       "type": "update",
       "app": "ednid-anime",
       "title": "Ednid Anime 1.2 : Regarder ensemble",
-      "text": "Lance une séance et regardez le même épisode en même temps, pauses comprises."
+      "text": "Lance une séance et regardez le même épisode en même temps, pauses comprises.",
+      "version": "1.2.0"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T23:13:41Z",
       "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.7 : tes propres cadres",
-      "text": "Importe les cadres et nameplates créés avec l'appli Better Midcord : tout le monde les voit sur toi."
+      "app": "ednid-music",
+      "title": "Spot-On 1.3 : Écouter ensemble",
+      "text": "Tes amis peuvent suivre ta musique en direct depuis ta carte de profil.",
+      "version": "1.3.0"
     },
     {
-      "date": "2026-12-01",
-      "type": "update",
-      "app": "better-midcord-studio",
-      "title": "Better Midcord Studio devient Better Midcord",
-      "text": "L'atelier de cadres, nameplates et thèmes pour Midcord change de nom ; tes projets en cours sont gardés."
-    },
-    {
-      "date": "2026-12-01",
+      "date": "2026-12-01T20:00:47Z",
       "type": "update",
       "app": "ednid-music",
       "title": "Ednid Music devient Spot-On",
-      "text": "Même lecteur, nouveau nom : ta bibliothèque, tes playlists et tes réglages sont gardés."
+      "text": "Même lecteur, nouveau nom : ta bibliothèque, tes playlists et tes réglages sont gardés.",
+      "version": "1.2.1"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T19:59:33Z",
       "type": "update",
       "app": "better-midcord-studio",
-      "title": "Nouveau : Better Midcord Studio",
-      "text": "Crée tes propres cadres d'avatar, nameplates et thèmes pour Midcord, pars des 32 modèles à remixer, et échange tes créations avec tes amis."
+      "title": "Better Midcord Studio devient Better Midcord",
+      "text": "L'atelier de cadres, nameplates et thèmes pour Midcord change de nom ; tes projets en cours sont gardés.",
+      "version": "1.0.1"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T19:57:45Z",
+      "type": "update",
+      "app": "ednid-chat",
+      "title": "Midcord 1.7 : tes propres cadres",
+      "text": "Importe les cadres et nameplates créés avec l'appli Better Midcord : tout le monde les voit sur toi.",
+      "version": "1.7.1"
+    },
+    {
+      "date": "2026-12-01T19:36:53Z",
+      "type": "new",
+      "app": "better-midcord-studio",
+      "title": "Nouveau : Better Midcord Studio",
+      "text": "Crée tes propres cadres d'avatar, nameplates et thèmes pour Midcord, pars des 32 modèles à remixer, et échange tes créations avec tes amis.",
+      "version": "1.0.0"
+    },
+    {
+      "date": "2026-12-01T18:24:04Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.6.0 : nameplates",
-      "text": "Décore ton pseudo avec une nameplate (dont 8 animées) et essaie les 8 nouveaux cadres d'avatar animés."
+      "text": "Décore ton pseudo avec une nameplate (dont 8 animées) et essaie les 8 nouveaux cadres d'avatar animés.",
+      "version": "1.6.0"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T17:59:45Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.5.1 : mode jeu",
-      "text": "Quand un jeu est lancé, Midcord passe en priorité basse, allège la voix et coupe ses animations pour ne plus faire laguer tes parties."
+      "text": "Quand un jeu est lancé, Midcord passe en priorité basse, allège la voix et coupe ses animations pour ne plus faire laguer tes parties.",
+      "version": "1.5.1"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T16:25:53Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.5.0",
-      "text": "Aperçus de liens (YouTube, X, articles), fils dans les salons, notifications par serveur et salon, mentions de rôle, non-lus synchronisés et ligne « Nouveaux messages », sondages, évènements avec rappel, messages vocaux, appui pour parler, soundboard, dossiers de serveurs, webhooks (GitHub) et bot de serveur."
+      "text": "Aperçus de liens (YouTube, X, articles), fils dans les salons, notifications par serveur et salon, mentions de rôle, non-lus synchronisés et ligne « Nouveaux messages », sondages, évènements avec rappel, messages vocaux, appui pour parler, soundboard, dossiers de serveurs, webhooks (GitHub) et bot de serveur.",
+      "version": "1.5.0"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T15:46:15Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.4.0",
-      "text": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud."
+      "text": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud.",
+      "version": "1.4.0"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-01T11:42:47Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.3.3",
-      "text": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération."
+      "text": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération.",
+      "version": "1.3.3"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-11-30T23:57:00Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.3.2",
-      "text": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder »."
+      "text": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder ».",
+      "version": "1.3.2"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-11-30T23:46:19Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.3.1",
-      "text": "Écrire comme sur Discord : barre de mise en forme, titres, listes, liens masqués ; suggestions @membre, #salon et :émoji: ; images en spoiler ; nombre de mentions sur les salons ; icône du vocal en haut du serveur ; profil Midcord complet."
+      "text": "Écrire comme sur Discord : barre de mise en forme, titres, listes, liens masqués ; suggestions @membre, #salon et :émoji: ; images en spoiler ; nombre de mentions sur les salons ; icône du vocal en haut du serveur ; profil Midcord complet.",
+      "version": "1.3.1"
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-11-30T23:13:26Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.3.0",
-      "text": "Forums, salons d'annonces (Suivre, Publier), vue modération et journal de modération, bannières de serveur, et façon Nitro offert : émojis et stickers de serveur utilisables partout, super réactions, thème de profil, décorations d'avatar et style du nom."
+      "text": "Forums, salons d'annonces (Suivre, Publier), vue modération et journal de modération, bannières de serveur, et façon Nitro offert : émojis et stickers de serveur utilisables partout, super réactions, thème de profil, décorations d'avatar et style du nom.",
+      "version": "1.3.0"
     },
     {
-      "date": "2026-11-30",
+      "date": "2026-11-30T22:49:16Z",
       "type": "update",
-      "app": "ednid-anime",
-      "title": "Ednid Anime 1.1.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid."
+      "app": "launcher",
+      "version": "1.6.1",
+      "title": "Ednid Factory 1.6.1",
+      "text": "Le bouton Clair / Sombre fonctionne de nouveau."
     },
     {
-      "date": "2026-11-30",
+      "date": "2026-11-30T22:37:21Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.6.0",
+      "title": "Ednid Factory 1.6.0",
+      "text": "Logiciels reliés : un seul compte, thème commun, « Reprendre » et succès Ednid."
+    },
+    {
+      "date": "2026-11-30T22:36:09Z",
       "type": "update",
       "app": "ednid-music",
       "title": "Ednid Music 1.2.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid."
+      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid.",
+      "version": "1.2.0"
     },
     {
-      "date": "2026-11-30",
+      "date": "2026-11-30T22:35:20Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "title": "Ednid Anime 1.1.0",
+      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid.",
+      "version": "1.1.0"
+    },
+    {
+      "date": "2026-11-30T22:34:24Z",
       "type": "update",
       "app": "photoeditor",
       "title": "PhotoDraw 1.1.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun (clair ou sombre), « Édite … » chez tes amis, Reprendre ton dernier projet depuis le launcher."
+      "text": "Relié au launcher : ton compte Ednid, le thème commun (clair ou sombre), « Édite … » chez tes amis, Reprendre ton dernier projet depuis le launcher.",
+      "version": "1.1.0"
     },
     {
-      "date": "2026-11-30",
+      "date": "2026-11-30T18:41:43Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.5.0",
+      "title": "Ednid Factory 1.5.0",
+      "text": "Communauté : ce que font tes amis, fil d’activité, profils, partages et notifications Windows."
+    },
+    {
+      "date": "2026-11-30T18:34:56Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.2.0",
-      "text": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory"
+      "text": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory",
+      "version": "1.2.0"
     },
     {
-      "date": "2026-11-30",
-      "type": "announce",
+      "date": "2026-11-30T17:49:49Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.4.0",
+      "title": "Ednid Factory 1.4.0",
+      "text": "Favoris, collections, tri, vue en grille, options de lancement, raccourcis et démarrage avec Windows."
+    },
+    {
+      "date": "2026-11-30T17:28:44Z",
+      "type": "update",
       "title": "Nouveau : mises à jour automatiques et file de téléchargements",
-      "text": "Les logiciels se mettent à jour tout seuls en arrière-plan et s'installent à leur fermeture. Tu peux aussi installer plusieurs logiciels à la suite, et un téléchargement coupé reprend là où il s'était arrêté. Réglages dans Paramètres."
+      "text": "Les logiciels se mettent à jour tout seuls en arrière-plan et s'installent à leur fermeture. Tu peux aussi installer plusieurs logiciels à la suite, et un téléchargement coupé reprend là où il s'était arrêté. Réglages dans Paramètres.",
+      "app": "launcher",
+      "version": "1.3.0"
     },
     {
-      "date": "2026-11-30",
+      "date": "2026-11-30T16:55:14Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.2.3",
+      "title": "Ednid Factory 1.2.3",
+      "text": "Corrige l’installation de Midcord, Ednid Music et Ednid Anime."
+    },
+    {
+      "date": "2026-11-30T16:34:40Z",
       "type": "update",
       "app": "ednid-chat",
       "title": "Midcord 1.1.4",
-      "text": "Volume des autres réglable jusqu'à 200 %, caméra qui ne se coupe plus toute seule, recadrage de la photo de profil et de la bannière."
+      "text": "Volume des autres réglable jusqu'à 200 %, caméra qui ne se coupe plus toute seule, recadrage de la photo de profil et de la bannière.",
+      "version": "1.1.4"
+    },
+    {
+      "date": "2026-11-30T15:51:20Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.2.2",
+      "title": "Ednid Factory 1.2.2",
+      "text": "Un seul launcher ouvert à la fois."
+    },
+    {
+      "date": "2026-11-30T15:41:30Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.2.1",
+      "title": "Ednid Factory 1.2.1",
+      "text": "Corrige l’installation des logiciels."
+    },
+    {
+      "date": "2026-11-30T15:36:14Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.2.0",
+      "title": "Ednid Factory 1.2.0",
+      "text": "Journal des erreurs, bouton Réparer et retour à la version précédente."
+    },
+    {
+      "date": "2026-11-30T15:13:56Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.1.3",
+      "title": "Ednid Factory 1.1.3",
+      "text": "Paquets au format zip et vérification automatique du catalogue."
+    },
+    {
+      "date": "2026-11-30T14:46:46Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.1.2",
+      "title": "Ednid Factory 1.1.2",
+      "text": "Ednid Chat devient Midcord."
+    },
+    {
+      "date": "2026-11-30T00:11:32Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.1.0",
+      "title": "Ednid Factory 1.1.0",
+      "text": "Mises à jour sûres : les logiciels ouverts sont fermés proprement avant d’être mis à jour."
+    },
+    {
+      "date": "2026-11-29T23:02:12Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.0.2",
+      "title": "Ednid Factory 1.0.2",
+      "text": "Bouton « Afficher » pour un logiciel déjà lancé."
+    },
+    {
+      "date": "2026-11-29T16:12:40Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.0.1",
+      "title": "Ednid Factory 1.0.1",
+      "text": "Plus d’icône cassée pour les logiciels pas encore installés."
     }
   ]
 }

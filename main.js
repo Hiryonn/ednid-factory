@@ -117,6 +117,8 @@ let state = {
     throttleWhilePlaying: true, // limiter le débit quand un logiciel ou un jeu tourne
     throttleMBps: 2, // limite en Mo/s
     newsSeenAt: null, // date de la dernière actualité vue
+    wishlist: [], // liste de souhaits : logiciels et jeux « à venir » (ids)
+    devMode: false, // mode développeur : affiche l'onglet Atelier
     librarySort: 'name', // tri de la bibliothèque : name | lastPlayed | playtime
     libraryView: 'list', // list | grid
     launchAtStartup: false, // lancer Ednid Factory au démarrage de Windows
@@ -160,15 +162,27 @@ function send(channel, payload) {
 // ---------------------------------------------------------------------------
 // Catalogue
 // ---------------------------------------------------------------------------
+// « À venir » : logiciels et jeux annoncés, sans téléchargement. Rangés à part dans catalog.json
+// (clé "upcoming") pour que les anciennes versions du launcher les ignorent.
+function upcomingOf(data, apps) {
+  const released = new Set(apps.map((a) => a && a.id));
+  return (Array.isArray(data.upcoming) ? data.upcoming : [])
+    .filter((u) => u && typeof u.id === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(u.id) && typeof u.name === 'string' && !released.has(u.id))
+    .map((u) => ({ ...u, kind: u.kind === 'game' ? 'game' : 'software', upcoming: true }));
+}
+
 async function getCatalog() {
   try {
-    const res = await fetch(CATALOG_URL, { cache: 'no-store' });
+    // ?t= : contourne le cache de raw.githubusercontent.com (sinon une nouvelle version met jusqu'à 5 min à apparaître)
+    const res = await fetch(`${CATALOG_URL}${CATALOG_URL.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    return { source: 'online', apps: data.apps || [] };
+    const apps = data.apps || [];
+    return { source: 'online', apps, upcoming: upcomingOf(data, apps), at: new Date().toISOString() };
   } catch {
-    const raw = await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8');
-    return { source: 'local', apps: JSON.parse(raw).apps || [] };
+    const data = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8'));
+    const apps = data.apps || [];
+    return { source: 'local', apps, upcoming: upcomingOf(data, apps), at: new Date().toISOString() };
   }
 }
 
@@ -195,7 +209,8 @@ async function getNews() {
       type: ['update', 'new', 'announce', 'beta'].includes(n.type) ? n.type : 'announce',
       title: String(n.title),
       text: typeof n.text === 'string' ? n.text : '',
-      app: typeof n.app === 'string' ? n.app : null,
+      app: typeof n.app === 'string' ? n.app : null, // id du catalogue, ou "launcher" pour Ednid Factory
+      version: typeof n.version === 'string' && /^\d+\.\d+\.\d+/.test(n.version) ? n.version : null,
       link: typeof n.link === 'string' && /^https:\/\//.test(n.link) ? n.link : null,
     }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -2140,9 +2155,14 @@ ipcMain.handle('open-external', (_e, url) => {
 });
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves', 'wishlist', 'devMode'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
+  // Liste de souhaits : identifiants du catalogue, sans doublon
+  if (key === 'wishlist') {
+    if (!Array.isArray(value)) return state.settings;
+    value = [...new Set(value.filter((x) => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,99}$/.test(x)))].slice(0, 200);
+  }
   if (key === 'librarySort' && !['name', 'lastPlayed', 'playtime'].includes(value)) return state.settings;
   if (key === 'libraryView' && !['list', 'grid'].includes(value)) return state.settings;
   state.settings[key] = value;

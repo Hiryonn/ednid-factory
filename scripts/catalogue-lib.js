@@ -50,6 +50,9 @@ async function sha256Of(url, assetInfo) {
  * version normale ; une version normale au moins aussi récente retire la pré-version.
  * tag = null -> dernière Release. Renvoie { entry, before, asset, beta } ; écrit le fichier.
  */
+/** « 2026-12-02T17:42:10Z » : date et heure, sans les millisecondes. */
+const isoSeconds = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
 async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const fs = require('fs');
   const data = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
@@ -72,7 +75,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const version = rel.tag_name.replace(/^v/, '');
   const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(asset.name)}`;
   const sha256 = await sha256Of(download, asset);
-  const date = String(rel.published_at || rel.created_at || new Date().toISOString()).slice(0, 10);
+  // date ET heure de publication (affichées dans la Boutique et les Actualités)
+  const date = isoSeconds(rel.published_at || rel.created_at || new Date());
   const isBeta = !!opts.beta || V.isPrerelease(version);
 
   let before;
@@ -110,7 +114,7 @@ function addNews(newsFile, item) {
   } catch {
     /* fichier absent : créé */
   }
-  const n = { date: new Date().toISOString().slice(0, 10), type: 'announce', ...item };
+  const n = { date: isoSeconds(new Date()), type: 'announce', ...item };
   data.items = [n, ...data.items.filter((x) => !(x && x.app && x.app === n.app && x.title === n.title))].slice(0, 40);
   fs.writeFileSync(newsFile, JSON.stringify(data, null, 2) + '\n');
   return n;

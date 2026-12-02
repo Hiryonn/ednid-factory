@@ -47,6 +47,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem Actualité « Ednid Factory X.Y.Z » dans l'onglet Actualités du launcher
+call node scripts\actu-launcher.js "%MSG%"
+git add news.json
+git commit -q -m "Actualités : nouvelle version du launcher" >nul 2>nul
+
 echo  [3/3] Envoi sur GitHub...
 git push
 if errorlevel 1 goto :pusherr

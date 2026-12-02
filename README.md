@@ -60,9 +60,31 @@ Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le cont
 
 > Version 1.5 : il faut **relancer** `supabase/launcher.sql` pour créer les tables de la communauté. Tant que ce n'est pas fait, le launcher fonctionne mais l'onglet Activité affiche un avertissement.
 
+> Version 1.7 : exécute aussi **`supabase/avis.sql`** (même méthode, une seule fois) pour les avis de tes amis. Sans lui, la carte « Avis de tes amis » indique simplement que la base n'est pas encore à jour.
+
+## Boutique
+
+- **Toujours à jour** : le catalogue est relu à chaque ouverture de la Boutique (au plus toutes les 20 s), toutes les heures, et avec le bouton **↻ Actualiser**. Une nouvelle version publiée apparaît sans redémarrer le launcher.
+- **Pages des logiciels** : galerie de captures (clic pour agrandir), vidéo, configuration requise et historique des versions. Les captures sont rangées dans `media/boutique/` du dépôt.
+- **Avis de tes amis** : une note de 1 à 5 étoiles et un petit mot (300 caractères) sur la page d'un logiciel ou d'un jeu du catalogue, comme les recommandations de Steam. Visibles par toi et tes amis seulement (règle imposée par la base). La note moyenne de tes amis s'affiche aussi sur les vignettes de la Boutique. Il faut avoir installé le logiciel pour donner son avis.
+- **Bientôt disponible et liste de souhaits** : les logiciels et jeux annoncés (`upcoming` dans `catalog.json`) ont leur page avec captures et date de sortie prévue. *♡ Ajouter à ma liste de souhaits* : à la sortie, une notification Windows te prévient et il est retiré de la liste.
+
+## Actualités
+
+Onglet **Actualités** : tout ce qui sort, du plus récent au plus ancien, groupé par jour avec **l'heure de sortie** :
+- les nouvelles versions d'**Ednid Factory** (ajoutées à `news.json` par `publier-mise-a-jour.bat`) ;
+- les logiciels qui **arrivent** dans la Boutique et chacune de leurs **mises à jour** (lues dans `catalog.json`, avec le détail des changements) ;
+- les **annonces** de `news.json`.
+
+Filtres *Tout / Boutique / Ednid Factory / Annonces*, repère « Nouveau » depuis ta dernière visite (point bleu sur l'onglet). Les dates de `catalog.json` et de `news.json` contiennent l'heure (`2026-12-02T17:42:10Z`) ; une date seule (`2026-12-02`) reste acceptée.
+
+## Mode développeur
+
+*Paramètres → Développeur → Mode développeur* affiche l'onglet **Atelier** (jeux créés avec les éditeurs, publication de tes jeux). Il est masqué par défaut.
+
 ## Communauté
 
-- **Onglet Activité** : « Partagé avec toi », ce que font tes amis **en ce moment** (avec **Rejoindre** pour les jeux qui le permettent), et le **fil d'activité** des 14 derniers jours : installations, sessions de plus de 5 min (« Sam a joué 1 h 20 à Mon fangame »), nouveaux jeux créés, succès.
+- **Onglet Amis** : la liste de tes amis, puis « Partagé avec toi », ce que font tes amis **en ce moment** (avec **Rejoindre** pour les jeux qui le permettent), et le **fil d'activité** des 14 derniers jours : installations, sessions de plus de 5 min (« Sam a joué 1 h 20 à Mon fangame »), nouveaux jeux créés, succès.
 - **Présence détaillée** : les logiciels peuvent dire ce que tu fais (« Édite la carte 3 », « Écoute Shadow is the Light », « Regarde Frieren S1 É4 »). Affiché dans le launcher et dans Midcord (liste d'amis, messages privés, membres, carte de profil).
 - **Notifications Windows** : ami connecté, demande d'ami reçue ou acceptée, mise à jour disponible (logiciels et launcher), jeu partagé avec toi. Chaque type se coupe dans *Paramètres → Notifications*. Elles s'affichent quand le launcher est ouvert mais pas au premier plan ; au premier plan, c'est un simple message en bas.
 - **Profil** : temps total, logiciels préférés, jeux créés, vitrine de 6 succès au choix (bouton *Choisir*), puis la bibliothèque. Clique sur ton nom en haut à droite pour le voir.
@@ -209,6 +231,30 @@ Pour mettre seulement le catalogue à jour depuis une Release existante : `node 
   }
 }
 ```
+
+### Logiciels et jeux « à venir »
+
+Annonce un logiciel ou un jeu avant sa sortie dans la liste `upcoming`, à côté de `apps` (les anciennes versions du launcher l'ignorent) :
+
+```json
+{
+  "apps": [ … ],
+  "upcoming": [
+    {
+      "id": "tactical-emblem",          // le même id servira dans "apps" à la sortie
+      "kind": "game",
+      "name": "Tactical Emblem",
+      "tagline": "…",
+      "description": "…",
+      "expected": "2027-03",            // 2027-03-01, 2027-03 ou un texte : « Printemps 2027 »
+      "color": "#b45309",
+      "screenshots": [ … ], "video": "…", "requirements": { … }
+    }
+  ]
+}
+```
+
+Pas de téléchargement : à la sortie, retire l'entrée de `upcoming` et ajoute-la à `apps` avec le **même `id`**. Les joueurs qui l'avaient dans leur liste de souhaits sont prévenus.
 
 Obligatoires : `id`, `kind`, `name`, `version`, `download`, `executable`, `sha256`. Le lien doit viser une version précise (`/releases/download/vX.Y.Z/`), pas `latest` : sinon l'empreinte ne correspondrait plus dès la version suivante. Les captures et la vidéo doivent être en `https://` (par exemple des images ajoutées à une Release ou à un dossier `docs/` du dépôt, lien « raw »).
 
