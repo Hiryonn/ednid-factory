@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T15:41:50Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.8.2",
+      "title": "Ednid Factory 1.8.2",
+      "text": "Correction : les mises à jour des logiciels ne restent plus bloquées sur « Installation »."
+    },
+    {
       "date": "2026-12-04T15:02:24Z",
       "type": "update",
       "app": "launcher",
@@ -311,14 +319,6 @@
       "version": "1.1.2",
       "title": "Ednid Factory 1.1.2",
       "text": "Ednid Chat devient Midcord."
-    },
-    {
-      "date": "2026-11-30T00:11:32Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.1.0",
-      "title": "Ednid Factory 1.1.0",
-      "text": "Mises à jour sûres : les logiciels ouverts sont fermés proprement avant d’être mis à jour."
     }
   ]
 }

@@ -684,7 +684,47 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Suppression tolérante : Windows bloque parfois un fichier un court instant
 // (antivirus, Explorateur, processus qui se ferme) -> EBUSY / ENOTEMPTY / EPERM.
-function removeDir(dir) {
+// Sous Windows, la suppression se fait dans un processus à part (« rd /s /q ») :
+// dans Electron, fs.rm passe par le fs qui ouvre les .asar comme des dossiers et pouvait
+// échouer (EPERM sur des .txt) ou ne jamais rendre la main (installation bloquée).
+function removeDirWin(dir) {
+  return new Promise((resolve, reject) => {
+    if (!fs.existsSync(dir)) return resolve();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (!fs.existsSync(dir)) return resolve();
+      const e = new Error(`EBUSY: impossible de supprimer ${dir}`);
+      e.code = 'EBUSY';
+      reject(e);
+    };
+    const p = spawn('cmd.exe', ['/d', '/s', '/c', `rd /s /q "${dir}"`], { windowsHide: true, windowsVerbatimArguments: true });
+    const timer = setTimeout(() => {
+      try {
+        p.kill();
+      } catch {
+        /* déjà fini */
+      }
+      finish();
+    }, 120000);
+    p.on('error', finish);
+    p.on('close', finish);
+  });
+}
+
+async function removeDir(dir) {
+  if (process.platform === 'win32') {
+    for (let i = 1; ; i++) {
+      try {
+        return await removeDirWin(dir);
+      } catch (e) {
+        if (i >= 4) throw e;
+        await sleep(500 * i); // antivirus ou indexation : on laisse Windows libérer les fichiers
+      }
+    }
+  }
   return fsp.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }
 
