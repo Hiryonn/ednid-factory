@@ -881,8 +881,8 @@
     // Succès Ednid : à travers les logiciels (compteurs envoyés par sdk/ednid-link.js)
     { key: 'ef:music-10h', icon: '🎵', name: "À l'écoute", desc: '10 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 36000 },
     { key: 'ef:music-100h', icon: '🎧', name: 'Mélomane', desc: '100 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 360000 },
-    { key: 'ef:anime-100ep', icon: '🍿', name: 'Marathon', desc: '100 épisodes regardés dans Ednid Anime', test: (x) => x.episodes >= 100 },
-    { key: 'ef:anime-10', icon: '📺', name: 'Otaku', desc: '10 animés terminés dans Ednid Anime', test: (x) => x.seriesCompleted >= 10 },
+    { key: 'ef:anime-100ep', icon: '🍿', name: 'Marathon', desc: '100 épisodes regardés dans AniWatch', test: (x) => x.episodes >= 100 },
+    { key: 'ef:anime-10', icon: '📺', name: 'Otaku', desc: '10 animés terminés dans AniWatch', test: (x) => x.seriesCompleted >= 10 },
     { key: 'ef:photodraw-50', icon: '🖌', name: 'Artiste', desc: '50 images exportées dans PhotoDraw', test: (x) => x.exports >= 50 },
     { key: 'ef:published', icon: '📦', name: 'Premier jeu publié', desc: 'Partager un de ses jeux (lien ou Atelier)', test: (x) => x.published >= 1 },
   ];

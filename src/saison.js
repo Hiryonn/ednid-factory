@@ -372,7 +372,7 @@
     const maxApp = Math.max(1, ...w.apps.map((a) => a.seconds));
     const tiles = [
       w.musicSeconds ? ['🎧', fmtH(w.musicSeconds), 'de musique dans Spot-On'] : null,
-      w.animeCompleted ? ['📺', plural(w.animeCompleted, 'animé terminé', 'animés terminés'), w.episodes ? plural(w.episodes, 'épisode', 'épisodes') + ' en tout' : 'dans Ednid Anime'] : w.episodes ? ['🍿', plural(w.episodes, 'épisode', 'épisodes'), 'dans Ednid Anime'] : null,
+      w.animeCompleted ? ['📺', plural(w.animeCompleted, 'animé terminé', 'animés terminés'), w.episodes ? plural(w.episodes, 'épisode', 'épisodes') + ' en tout' : 'dans AniWatch'] : w.episodes ? ['🍿', plural(w.episodes, 'épisode', 'épisodes'), 'dans AniWatch'] : null,
       w.exports ? ['🖌', plural(w.exports, 'image exportée', 'images exportées'), 'dans PhotoDraw'] : null,
       w.messages != null ? ['💬', plural(w.messages, 'message', 'messages'), 'envoyés dans Midcord'] : null,
       w.activeDays ? ['📅', plural(w.activeDays, 'jour actif', 'jours actifs'), w.bestStreak > 1 ? `série record : ${w.bestStreak} jours` : ''] : null,

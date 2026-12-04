@@ -61,8 +61,12 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const cur = parseReleaseUrl(entry.download);
   if (!cur) throw new Error(`Le lien actuel de « ${id} » n'est pas une Release GitHub : corrige-le à la main une première fois.`);
 
+  // Logiciel renommé (ex. Ednid Anime -> AniWatch) : nom et .exe suivent le nouveau paquet.
+  // opts.name / opts.executable viennent du package.json du logiciel (publier-logiciel.js).
+  const newName = opts.name && opts.name !== entry.name ? opts.name : null;
+  const newExe = opts.executable && opts.executable !== entry.executable ? opts.executable : null;
   // Fichier à chercher : <Nom>-win.zip (modèle release.yml), sinon le nom actuel
-  const zipName = `${(entry.name || '').trim().replace(/\s+/g, '-')}-win.zip`;
+  const zipName = `${(opts.name || entry.name || '').trim().replace(/\s+/g, '-')}-win.zip`;
   let { rel, asset } = await findAsset({ ...cur, tag: tag || null, asset: zipName });
   if (!rel) throw new Error(`Release ${tag || 'la plus récente'} introuvable dans ${cur.owner}/${cur.repo}`);
   if (!asset) asset = (rel.assets || []).find((a) => a.name === cur.asset) || null;
@@ -87,6 +91,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
     entry.beta = { version, download, sha256, changelog: changelog || (entry.beta && entry.beta.changelog) || '', date };
     if (opts.media && opts.media.length) entry.beta.media = opts.media;
     if (patch) entry.beta.patch = patch;
+    // la version normale garde son .exe ; seule la version de test change de nom
+    if (newExe) entry.beta.executable = newExe;
   } else {
     before = entry.version;
     if (entry.version && entry.version !== version) {
@@ -107,6 +113,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
     else if (changelog) delete entry.media; // captures de la version précédente : restées dans history
     if (patch) entry.patch = patch;
     else delete entry.patch;
+    if (newName) entry.name = newName;
+    if (newExe) entry.executable = newExe;
     if (entry.beta && V.compare(entry.beta.version, version) <= 0) delete entry.beta; // la version normale l'a rattrapée
   }
   fs.writeFileSync(catalogFile, JSON.stringify(data, null, 2) + '\n');

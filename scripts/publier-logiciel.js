@@ -67,11 +67,13 @@ function readApp() {
   let name = (/^\s*APP_NAME:\s*['"]?([^'"\n]*?)['"]?\s*$/m.exec(fs.readFileSync(wf, 'utf8')) || [])[1] || '';
   let version = null;
   let source = null;
+  let executable = null; // logiciels electron-builder : « <productName>.exe »
   if (fs.existsSync(pkgFile)) {
     const p = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
     version = p.version;
     source = 'package.json';
     if (!name) name = p.productName || p.name;
+    if (p.build && (p.build.productName || p.productName)) executable = `${p.build.productName || p.productName}.exe`;
   } else if (fs.existsSync(verFile)) {
     version = fs.readFileSync(verFile, 'utf8').trim();
     source = 'VERSION';
@@ -82,7 +84,7 @@ function readApp() {
   const url = git(APP_DIR, ['remote', 'get-url', 'origin']).out;
   const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/i.exec(url);
   if (!m) fail(`Le dépôt n'est pas relié à GitHub (origin = ${url || 'aucun'}).`);
-  return { name, version, source, owner: m[1], repo: m[2] };
+  return { name, version, source, executable, owner: m[1], repo: m[2] };
 }
 
 function findEntry(appInfo) {
@@ -195,6 +197,7 @@ async function main() {
   const zipName = `${appInfo.name.replace(/\s+/g, '-')}-win.zip`;
   console.log(`  Logiciel  : ${c.b(appInfo.name)} (${appInfo.owner}/${appInfo.repo})`);
   console.log(`  Version   : ${appInfo.version}  ·  catalogue : ${entry.version} (id « ${entry.id} »)\n`);
+  if (entry.name !== appInfo.name) console.log(c.y(`  Nouveau nom : « ${entry.name} » devient « ${appInfo.name} » dans le catalogue (id inchangé).\n`));
 
   // Les deux dépôts doivent être sur main et à jour
   for (const [dir, label] of [[APP_DIR, appInfo.name], [EF_DIR, 'ednid-factory']]) {
@@ -280,7 +283,8 @@ async function main() {
 
     // 4. Catalogue
     console.log('  [4/4] Mise à jour du catalogue…');
-    const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog, { beta: isTest });
+    // Logiciel renommé : le catalogue prend le nouveau nom et le nouveau .exe avec cette version
+    const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog, { beta: isTest, name: appInfo.name, executable: appInfo.executable });
     // Actualité dans le launcher (les versions de test restent discrètes)
     const hadNews = fs.existsSync(NEWS);
     if (!isTest) addNews(NEWS, { type: 'update', app: upd.id, version: upd.version, title: `${upd.name} ${next}`, text: changelog, date: upd.date });

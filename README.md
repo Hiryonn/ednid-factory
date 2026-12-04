@@ -146,7 +146,7 @@ Autre langage (PhotoDraw en Go…) : `POST http://127.0.0.1:47615/v1/activity` a
 
 ## Relier un logiciel au launcher (compte, thème, Reprendre, succès Ednid)
 
-Ednid Music, Ednid Anime et PhotoDraw sont reliés au launcher quand il les lance :
+Ednid Music, AniWatch et PhotoDraw sont reliés au launcher quand il les lance :
 - **Compte unique** : ils reconnaissent l'utilisateur connecté au launcher (nom et avatar affichés, pseudo des playlists d'Ednid Music), sans nouvelle connexion.
 - **Thème et couleur d'accent communs** : *Paramètres → Apparence* (sombre ou clair, 6 couleurs ou celle de chaque logiciel). Appliqués en direct. Seul le français existe pour l'instant.
 - **Reprendre** : sur l'accueil de la bibliothèque (vue en grille) et sur la page de chaque logiciel, le dernier élément ouvert (playlist ou morceau, épisode, projet PhotoDraw). Un clic relance le logiciel au bon endroit.

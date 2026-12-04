@@ -20,7 +20,7 @@
     {
       "id": "episodes-6",
       "title": "6 épisodes cette semaine",
-      "description": "Regarder 6 épisodes en entier dans Ednid Anime.",
+      "description": "Regarder 6 épisodes en entier dans AniWatch.",
       "icon": "🍿",
       "metric": "stat:anime_episodes_completed",
       "goal": 6,
