@@ -62,6 +62,8 @@ Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le cont
 
 > Version 1.7 : exécute aussi **`supabase/avis.sql`** (même méthode, une seule fois) pour les avis de tes amis. Sans lui, la carte « Avis de tes amis » indique simplement que la base n'est pas encore à jour.
 
+> AniRate : exécute **`supabase/anirate.sql`** (même méthode, une seule fois) pour les listes d'animés en ligne (une liste par compte, visible par toi et tes amis). Sans lui, AniRate garde la liste sur le PC.
+
 > Version 1.8 : **relance** `supabase/launcher.sql` pour créer les tables `launcher_challenges` (défis et classement entre amis) et `launcher_wrapped` (récap partagé dans Midcord).
 
 ## Saison : défis entre amis et Ednid Wrapped
@@ -146,7 +148,7 @@ Autre langage (PhotoDraw en Go…) : `POST http://127.0.0.1:47615/v1/activity` a
 
 ## Relier un logiciel au launcher (compte, thème, Reprendre, succès Ednid)
 
-Ednid Music, AniWatch et PhotoDraw sont reliés au launcher quand il les lance :
+Spot-On (Ednid Music), AniWatch, AniRate et PhotoDraw sont reliés au launcher quand il les lance :
 - **Compte unique** : ils reconnaissent l'utilisateur connecté au launcher (nom et avatar affichés, pseudo des playlists d'Ednid Music), sans nouvelle connexion.
 - **Thème et couleur d'accent communs** : *Paramètres → Apparence* (sombre ou clair, 6 couleurs ou celle de chaque logiciel). Appliqués en direct. Seul le français existe pour l'instant.
 - **Reprendre** : sur l'accueil de la bibliothèque (vue en grille) et sur la page de chaque logiciel, le dernier élément ouvert (playlist ou morceau, épisode, projet PhotoDraw). Un clic relance le logiciel au bon endroit.
@@ -174,7 +176,7 @@ Pour un nouveau logiciel Electron :
 3. Dans la page, charge `sdk/ednid-ui.js` puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
 4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`).
 
-Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`.
+Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`, `anirate_completed` (animés passés en « Terminé » dans AniRate).
 
 Pour les tops d'Ednid Wrapped, passe aussi le nom de l'élément : `ednid.stat('music_seconds', 30, 'Titre — Artiste')` (Spot-On le fait déjà), `ednid.stat('anime_series_completed', 1, 'Nom de l'animé')`. Même chose en HTTP avec le champ `item` de `/v1/stat` (120 caractères au plus).
 
