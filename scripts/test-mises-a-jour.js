@@ -1,6 +1,7 @@
 // Banc d'essai : node scripts/test-mises-a-jour.js (Linux/macOS, nécessite zip et unzip)
 // File de téléchargements, reprise après coupure, débit limité, mises à jour
-// automatiques (logiciel fermé / ouvert), canal bêta, place disque, actualités.
+// automatiques (logiciel fermé / ouvert), canal bêta, place disque, actualités,
+// mises à jour légères (paquet des fichiers modifiés), notes de version, hors ligne.
 const Module = require('module');
 const path = require('path'), fs = require('fs'), http = require('http'), os = require('os'), crypto = require('crypto');
 const { execSync } = require('child_process');
@@ -41,8 +42,12 @@ let catalog = { apps: [] };
 const news = { items: [{ date: '2026-11-01', type: 'update', app: 'foo', title: 'Foo 2.0.0', text: 'Nouveau' }, { date: 'pas une date', title: 'ignorée' }, { date: '2026-11-20', type: 'zzz', title: 'Annonce', link: 'javascript:alert(1)' }] };
 let cutOnce = new Set(); // fichiers dont la première réponse est coupée à mi-chemin
 const rangeSeen = [];
+const served = []; // fichiers demandés au serveur
+let catalogDown = false; // simule GitHub injoignable
 const srv = http.createServer((q, r) => {
   const name = path.basename(q.url.split('?')[0]);
+  served.push(name);
+  if (catalogDown && /\.json$/.test(name)) { r.statusCode = 503; return r.end(); }
   if (name === 'catalog.json') return r.end(JSON.stringify(catalog));
   if (name === 'news.json') return r.end(JSON.stringify(news));
   const f = path.join(ROOT, name);
@@ -217,6 +222,76 @@ srv.listen(0, async () => {
   const t1 = Date.now();
   r = await handlers.install(null, entry('bar', 'Bar.exe', '1.0.0', bar1));
   ok(r.ok && Date.now() - t1 < dt, `sans limite : plus rapide (${Date.now() - t1} ms)`);
+
+  // --- Mise à jour légère : seulement les fichiers modifiés
+  await handlers['set-setting'](null, 'autoUpdate', true);
+  delete process.env.FOO_SLEEP;
+  const asar1 = big(400 * 1024);
+  const dll = big(500 * 1024);
+  const pat1 = mkzip('pat1', { 'P.exe': '#!/bin/sh\nexit 0\n', 'resources/app.asar': asar1, 'lib.dll': dll, 'old.txt': 'ancien' });
+  const asar2 = big(400 * 1024);
+  const files2 = { 'P.exe': '#!/bin/sh\nexit 0\n', 'resources/app.asar': asar2, 'lib.dll': dll, 'nouveau/new.txt': 'nouveau' };
+  const pat2 = mkzip('pat2', files2);
+  const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+  const list2 = Object.fromEntries(Object.entries(files2).map(([f, c]) => [f, { size: Buffer.byteLength(c), sha256: sha(Buffer.from(c)) }]));
+  const patchZip = mkzip('pat-patch-1.0.0', { 'resources/app.asar': asar2, 'nouveau/new.txt': 'nouveau', '.ednid-patch.json': JSON.stringify({ from: '1.0.0', to: '2.0.0', files: list2 }) });
+  const patch = { from: '1.0.0', download: base + patchZip.name, sha256: patchZip.sha, size: '1 Mo' };
+  r = await handlers.install(null, entry('pat', 'P.exe', '1.0.0', pat1));
+  ok(r.ok, 'logiciel « pat » 1.0.0 installé');
+  served.length = 0;
+  r = await handlers.install(null, entry('pat', 'P.exe', '2.0.0', pat2, { patch }));
+  s = await get();
+  const pdir = s.installed.pat.path;
+  ok(r.ok && s.installed.pat.version === '2.0.0', 'mise à jour 2.0.0 installée ' + (r.error || ''));
+  ok(served.includes(patchZip.name) && !served.includes(pat2.name), 'seul le paquet léger est téléchargé (' + served.filter((x) => /\.zip$/.test(x)).join(', ') + ')');
+  ok(fs.readFileSync(path.join(pdir, 'resources/app.asar')).equals(asar2) && fs.readFileSync(path.join(pdir, 'lib.dll')).equals(dll), 'fichiers modifiés remplacés, fichiers inchangés gardés');
+  ok(!fs.existsSync(path.join(pdir, 'old.txt')) && fs.existsSync(path.join(pdir, 'nouveau/new.txt')), 'fichier retiré supprimé, nouveau fichier ajouté');
+  ok(s.installed.pat.sha256 === pat2.sha, 'empreinte du paquet complet gardée (pour « Réparer »)');
+  ok(s.journal.pat.some((j) => /mise à jour légère \(2 fichiers sur 4/.test(j.message)), 'journal : « mise à jour légère »');
+  const man = JSON.parse(fs.readFileSync(path.join(pdir, '.ednid-manifest.json'), 'utf8'));
+  ok(Object.keys(man.files).length === 4 && man.version === '2.0.0', 'liste des fichiers à jour (Réparer)');
+  r = await handlers.repair(null, { id: 'pat', name: 'Pat' }, {});
+  ok(r.ok && r.intact, 'Réparer : tout est intact après la mise à jour légère');
+  ok(s.installed.pat.previous?.version === '1.0.0' && fs.existsSync(path.join(s.installed.pat.previous.path, 'old.txt')), 'version 1.0.0 gardée de côté');
+
+  // --- Notes de version : « Mise à jour installée » jusqu'à « Vu »
+  ok(s.installed.pat.notesUnseen === true && s.installed.pat.notesFrom === '1.0.0', 'notes de la mise à jour à afficher (depuis 1.0.0)');
+  await handlers['notes-seen'](null, 'pat');
+  s = await get();
+  ok(!s.installed.pat.notesUnseen, 'notes marquées comme vues');
+
+  // --- Paquet léger abîmé (fichier local modifié) : repli sur le paquet complet
+  r = await handlers.rollback(null, 'pat', {});
+  s = await get();
+  ok(r.ok && s.installed.pat.version === '1.0.0', 'retour à 1.0.0');
+  fs.writeFileSync(path.join(s.installed.pat.path, 'lib.dll'), 'abîmé');
+  served.length = 0;
+  r = await handlers.install(null, entry('pat', 'P.exe', '2.0.0', pat2, { patch }));
+  s = await get();
+  ok(r.ok && served.includes(patchZip.name) && served.includes(pat2.name), 'fichier local abîmé : paquet léger refusé, paquet complet téléchargé');
+  ok(fs.readFileSync(path.join(s.installed.pat.path, 'lib.dll')).equals(dll), 'version complète correcte');
+  ok(s.journal.pat.some((j) => /Mise à jour légère impossible/.test(j.message)), 'journal : repli expliqué');
+
+  // --- Mise à jour automatique en arrière-plan : paquet léger gardé en attente
+  await handlers.rollback(null, 'pat', {});
+  await handlers.install(null, entry('pat', 'P.exe', '1.0.0', pat1)); // version propre
+  catalog = { apps: [entry('pat', 'P.exe', '2.0.0', pat2, { patch })] };
+  served.length = 0;
+  await handlers['auto-update-check']();
+  ok(await until(async () => (await get()).installed.pat.version === '2.0.0'), 'mise à jour automatique légère installée');
+  ok(served.includes(patchZip.name) && !served.includes(pat2.name), 'arrière-plan : seul le paquet léger est téléchargé');
+
+  // --- Hors ligne : dernier catalogue reçu, avec sa date
+  let cat = await handlers['get-catalog'](null, {});
+  ok(cat.source === 'online', 'catalogue en ligne');
+  catalogDown = true;
+  cat = await handlers['get-catalog'](null, {});
+  ok(cat.source === 'cache' && cat.offline && cat.apps.some((a) => a.id === 'pat') && !Number.isNaN(Date.parse(cat.at)), 'hors ligne : dernier catalogue reçu, daté (' + cat.at + ')');
+  cat = await handlers['get-catalog'](null, { cachedOnly: true });
+  ok(cat.source === 'cache' && !cat.offline, 'démarrage : catalogue gardé sans attendre le réseau');
+  const nw = await handlers['get-news'](null, {});
+  ok(nw.source === 'cache' && nw.items.length === 2, 'hors ligne : actualités gardées');
+  catalogDown = false;
 
   srv.close();
   process.exit();

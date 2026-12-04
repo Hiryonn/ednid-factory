@@ -52,7 +52,9 @@
         sha256: b.sha256,
         executable: b.executable || app.executable,
         changelog: b.changelog || '',
+        media: Array.isArray(b.media) ? b.media : [],
         date: b.date || null,
+        patch: b.patch || null, // paquet léger (fichiers modifiés seulement), voir main.js
         isBeta: true,
       };
     }
@@ -62,7 +64,9 @@
       sha256: app.sha256,
       executable: app.executable,
       changelog: app.changelog || '',
+      media: Array.isArray(app.media) ? app.media : [],
       date: app.date || null,
+      patch: app.patch || null,
       isBeta: false,
     };
   }

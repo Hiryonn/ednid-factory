@@ -36,6 +36,8 @@ const CATALOG_URL =
   process.env.EDNID_CATALOG_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/catalog.json';
 // Fil d'actualités affiché en haut de la Boutique (news.json du dépôt, même principe)
 const NEWS_URL = process.env.EDNID_NEWS_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/news.json';
+// Défis de la saison (challenges.json du dépôt, même principe)
+const CHALLENGES_URL = process.env.EDNID_CHALLENGES_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/challenges.json';
 
 const USER_DIR = app.getPath('userData');
 const STATE_FILE = path.join(USER_DIR, 'library.json');
@@ -131,7 +133,14 @@ let state = {
   appStats: {}, // compteurs envoyés par les logiciels (succès Ednid) : id -> { clé -> nombre }
   appAchievements: {}, // succès envoyés par les logiciels (sdk/ednid-presence.js) : id -> { succès -> { name, description, at } }
   knownGames: null, // jeux exportés déjà vus (pour annoncer les nouveaux dans le fil)
+  lastRunVersion: null, // version du launcher au dernier démarrage (bandeau « Mise à jour installée »)
+  // Défis de la saison et « Ednid Wrapped » : compteurs jour par jour (400 jours gardés)
+  daily: {}, // 'AAAA-MM-JJ' -> { t: { id du logiciel: secondes }, s: { compteur: nombre } }
+  tops: {}, // 'AAAA' -> { compteur: { « Titre — Artiste »: nombre } } (morceaux les plus écoutés…)
+  challengesDone: {}, // défis réussis : id -> { title, description, icon, season, at }
 };
+// Launcher mis à jour depuis le dernier démarrage : { from, to } (notes affichées une fois)
+let launcherUpdated = null;
 let exportedGames = []; // jeux détectés dans gamesDir
 
 async function loadState() {
@@ -143,10 +152,47 @@ async function loadState() {
     state.pendingUpdates = state.pendingUpdates || {};
     state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
     state.shared = Array.isArray(state.shared) ? state.shared : [];
-    for (const k of ['published', 'achievements', 'appAchievements', 'cloudSaves', 'resume', 'appStats']) state[k] = state[k] && typeof state[k] === 'object' ? state[k] : {};
+    for (const k of ['published', 'achievements', 'appAchievements', 'cloudSaves', 'resume', 'appStats', 'daily', 'tops', 'challengesDone']) state[k] = state[k] && typeof state[k] === 'object' ? state[k] : {};
+    pruneDaily();
     state.collections = Array.isArray(state.collections) ? state.collections : [];
   } catch {
     /* premier lancement */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Compteurs du jour (défis de la saison, Ednid Wrapped)
+// ---------------------------------------------------------------------------
+const pad2 = (n) => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const DAILY_KEEP_DAYS = 400;
+const TOP_KEEP = 300; // éléments gardés par compteur et par an
+
+function pruneDaily() {
+  const limit = dayKey(new Date(Date.now() - DAILY_KEEP_DAYS * 86400000));
+  for (const k of Object.keys(state.daily)) if (k < limit) delete state.daily[k];
+  const minYear = new Date().getFullYear() - 2;
+  for (const y of Object.keys(state.tops)) if (Number(y) < minYear) delete state.tops[y];
+}
+
+/** kind : 't' (temps d'utilisation d'un logiciel, en secondes) ou 's' (compteur envoyé par un logiciel) */
+function addDaily(kind, key, n, at = new Date()) {
+  if (!(n > 0) || !key) return;
+  const day = (state.daily[dayKey(at)] = state.daily[dayKey(at)] || { t: {}, s: {} });
+  const b = (day[kind] = day[kind] || {});
+  b[key] = Math.round(((b[key] || 0) + n) * 100) / 100;
+}
+
+function addTop(key, item, n, at = new Date()) {
+  if (!(n > 0) || !item) return;
+  const y = String(at.getFullYear());
+  const year = (state.tops[y] = state.tops[y] || {});
+  const list = (year[key] = year[key] || {});
+  list[item] = Math.round(((list[item] || 0) + n) * 100) / 100;
+  const names = Object.keys(list);
+  if (names.length > TOP_KEEP + 100) {
+    names.sort((a, b) => list[b] - list[a]);
+    for (const x of names.slice(TOP_KEEP)) delete list[x];
   }
 }
 
@@ -171,35 +217,121 @@ function upcomingOf(data, apps) {
     .map((u) => ({ ...u, kind: u.kind === 'game' ? 'game' : 'software', upcoming: true }));
 }
 
-async function getCatalog() {
+// ---------------------------------------------------------------------------
+// Hors ligne : le dernier catalogue (et les actualités) reçus sont gardés sur le PC,
+// avec leur date. Sans réseau, on les affiche tout de suite au lieu d'attendre.
+// ---------------------------------------------------------------------------
+const NET_TIMEOUT = 8000; // au-delà, le réseau est considéré comme absent
+const cacheFile = (name) => path.join(USER_DIR, `${name}-cache.json`);
+
+async function fetchJson(url) {
+  // ?t= : contourne le cache de raw.githubusercontent.com (sinon une nouvelle version met jusqu'à 5 min à apparaître)
+  const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(NET_TIMEOUT) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function readCache(name) {
   try {
-    // ?t= : contourne le cache de raw.githubusercontent.com (sinon une nouvelle version met jusqu'à 5 min à apparaître)
-    const res = await fetch(`${CATALOG_URL}${CATALOG_URL.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const apps = data.apps || [];
-    return { source: 'online', apps, upcoming: upcomingOf(data, apps), at: new Date().toISOString() };
+    const c = JSON.parse(await fsp.readFile(cacheFile(name), 'utf8'));
+    return c && c.data && c.at ? c : null;
   } catch {
-    const data = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8'));
-    const apps = data.apps || [];
-    return { source: 'local', apps, upcoming: upcomingOf(data, apps), at: new Date().toISOString() };
+    return null;
   }
+}
+function writeCache(name, data) {
+  const at = new Date().toISOString();
+  fsp.mkdir(USER_DIR, { recursive: true })
+    .then(() => fsp.writeFile(cacheFile(name), JSON.stringify({ at, data }), 'utf8'))
+    .catch(() => {});
+  return at;
+}
+// Pas de réseau du tout (câble débranché, Wi-Fi coupé) : inutile d'attendre la requête
+const netDown = () => {
+  try {
+    return typeof electron.net?.isOnline === 'function' && !electron.net.isOnline();
+  } catch {
+    return false;
+  }
+};
+// Date du catalogue intégré au launcher : la version la plus récente qu'il contient
+function embeddedDate(data) {
+  const dates = (data.apps || []).map((a) => a && a.date).filter((d) => d && !Number.isNaN(Date.parse(d)));
+  return dates.sort((x, y) => Date.parse(y) - Date.parse(x))[0] || null;
+}
+
+let catalogOnline = null; // dernier résultat : true (en ligne) / false (hors ligne) / null (pas encore essayé)
+
+/**
+ * source : 'online' (GitHub), 'cache' (dernier catalogue reçu, daté de « at »),
+ * 'local' (catalogue intégré au launcher). opts.cachedOnly : sans réseau (démarrage).
+ */
+async function getCatalog(opts = {}) {
+  const pack = (source, data, at, extra = {}) => {
+    const apps = data.apps || [];
+    return { source, apps, upcoming: upcomingOf(data, apps), at, ...extra };
+  };
+  let error = null;
+  if (!opts.cachedOnly && !netDown()) {
+    try {
+      const data = await fetchJson(CATALOG_URL);
+      if (!Array.isArray(data.apps)) throw new Error('catalogue illisible');
+      catalogOnline = true;
+      return pack('online', data, writeCache('catalog', data));
+    } catch (e) {
+      error = e.name === 'TimeoutError' ? 'délai dépassé' : e.message;
+    }
+  } else if (!opts.cachedOnly) error = 'pas de connexion';
+  if (!opts.cachedOnly) catalogOnline = false;
+  const cached = await readCache('catalog');
+  const data = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'catalog.json'), 'utf8'));
+  const builtIn = embeddedDate(data);
+  // Le catalogue intégré peut être plus récent (launcher mis à jour depuis la dernière connexion)
+  if (cached && !(builtIn && Date.parse(builtIn) > Date.parse(cached.at))) return pack('cache', cached.data, cached.at, { error, offline: !opts.cachedOnly });
+  return pack('local', data, builtIn, { error, offline: !opts.cachedOnly });
+}
+
+// Défis : { season: { id, name, start, end }, challenges: [ { id, title, description, icon, metric, goal, unit, start?, end?, repeat? } ] }
+async function getChallenges(opts = {}) {
+  let data = null;
+  let source = 'online';
+  try {
+    if (opts.cachedOnly || netDown()) throw new Error('hors ligne');
+    data = await fetchJson(CHALLENGES_URL);
+    if (!data || !Array.isArray(data.challenges)) throw new Error('défis illisibles');
+    writeCache('challenges', data);
+  } catch {
+    const cached = await readCache('challenges');
+    source = cached ? 'cache' : 'local';
+    try {
+      data = cached ? cached.data : JSON.parse(await asarFsp.readFile(path.join(__dirname, 'challenges.json'), 'utf8'));
+    } catch {
+      data = { season: null, challenges: [] };
+    }
+  }
+  return { source, season: data.season || null, challenges: Array.isArray(data.challenges) ? data.challenges : [] };
 }
 
 // Actualités : { "items": [ { date, type: update|new|announce|beta, title, text, app?, link? } ] }
-async function getNews() {
+async function getNews(opts = {}) {
   let items = null;
   let source = 'online';
   try {
-    const res = await fetch(NEWS_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    items = (await res.json()).items;
+    if (opts.cachedOnly || netDown()) throw new Error('hors ligne');
+    const data = await fetchJson(NEWS_URL);
+    items = data.items;
+    writeCache('news', data);
   } catch {
     source = 'local';
-    try {
-      items = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'news.json'), 'utf8')).items;
-    } catch {
-      items = [];
+    const cached = await readCache('news');
+    if (cached) {
+      items = cached.data.items;
+      source = 'cache';
+    } else {
+      try {
+        items = JSON.parse(await asarFsp.readFile(path.join(__dirname, 'news.json'), 'utf8')).items;
+      } catch {
+        items = [];
+      }
     }
   }
   const valid = (Array.isArray(items) ? items : [])
@@ -212,6 +344,7 @@ async function getNews() {
       app: typeof n.app === 'string' ? n.app : null, // id du catalogue, ou "launcher" pour Ednid Factory
       version: typeof n.version === 'string' && /^\d+\.\d+\.\d+/.test(n.version) ? n.version : null,
       link: typeof n.link === 'string' && /^https:\/\//.test(n.link) ? n.link : null,
+      media: Array.isArray(n.media) ? n.media.filter((m) => /^https:\/\//.test(typeof m === 'string' ? m : (m && m.src) || '')).slice(0, 12) : [],
     }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   return { source, items: valid };
@@ -748,6 +881,39 @@ const isZipUrl = (u) => {
   }
 };
 
+// ---------------------------------------------------------------------------
+// Mises à jour légères : seulement les fichiers modifiés (champ « patch » du catalogue,
+// publié par modeles/release.yml). Midcord : quelques Mo au lieu de 113.
+// ---------------------------------------------------------------------------
+/** Le paquet léger s'applique-t-il à la version installée ? */
+function canPatch(info, inst, appDir) {
+  const p = info && info.patch;
+  return !!(
+    p && inst && inst.version && p.from === inst.version && p.download && /^[a-f0-9]{64}$/.test(String(p.sha256 || '')) &&
+    isZipUrl(p.download) && fs.existsSync(path.join(appDir, maintenance.MANIFEST))
+  );
+}
+const patchInfo = (info) => ({ id: info.id, download: info.patch.download, sha256: info.patch.sha256, size: info.patch.size });
+
+/** newDir = version installée + fichiers du paquet léger (vérifiés un par un). */
+async function buildFromPatch(appDir, zip, newDir, info) {
+  const work = newDir + '.patch';
+  await removeDir(work);
+  await removeDir(newDir);
+  await fsp.mkdir(work, { recursive: true });
+  try {
+    await extractZip(zip, work);
+    const res = await maintenance.applyPatch(appDir, work, newDir, { from: info.patch.from });
+    if (info.executable && !fs.existsSync(path.join(newDir, info.executable))) throw new Error(`${info.executable} absent après la mise à jour légère`);
+    return res;
+  } catch (e) {
+    await removeDir(newDir).catch(() => {});
+    throw e;
+  } finally {
+    removeDir(work).catch(() => {});
+  }
+}
+
 async function installApp(appInfo) {
   const { id, download, version } = appInfo;
   const appDir = path.join(state.installDir, id);
@@ -763,22 +929,44 @@ async function installApp(appInfo) {
   const isUpdate = !!state.installed[id] && prev.version !== version;
   // Mise à jour déjà téléchargée en arrière-plan pour cette version : pas besoin de retélécharger
   const staged = state.pendingUpdates[id];
-  const localZip = appInfo.localZip || (staged && staged.version === version && staged.download === download ? staged.localZip : null);
+  const stagedHere = staged && staged.version === version && staged.download === download;
+  const localZip = appInfo.localZip || (stagedHere ? staged.localZip : null);
+  const localIsPatch = appInfo.localZip ? !!appInfo.localIsPatch : !!(stagedHere && staged.localIsPatch);
   let got = null;
+  let patched = null; // résultat de la mise à jour légère
+  // On prépare la nouvelle version à côté, puis on échange les dossiers :
+  // si l'ancienne est verrouillée, rien n'est cassé.
+  const newDir = appDir + '.new';
   try {
     send('install-progress', { id, phase: 'start' });
-    if (localZip && fs.existsSync(localZip)) got = await useLocalPackage(appInfo, localZip);
-    if (!got) {
-      await checkDiskSpace(appInfo, label);
-      got = await fetchPackage(appInfo);
+    // 1. Mise à jour légère si possible (sinon, ou en cas de souci : paquet complet)
+    if (isUpdate && canPatch(appInfo, prev, appDir)) {
+      let pz = null;
+      try {
+        if (localZip && localIsPatch && fs.existsSync(localZip)) pz = await useLocalPackage(patchInfo(appInfo), localZip);
+        if (!pz) pz = await fetchPackage(patchInfo(appInfo));
+        send('install-progress', { id, phase: 'extract' });
+        patched = await buildFromPatch(appDir, pz.file, newDir, appInfo);
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        patched = null;
+        logEvent(id, { level: 'warn', type: 'update', version, message: `Mise à jour légère impossible (${e.message}) : téléchargement complet` });
+      } finally {
+        if (pz && pz.file && !pz.local) fsp.rm(pz.file, { force: true }).catch(() => {});
+      }
     }
-
-    send('install-progress', { id, phase: 'extract' });
-    // On prépare la nouvelle version à côté, puis on échange les dossiers :
-    // si l'ancienne est verrouillée, rien n'est cassé.
-    const newDir = appDir + '.new';
-    await extractPackage(got.file, newDir, appInfo.executable, label);
-    const manifest = await maintenance.writeManifest(newDir, { id, version });
+    if (patched) {
+      got = { file: null, sha256: String(appInfo.sha256 || '').toLowerCase(), verified: true };
+    } else {
+      if (localZip && !localIsPatch && fs.existsSync(localZip)) got = await useLocalPackage(appInfo, localZip);
+      if (!got) {
+        await checkDiskSpace(appInfo, label);
+        got = await fetchPackage(appInfo);
+      }
+      send('install-progress', { id, phase: 'extract' });
+      await extractPackage(got.file, newDir, appInfo.executable, label);
+    }
+    const manifest = await maintenance.writeManifest(newDir, { id, version }, patched ? patched.files : null);
     const installedSize = Object.values(manifest.files).reduce((n, f) => n + f.size, 0);
 
     // L'ancienne version est gardée de côté quelques jours (retour en arrière),
@@ -833,6 +1021,10 @@ async function installApp(appInfo) {
       playtime: prev.playtime || 0,
       lastPlayed: prev.lastPlayed || null,
       ...(previous ? { previous } : {}),
+      // « Mise à jour installée » : notes de version montrées sur la page du logiciel jusqu'à « Vu »
+      ...(isUpdate && V.compare(version, prev.version) > 0
+        ? { notesFrom: prev.notesUnseen && prev.notesFrom ? prev.notesFrom : prev.version, notesUnseen: true, updatedAt: new Date().toISOString() }
+        : {}),
     };
     if (state.media[id]) {
       // nouvelle version : icône à jour, et fond recréé sauf s'il a été choisi à la main
@@ -847,7 +1039,9 @@ async function installApp(appInfo) {
       type: isUpdate ? 'update' : 'install',
       version,
       message: isUpdate
-        ? `Mis à jour de ${prev.version} vers ${version}${appInfo.auto ? ' (automatiquement)' : ''}`
+        ? `Mis à jour de ${prev.version} vers ${version}${appInfo.auto ? ' (automatiquement)' : ''}${
+            patched ? ` · mise à jour légère (${patched.fromPatch} fichier${patched.fromPatch > 1 ? 's' : ''} sur ${patched.total}${appInfo.patch.size ? `, ${appInfo.patch.size}` : ''})` : ''
+          }`
         : `Installé (version ${version})`,
     });
     send('install-progress', { id, phase: 'done' });
@@ -895,6 +1089,7 @@ async function rollbackApp(id, opts = {}) {
     skippedVersion: from, // le launcher ne repropose pas cette version
   };
   delete state.installed[id].previous;
+  delete state.installed[id].notesUnseen;
   if (state.media[id]) delete state.media[id].icon;
   dropPending(id); // la version écartée ne doit pas se réinstaller toute seule
   await saveState();
@@ -1109,12 +1304,26 @@ async function stageUpdate(info) {
   const { id } = info;
   const meta = { background: true };
   let got = null;
+  let isPatch = false;
   try {
     send('install-progress', { id, phase: 'start', ...meta });
-    await checkDiskSpace(info, info.name || id);
-    got = await fetchPackage(info, meta);
+    // Mise à jour légère : seulement les fichiers modifiés (repli sur le paquet complet)
+    const inst = state.installed[id];
+    if (inst && canPatch(info, inst, inst.path)) {
+      try {
+        got = await fetchPackage(patchInfo(info), meta);
+        isPatch = true;
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        logEvent(id, { level: 'warn', type: 'update', version: info.version, message: `Mise à jour légère indisponible (${e.message}) : téléchargement complet` });
+      }
+    }
+    if (!got) {
+      await checkDiskSpace(info, info.name || id);
+      got = await fetchPackage(info, meta);
+    }
     await fsp.mkdir(stagedDir(), { recursive: true });
-    const zip = path.join(stagedDir(), `${id}-${info.version}.zip`);
+    const zip = path.join(stagedDir(), `${id}-${info.version}${isPatch ? '-leger' : ''}.zip`);
     if (state.pendingUpdates[id]) {
       delete state.pendingUpdates[id].localZip; // même chemin possible : ne pas effacer le nouveau
       dropPending(id);
@@ -1126,7 +1335,7 @@ async function stageUpdate(info) {
       await fsp.copyFile(got.file, zip); // dossier temporaire sur un autre disque
     }
     got = null;
-    state.pendingUpdates[id] = { ...info, localZip: zip, stagedAt: new Date().toISOString() };
+    state.pendingUpdates[id] = { ...info, localZip: zip, localIsPatch: isPatch, stagedAt: new Date().toISOString() };
     await saveState();
     send('install-progress', { id, phase: 'done' });
     const r = await applyPending(id);
@@ -1153,6 +1362,7 @@ async function checkAutoUpdates() {
   } catch {
     return;
   }
+  if (cat.source !== 'online') return; // hors ligne : on réessaiera au prochain passage
   lastCatalog = cat.apps;
   let dirty = false;
   for (const a of cat.apps) {
@@ -1241,10 +1451,12 @@ async function launchApp(id, extraArgs = []) {
   const exe = resolveExecutable(id);
   // Options de lancement enregistrées pour ce logiciel, puis celles de ce lancement (fichier à ouvrir…)
   const args = [...parseArgs(prefsOf(id).args), ...extraArgs.filter((a) => typeof a === 'string')];
-  // Jeux avec sauvegarde cloud : on récupère celle d'un autre PC si elle est plus récente
-  if (!running.has(id) && !live.has(id) && saveDirOf(id)) {
+  // Jeux avec sauvegarde cloud : on récupère celle d'un autre PC si elle est plus récente.
+  // Hors ligne, on n'attend pas le réseau : le jeu se lance tout de suite avec la sauvegarde du PC.
+  const saveWait = netDown() ? 0 : catalogOnline === false ? 5000 : 20000;
+  if (!running.has(id) && !live.has(id) && saveDirOf(id) && saveWait) {
     try {
-      await Promise.race([syncSavesDown(id), sleep(20000)]);
+      await Promise.race([syncSavesDown(id), sleep(saveWait)]);
     } catch (e) {
       logEvent(id, { level: 'warn', type: 'save', message: `Sauvegarde en ligne non récupérée : ${e.message}` });
     }
@@ -1296,6 +1508,7 @@ async function launchApp(id, extraArgs = []) {
       if (entry) {
         entry.playtime = (entry.playtime || 0) + seconds;
         entry.lastPlayed = new Date().toISOString();
+        addDaily('t', id, seconds);
         await saveState();
       }
       endSession(id, seconds);
@@ -1375,7 +1588,10 @@ async function trackTick() {
     for (const id of found) {
       const entry = statsEntry(id);
       if (!entry) continue;
-      if (live.has(id) && dt > 0) entry.playtime = Math.round((entry.playtime || 0) + dt / 1000);
+      if (live.has(id) && dt > 0) {
+        entry.playtime = Math.round((entry.playtime || 0) + dt / 1000);
+        addDaily('t', id, dt / 1000);
+      }
       entry.lastPlayed = new Date(now).toISOString();
       dirty = true;
     }
@@ -1546,7 +1762,13 @@ function startLocalApi() {
     },
     onStat(id, st) {
       const list = (state.appStats[id] = state.appStats[id] || {});
+      const before = list[st.key] || 0;
       list[st.key] = st.mode === 'set' ? st.value : Math.round(((list[st.key] || 0) + st.value) * 100) / 100;
+      // Ce qui a été ajouté aujourd'hui (défis, Wrapped) ; un total qui baisse ne compte pas
+      const delta = st.mode === 'set' ? Math.max(0, st.value - before) : st.value;
+      addDaily('s', st.key, delta);
+      if (st.item) addTop(st.key, st.item, st.mode === 'set' ? delta || 1 : st.value);
+      send('season-data', seasonData());
       saveStateSoon();
       send('app-stats', state.appStats);
       return list[st.key];
@@ -2102,12 +2324,12 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
-ipcMain.handle('get-catalog', async () => {
-  const cat = await getCatalog();
-  lastCatalog = cat.apps;
+ipcMain.handle('get-catalog', async (_e, opts) => {
+  const cat = await getCatalog(opts || {});
+  if (cat.source === 'online' || !lastCatalog) lastCatalog = cat.apps;
   return cat;
 });
-ipcMain.handle('get-news', () => getNews());
+ipcMain.handle('get-news', (_e, opts) => getNews(opts || {}));
 ipcMain.handle('get-state', async () => ({
   ...state,
   exportedGames: await scanExportedGames(),
@@ -2132,6 +2354,7 @@ ipcMain.handle('get-state', async () => ({
     .map(([id]) => id),
   platform: process.platform,
   journal: journal ? journal.all() : {},
+  launcherUpdated,
   activities: activitiesList(),
   appAchievements: state.appAchievements || {},
 }));
@@ -2304,6 +2527,36 @@ ipcMain.handle('resume-open', (_e, id) => {
   if (!r) return { ok: false, error: 'Rien à reprendre.' };
   return launchApp(id, ['--ednid-resume=' + r.resume]);
 });
+// Défis de la saison et Ednid Wrapped : compteurs jour par jour
+function seasonData() {
+  return { daily: state.daily, tops: state.tops, challengesDone: state.challengesDone, today: dayKey() };
+}
+ipcMain.handle('season-data', () => seasonData());
+ipcMain.handle('get-challenges', (_e, opts) => getChallenges(opts || {}));
+// Défi réussi : gardé (succès saisonnier sur le profil) et annoncé dans le fil des amis
+ipcMain.handle('challenge-done', async (_e, c) => {
+  const id = String((c && c.id) || '');
+  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(id) || state.challengesDone[id]) return { ok: false };
+  const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+  state.challengesDone[id] = { title: clip(c.title, 80), description: clip(c.description, 160), icon: clip(c.icon, 8) || '🏅', season: clip(c.season, 80), at: new Date().toISOString() };
+  await saveState();
+  send('season-data', seasonData());
+  return { ok: true, done: state.challengesDone[id] };
+});
+// Notes de la mise à jour installée : lues (« Vu »)
+ipcMain.handle('notes-seen', async (_e, id) => {
+  if (id === 'launcher') {
+    launcherUpdated = null;
+    return { ok: true };
+  }
+  const inst = state.installed[id];
+  if (inst) {
+    delete inst.notesUnseen;
+    delete inst.notesFrom;
+    await saveState();
+  }
+  return { ok: true };
+});
 ipcMain.handle('resume-remove', async (_e, id) => {
   delete state.resume[id];
   await saveState();
@@ -2464,6 +2717,12 @@ app.whenReady().then(async () => {
   registerProtocol();
   pendingLink = parseLink(linkInArgs(process.argv));
   await loadState();
+  {
+    const cur = app.getVersion();
+    const last = state.lastRunVersion;
+    if (last && V.compare(cur, last) > 0) launcherUpdated = { from: last, to: cur };
+    state.lastRunVersion = cur;
+  }
   loadGithub();
   journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));
   await saveState(); // écrit gamesDir pour que les éditeurs le retrouvent (sdk/ednid-export.js)

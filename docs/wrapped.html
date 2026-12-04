@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Ednid Wrapped</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #fff; font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #7c3aed 0%, transparent 55%), radial-gradient(circle at 100% 100%, #f59e0b 0%, transparent 50%), linear-gradient(135deg, #1e1b4b, #831843); }
+    main { width: min(520px, 100%); text-align: center; }
+    .kicker { font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+    h1 { margin: 4px 0 10px; font-size: 56px; line-height: 1; }
+    p { opacity: .9; }
+    .btn { display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 10px; background: #fff; color: #4c1d95; font-weight: 700; text-decoration: none; }
+    .small { margin-top: 18px; font-size: 13px; opacity: .8; }
+    .small a { color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="kicker">Ednid Wrapped</div>
+    <h1 id="year">—</h1>
+    <p>Ce récap de l'année se lit dans <b>Midcord</b> : colle ce lien dans une discussion et il s'affiche en carte (temps passé par logiciel, morceaux les plus écoutés, animés terminés, images exportées, messages envoyés).</p>
+    <a class="btn" id="open" href="#">Voir son profil dans Ednid Factory</a>
+    <div class="small">Pas encore Ednid Factory ? <a href="https://github.com/Hiryonn/ednid-factory/releases/latest">Télécharger le launcher</a>.</div>
+  </main>
+  <script>
+    (function () {
+      var m = /^#([0-9a-f-]{36})\/(\d{4})$/i.exec(location.hash || '');
+      if (!m) {
+        document.getElementById('year').textContent = '?';
+        document.getElementById('open').style.display = 'none';
+        return;
+      }
+      document.getElementById('year').textContent = m[2];
+      document.getElementById('open').href = 'ednid-factory://profile/' + m[1];
+    })();
+  </script>
+</body>
+</html>

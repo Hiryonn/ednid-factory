@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const readline = require('readline/promises');
-const { ghApi, parseReleaseUrl, updateEntry, addNews } = require('./catalogue-lib');
+const { ghApi, parseReleaseUrl, updateEntry, addNews, readNotes, resetNotes } = require('./catalogue-lib');
 const V = require('../src/version');
 
 const EF_DIR = path.join(__dirname, '..');
@@ -233,11 +233,19 @@ async function main() {
     const tag = `v${next}`;
     if (git(APP_DIR, ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`]).out) fail(`Le tag ${tag} existe déjà sur GitHub.`);
 
+    // Notes riches : notes-de-version.md du dépôt (Markdown, captures du dossier notes/)
+    const notes = changelog ? null : readNotes(APP_DIR, { owner: appInfo.owner, repo: appInfo.repo, tag });
+    if (notes) {
+      changelog = notes.text;
+      console.log(`  Notes de version lues dans ${path.basename(notes.file)} (${notes.text.split('\n').length} lignes).`);
+    }
     if (!changelog) changelog = (await rl.question('  Qu\'est-ce qui change ? : ')).trim();
     if (!changelog) changelog = 'Corrections et améliorations.';
+    // Une ligne pour le commit, le tag et la console
+    const summary = notes ? notes.summary : changelog.split('\n')[0].slice(0, 120);
 
     const dirty = git(APP_DIR, ['status', '--porcelain']).out;
-    console.log(`\n  ${c.b(appInfo.name + ' ' + appInfo.version + ' -> ' + next)}${isTest ? c.y(' (version de test)') : ''}  « ${changelog} »`);
+    console.log(`\n  ${c.b(appInfo.name + ' ' + appInfo.version + ' -> ' + next)}${isTest ? c.y(' (version de test)') : ''}  « ${summary} »`);
     if (dirty) {
       console.log(c.y(`  Ces modifications non enregistrées seront incluses dans la version :`));
       console.log(dirty.split('\n').slice(0, 12).map((l) => '    ' + l).join('\n') + (dirty.split('\n').length > 12 ? '\n    …' : ''));
@@ -251,9 +259,10 @@ async function main() {
     // 1. Version + tag
     console.log(`\n  [1/4] Version ${next}…`);
     writeVersion(appInfo, next);
+    if (notes) resetNotes(notes.file); // les images du dossier notes/ restent dans le tag
     git(APP_DIR, ['add', '-A']);
-    git(APP_DIR, ['commit', '--quiet', '-m', `${appInfo.name} ${next} : ${changelog}`]);
-    git(APP_DIR, ['tag', '-a', tag, '-m', changelog]);
+    git(APP_DIR, ['commit', '--quiet', '-m', `${appInfo.name} ${next} : ${summary}`]);
+    git(APP_DIR, ['tag', '-a', tag, '-m', summary]);
 
     // 2. Envoi (branche et tag ensemble : tout ou rien)
     console.log('  [2/4] Envoi sur GitHub…');
@@ -261,6 +270,7 @@ async function main() {
     if (!push.ok) {
       git(APP_DIR, ['tag', '-d', tag], { allowFail: true });
       git(APP_DIR, ['reset', '--soft', 'HEAD~1'], { allowFail: true });
+      if (notes) fs.writeFileSync(notes.file, fs.readFileSync(notes.file, 'utf8') + '\n' + notes.text.replace(/https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/v[^/]+\//g, '') + '\n');
       fail(`L'envoi sur GitHub a échoué :\n${push.err}\nRien n'a été publié ; la nouvelle version reste préparée dans tes fichiers. Vérifie ta connexion à GitHub (GitHub Desktop) et relance.`);
     }
 
@@ -274,6 +284,8 @@ async function main() {
     // Actualité dans le launcher (les versions de test restent discrètes)
     const hadNews = fs.existsSync(NEWS);
     if (!isTest) addNews(NEWS, { type: 'update', app: upd.id, version: upd.version, title: `${upd.name} ${next}`, text: changelog, date: upd.date });
+    const pr = isTest ? upd.beta && upd.beta.patch : upd.patch;
+    if (pr) console.log(`    Mise à jour légère depuis ${pr.from} : ${pr.size} au lieu de ${upd.size || 'tout le logiciel'}`);
     const check = spawnSync(process.execPath, [path.join(__dirname, 'verifier-catalogue.js')], { cwd: EF_DIR, encoding: 'utf8' });
     if (check.status !== 0) {
       git(EF_DIR, ['checkout', '--', 'catalog.json'], { allowFail: true });

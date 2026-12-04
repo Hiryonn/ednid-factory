@@ -923,6 +923,8 @@
       settings.badgesInit = true;
       saveSettings();
     }
+    // Succès saisonniers : défis réussis (onglet Saison, src/saison.js)
+    for (const b of extra.seasonal || []) list.push({ key: b.key, icon: b.icon, name: b.name, desc: b.desc, at: b.at, app: null, appName: 'Saison' });
     const byId = new Map(entries.map((e) => [e.id, e]));
     for (const [appId, items] of Object.entries(achievements || {})) {
       if (privacyOf(appId) === 'hidden') continue;

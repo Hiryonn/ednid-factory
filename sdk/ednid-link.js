@@ -197,12 +197,14 @@ function resumeToken(argv = process.argv) {
 }
 
 /* ------------------------------ Compteurs ------------------------------ */
-// Les compteurs alimentent les succès Ednid (voir le README du launcher pour les noms connus)
+// Les compteurs alimentent les succès Ednid, les défis de la saison et le récap « Ednid Wrapped »
+// (voir le README du launcher pour les noms connus). options.item : ce qui est compté
+// (« Titre — Artiste », « Frieren »…) pour les tops de l'année du Wrapped.
 function addStat(key, amount, options = {}) {
-  return post('/v1/stat', { key, add: amount, ...(options.app ? { app: options.app } : {}) });
+  return post('/v1/stat', { key, add: amount, ...(options.item ? { item: String(options.item) } : {}), ...(options.app ? { app: options.app } : {}) });
 }
 function setStat(key, value, options = {}) {
-  return post('/v1/stat', { key, set: value, ...(options.app ? { app: options.app } : {}) });
+  return post('/v1/stat', { key, set: value, ...(options.item ? { item: String(options.item) } : {}), ...(options.app ? { app: options.app } : {}) });
 }
 
 /* ------------------------------ Electron ------------------------------ */
@@ -240,7 +242,7 @@ function bindElectron({ ipcMain, getWindow, nativeImage, app: appId }) {
     if (!rest.image && imagePath) rest.image = imageFromPath(nativeImage, imagePath);
     return setResume(rest, opt);
   });
-  ipcMain.handle('ednid:stat', (_e, key, amount) => addStat(key, amount, opt));
+  ipcMain.handle('ednid:stat', (_e, key, amount, item) => addStat(key, amount, item ? { ...opt, item } : opt));
   ipcMain.handle('ednid:achievement', (_e, a) => unlockAchievement(a, opt));
   ipcMain.handle('ednid:take-resume', () => {
     const t = pendingResume;

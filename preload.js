@@ -1,8 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('ednid', {
-  getCatalog: () => ipcRenderer.invoke('get-catalog'),
-  getNews: () => ipcRenderer.invoke('get-news'),
+  getCatalog: (opts) => ipcRenderer.invoke('get-catalog', opts || {}),
+  getNews: (opts) => ipcRenderer.invoke('get-news', opts || {}),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   setAppPref: (id, key, value) => ipcRenderer.invoke('set-app-pref', id, key, value),
   autoUpdateCheck: () => ipcRenderer.invoke('auto-update-check'),
@@ -72,6 +72,12 @@ contextBridge.exposeInMainWorld('ednid', {
   setAppearance: (p) => ipcRenderer.invoke('set-appearance', p),
   resumeOpen: (id) => ipcRenderer.invoke('resume-open', id),
   resumeRemove: (id) => ipcRenderer.invoke('resume-remove', id),
+  notesSeen: (id) => ipcRenderer.invoke('notes-seen', id),
+  // Défis de la saison et Ednid Wrapped
+  seasonData: () => ipcRenderer.invoke('season-data'),
+  getChallenges: (opts) => ipcRenderer.invoke('get-challenges', opts || {}),
+  challengeDone: (c) => ipcRenderer.invoke('challenge-done', c),
+  onSeasonData: (cb) => ipcRenderer.on('season-data', (_e, d) => cb(d)),
   onResume: (cb) => ipcRenderer.on('resume', (_e, r) => cb(r)),
   onAppStats: (cb) => ipcRenderer.on('app-stats', (_e, s) => cb(s)),
 });

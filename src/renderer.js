@@ -7,7 +7,10 @@ const ui = {
   search: '',
   selected: null,
   catalog: [],
-  catalogSource: 'local',
+  catalogSource: 'local', // online | cache (dernier catalogue reçu) | local (catalogue intégré)
+  catalogOffline: false, // le catalogue en ligne n'a pas pu être lu (bandeau « Hors ligne »)
+  catalogDate: null, // date du catalogue affiché (réception, ou versions du catalogue intégré)
+  catalogPending: true, // première lecture en ligne pas encore terminée
   catalogAt: 0, // dernière lecture du catalogue (ms)
   catalogLoading: false,
   upcoming: [], // logiciels et jeux « à venir » (catalog.json → upcoming)
@@ -56,6 +59,7 @@ function allEntries() {
       sha256: rel.sha256,
       executable: rel.executable,
       changelog: rel.changelog,
+      patch: rel.patch || null, // mise à jour légère (fichiers modifiés seulement)
       releaseDate: rel.date,
       isBeta: rel.isBeta,
       betaAvailable: Ver.hasBeta(a),
@@ -255,6 +259,7 @@ function syncSocial() {
   Social.syncProfile(entries, profileAchievements(), {
     appStats: ui.state.appStats || {},
     published: Object.keys(ui.state.published || {}).length,
+    seasonal: hasSaison() ? Saison.seasonalBadges() : [],
   });
   // Nom et avatar montrés par les logiciels reliés (compte unique)
   const me = Social.me;
@@ -341,7 +346,7 @@ function navigateTo(to) {
     // l'ancien onglet Activité fait maintenant partie de l'onglet Amis
     ui.view = 'friends';
     ui.friendId = to.friendId || null;
-  } else if (['library', 'store', 'news', 'settings'].includes(to.view)) ui.view = to.view;
+  } else if (['library', 'store', 'news', 'settings', 'season'].includes(to.view)) ui.view = to.view;
   render();
 }
 
@@ -771,20 +776,64 @@ function openLightbox(e, i) {
 }
 const closeLightbox = () => $('#lightbox').classList.add('hidden-bar');
 
+// Notes de version mises en forme (Markdown léger + captures : sdk/ednid-whatsnew.js)
+const WN = window.EdnidWhatsNew || null;
+const md = (t) => (WN ? `<div class="ewn-md">${WN.markdown(t)}</div>` : `<p>${esc(t)}</p>`);
+const notesHtml = (rel) => (WN ? WN.releaseHtml(rel) : rel && rel.changelog ? `<p>${esc(rel.changelog)}</p>` : '');
+if (WN) WN.injectCss();
+
+// Logiciel mis à jour par le launcher : « Mise à jour installée » + ses notes, jusqu'à « Vu »
+function updateNotesCard(e) {
+  const inst = e.installed && e.source === 'catalog' ? ui.state.installed[e.id] : null;
+  if (!inst || !inst.notesUnseen || !WN) return '';
+  const entry = ui.catalog.find((a) => a.id === e.id);
+  const rels = WN.notesBetween(entry, inst.notesFrom || null, inst.version);
+  return `<div class="card notes-card">
+      <div class="notes-head"><span class="notes-ic">✨</span><div style="flex:1"><h3 style="margin:0">Mise à jour installée</h3>
+        <div class="muted small">${inst.notesFrom ? `${esc(inst.notesFrom)} → ` : ''}<b>${esc(inst.version)}</b>${inst.updatedAt ? ` · ${esc(fmtRelease(inst.updatedAt))}` : ''}</div></div>
+        <button class="mini-btn" data-act="notes-seen">OK, vu</button></div>
+      ${
+        rels.length
+          ? rels.map((r) => `${rels.length > 1 ? `<div class="notes-ver">Version ${esc(r.version)}</div>` : ''}${notesHtml(r)}`).join('')
+          : '<p class="muted">Pas de notes pour cette version.</p>'
+      }
+    </div>`;
+}
+
+// Ednid Factory vient d'être mis à jour : bandeau « Mise à jour installée » au premier lancement
+function showLauncherNotes() {
+  const u = ui.state && ui.state.launcherUpdated;
+  if (!u || !WN || showLauncherNotes.done) return;
+  showLauncherNotes.done = true;
+  const releases = (ui.news || [])
+    .filter((n) => n.app === 'launcher' && n.version && cmpVersion(n.version, u.to) <= 0 && cmpVersion(n.version, u.from) > 0)
+    .sort((a, b) => cmpVersion(b.version, a.version))
+    .slice(0, 5)
+    .map((n) => ({ version: n.version, date: n.date, changelog: n.text, media: n.media || [] }));
+  api.notesSeen && api.notesSeen('launcher');
+  if (!releases.length) return toast(`Ednid Factory a été mis à jour (version ${u.to}).`);
+  WN.banner({
+    appName: 'Ednid Factory',
+    version: u.to,
+    onOpen: () => WN.openNotes({ appName: 'Ednid Factory', releases }),
+  });
+}
+
 function historyCard(e) {
-  if (e.source !== 'catalog') return e.changelog ? `<div class="card"><h3>Nouveautés</h3><p>${esc(e.changelog)}</p></div>` : '';
+  if (e.source !== 'catalog') return e.changelog ? `<div class="card"><h3>Nouveautés</h3>${md(e.changelog)}</div>` : '';
   const rows = [];
   const seen = new Set();
-  const add = (version, date, text, tag) => {
+  const add = (version, date, text, tag, media) => {
     if (!version || seen.has(version)) return;
     seen.add(version);
-    rows.push({ version, date, text, tag });
+    rows.push({ version, date, text, tag, media: media || [] });
   };
-  if (e.betaAvailable) add(e.beta.version, e.beta.date, e.beta.changelog, 'test');
-  add(e.stableVersion, e.date, e.stableChangelog ?? ui.catalog.find((a) => a.id === e.id)?.changelog, null);
-  for (const h of Array.isArray(e.history) ? e.history : []) if (h && h.version) add(h.version, h.date, h.changelog, null);
+  const cat = ui.catalog.find((a) => a.id === e.id);
+  if (e.betaAvailable) add(e.beta.version, e.beta.date, e.beta.changelog, 'test', e.beta.media);
+  add(e.stableVersion, e.date, e.stableChangelog ?? cat?.changelog, null, cat?.media);
+  for (const h of Array.isArray(e.history) ? e.history : []) if (h && h.version) add(h.version, h.date, h.changelog, null, h.media);
   rows.sort((a, b) => cmpVersion(b.version, a.version));
-  if (!rows.some((r) => r.text)) return '';
+  if (!rows.some((r) => r.text || r.media.length)) return '';
   const shown = ui.historyAll ? rows : rows.slice(0, 3);
   return `<div class="card"><h3>Historique des versions</h3>
     <ul class="history">${shown
@@ -793,7 +842,7 @@ function historyCard(e) {
           <div class="h-head"><b>${esc(r.version)}</b>${r.tag ? '<span class="badge beta">Test</span>' : ''}
             ${r.version === e.installedVersion ? '<span class="badge ok">Installée</span>' : ''}
             <span class="h-date">${r.date ? esc(fmtRelease(r.date)) : ''}</span></div>
-          ${r.text ? `<p>${esc(r.text)}</p>` : ''}</li>`
+          ${r.text || r.media.length ? notesHtml({ changelog: r.text, media: r.media }) : ''}</li>`
       )
       .join('')}</ul>
     ${rows.length > 3 ? `<button class="link" data-act="history-more">${ui.historyAll ? 'Voir moins' : `Toutes les versions (${rows.length})`}</button>` : ''}
@@ -996,6 +1045,7 @@ function renderDetail(e) {
     e.source === 'upcoming' ? ['Sortie prévue', expectedText(e)] : null,
     e.author ? ['Auteur', e.author] : null,
     e.size ? ['Téléchargement', e.size] : null,
+    e.hasUpdate && e.patch && e.patch.size && e.patch.from === e.installedVersion ? ['Taille de la mise à jour', `${e.patch.size} (seulement les fichiers modifiés)`] : null,
     e.diskSpace && !e.installed ? ['Espace nécessaire', e.diskSpace] : null,
     e.installed && e.installedSize ? ['Espace utilisé', fmtBytes(e.installedSize)] : null,
     ['Source', { catalog: 'Catalogue Ednid Factory', upcoming: 'Bientôt dans le catalogue', exported: 'Jeu exporté', custom: 'Ajout manuel', shared: 'Partagé' }[e.source]],
@@ -1063,6 +1113,7 @@ function renderDetail(e) {
     }
     <div class="details">
       <div style="display:flex;flex-direction:column;gap:24px">
+        ${updateNotesCard(e)}
         ${galleryCard(e)}
         ${achievementsCard(e)}
         <div class="card"><h3>À propos</h3><p>${esc(e.description || 'Pas de description.')}</p></div>
@@ -1183,7 +1234,7 @@ function newsFeed() {
   }
   for (const n of ui.news) {
     if (n.app === 'launcher') {
-      list.push({ kind: 'launcher', version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link });
+      list.push({ kind: 'launcher', version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link, media: n.media });
       continue;
     }
     const rows = n.app && byApp.get(n.app);
@@ -1193,11 +1244,12 @@ function newsFeed() {
       row.merged = true;
       row.title = n.title;
       row.text = n.text;
+      row.media = n.media;
       if (row.details === n.text) row.details = '';
       if (n.link) row.link = n.link;
       continue;
     }
-    list.push({ kind: NEWS_KINDS[n.type] && n.type !== 'update' ? n.type : n.app ? 'update' : 'announce', appId: n.app && ui.catalog.some((a) => a.id === n.app) ? n.app : null, version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link });
+    list.push({ kind: NEWS_KINDS[n.type] && n.type !== 'update' ? n.type : n.app ? 'update' : 'announce', appId: n.app && ui.catalog.some((a) => a.id === n.app) ? n.app : null, version: n.version, date: n.date, title: n.title, text: n.text, details: '', link: n.link, media: n.media });
   }
   list.sort((x, y) => Date.parse(dateKey(y.date)) - Date.parse(dateKey(x.date)));
   feedCache = { key, list };
@@ -1244,8 +1296,8 @@ function newsItemHtml(n, since) {
         ${fresh ? '<span class="badge new">Nouveau</span>' : ''}
         <span class="news-time" title="${esc(fmtRelease(n.date))}">${hasTime(n.date) ? esc(fmtHM(n.date)) : ''}</span></div>
       <div class="news-title">${esc(n.title)}</div>
-      ${n.text ? `<p>${esc(n.text)}</p>` : ''}
-      ${open && n.details ? `<p class="news-details">${esc(n.details)}</p>` : ''}
+      ${n.text || (n.media && n.media.length) ? notesHtml({ changelog: n.text, media: n.media }) : ''}
+      ${open && n.details ? `<div class="news-details">${md(n.details)}</div>` : ''}
       ${actions.length ? `<div class="news-actions">${actions.join('')}</div>` : ''}
     </div>
   </article>`;
@@ -1299,7 +1351,7 @@ function renderStore() {
       <div class="store-head"><div><h2>Boutique Ednid Factory</h2>
         <div class="sub">Tous les logiciels et jeux publiés par Ednid Factory.</div></div>
         <div class="store-tools">
-          <span class="muted small">${ui.catalogSource === 'online' ? (at ? `À jour à ${esc(at)}` : '') : 'Hors ligne : catalogue intégré'}</span>
+          <span class="muted small">${ui.catalogSource === 'online' ? (at ? `À jour à ${esc(at)}` : '') : ui.catalogPending ? 'Connexion…' : `Hors ligne : ${esc(catalogAgeText())}`}</span>
           <button class="mini-btn" data-act="refresh-catalog" ${ui.catalogLoading ? 'disabled' : ''} title="Relire le catalogue en ligne">${ui.catalogLoading ? '↻ Actualisation…' : '↻ Actualiser'}</button>
           ${updates.length ? `<button class="btn update" data-act="update-all">Tout mettre à jour (${updates.length})</button>` : ''}</div></div>
       <div class="section-title">Logiciels</div>
@@ -1319,6 +1371,16 @@ function renderStore() {
 // ---------------------------------------------------------------------------
 // Paramètres
 // ---------------------------------------------------------------------------
+// Onglet Saison : défis, classement entre amis, Ednid Wrapped (src/saison.js)
+const hasSaison = () => typeof window.Saison !== 'undefined';
+function renderSeason() {
+  if (!hasSaison()) {
+    $('#content').innerHTML = `<div class="empty">Les défis ne sont pas disponibles dans cette version.</div>`;
+    return;
+  }
+  setContentKeepingInputs(Saison.html());
+}
+
 const hasAtelier = () => typeof window.Atelier !== 'undefined' && hasSocial();
 function renderAtelier() {
   if (!hasAtelier()) {
@@ -1433,7 +1495,7 @@ function renderSettings() {
       </div>
       <div class="card">
         <h3>Catalogue</h3>
-        <p>${ui.catalogSource === 'online' ? 'Catalogue en ligne chargé ✔' : 'Catalogue en ligne injoignable : catalogue intégré utilisé.'}</p>
+        <p>${ui.catalogSource === 'online' ? 'Catalogue en ligne chargé ✔' : `Catalogue en ligne injoignable : ${esc(catalogAgeText())}.`}</p>
       </div>
     </div>`;
 }
@@ -1505,7 +1567,11 @@ function render() {
   document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !dev);
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
-  $('#catalogSource').textContent = ui.catalogSource === 'online' ? '● En ligne' : '○ Hors ligne';
+  const src = $('#catalogSource');
+  src.textContent = ui.catalogSource === 'online' ? '● En ligne' : ui.catalogPending ? '○ Connexion…' : '○ Hors ligne';
+  src.classList.toggle('off', ui.catalogSource !== 'online' && !ui.catalogPending);
+  src.title = ui.catalogSource === 'online' ? 'Catalogue en ligne chargé' : catalogAgeText();
+  renderOfflineBar();
   renderAccount();
   renderTabBadges();
   renderSidebar();
@@ -1514,6 +1580,7 @@ function render() {
   else if (ui.view === 'friends') renderFriends();
   else if (ui.view === 'news') renderNews();
   else if (ui.view === 'atelier') renderAtelier();
+  else if (ui.view === 'season') renderSeason();
   else renderSettings();
 }
 
@@ -1531,6 +1598,7 @@ async function runInstall(e, { force = false, release = null, quiet = false } = 
     version: rel.version,
     kind: e.kind,
     sha256: rel.sha256,
+    patch: rel.patch || null,
     size: e.size,
     diskSpace: e.diskSpace,
     closeRunning: force,
@@ -1652,6 +1720,10 @@ async function doAction(act, el) {
     }
     case 'refresh-catalog':
       return reloadCatalog({ force: true, manual: true });
+    case 'notes-seen':
+      if (!e) return;
+      await api.notesSeen(e.id);
+      return refresh();
     case 'wish': {
       if (!e) return;
       const list = new Set(ui.state.settings?.wishlist || []);
@@ -1934,10 +2006,20 @@ document.addEventListener('click', async (ev) => {
     ui.view = 'library';
     return render();
   }
+  // Notes de version : liens vers le navigateur, captures en grand
+  const ewl = ev.target.closest('[data-ewn-link]');
+  if (ewl) {
+    ev.preventDefault();
+    return api.openExternal(ewl.dataset.ewnLink);
+  }
+  const ewz = ev.target.closest('[data-ewn-zoom]');
+  if (ewz && WN && !ewz.closest('.ewn-modal')) return WN.zoom(ewz.dataset.ewnZoom);
   const act = ev.target.closest('[data-act]');
   if (act) return doAction(act.dataset.act, act);
   const aact = ev.target.closest('[data-aact]');
   if (aact && hasAtelier()) return Atelier.action(aact.dataset.aact, aact);
+  const zact = ev.target.closest('[data-zact]');
+  if (zact && hasSaison()) return Saison.action(zact.dataset.zact, zact);
   if (ev.target.id === 'dialog') return; // clic à côté : rien (évite de fermer par erreur)
   const colDel = ev.target.closest('[data-col-del]');
   if (colDel) {
@@ -2221,14 +2303,45 @@ function applyCatalog(cat) {
   ui.catalog = cat.apps || [];
   ui.upcoming = Array.isArray(cat.upcoming) ? cat.upcoming : [];
   ui.catalogSource = cat.source;
+  ui.catalogDate = cat.at || null;
+  ui.catalogOffline = cat.source !== 'online' && !!cat.offline;
+  if (cat.source === 'online' || cat.offline) ui.catalogPending = false;
   ui.catalogAt = Date.now();
 }
+
+// « catalogue du 2 déc. 2026 à 17:42 » : de quand date ce qui est affiché hors ligne
+function catalogAgeText() {
+  const d = ui.catalogDate;
+  if (ui.catalogSource === 'cache') return d ? `catalogue du ${fmtRelease(d)} (dernière connexion)` : 'dernier catalogue reçu';
+  return d ? `catalogue intégré au launcher (versions jusqu'au ${fmtDate(d)})` : 'catalogue intégré au launcher';
+}
+
+// Bandeau « Hors ligne » : de quand date le catalogue, et ce qui marche quand même
+function renderOfflineBar() {
+  const bar = $('#offlineBar');
+  if (!bar) return;
+  if (!ui.catalogOffline) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.innerHTML = `<span>📡</span><span class="ob-txt"><b>Hors ligne</b> · ${esc(catalogAgeText())}.
+    Tes logiciels installés se lancent normalement ; les installations et mises à jour reprendront au retour du réseau.</span>
+    <button data-act="refresh-catalog" ${ui.catalogLoading ? 'disabled' : ''}>${ui.catalogLoading ? 'Connexion…' : 'Réessayer'}</button>`;
+  bar.classList.remove('hidden');
+}
+// Retour du réseau : on relit tout de suite ; coupure : le bandeau apparaît sans attendre
+window.addEventListener('online', () => reloadCatalog({ force: true }));
+window.addEventListener('offline', () => {
+  if (ui.catalogSource !== 'online' && !ui.catalogPending) return;
+  reloadCatalog({ force: true });
+});
 
 async function reloadCatalog({ force = false, manual = false } = {}) {
   if (ui.catalogLoading) return;
   if (!force && Date.now() - ui.catalogAt < 20 * 1000) return; // relu il y a moins de 20 s
   ui.catalogLoading = true;
   if (ui.view === 'store') renderStore();
+  renderOfflineBar();
   const before = new Map(ui.catalog.map((a) => [a.id, a.version]));
   try {
     applyCatalog(await api.getCatalog());
@@ -2242,7 +2355,7 @@ async function reloadCatalog({ force = false, manual = false } = {}) {
   if (manual) {
     toast(
       ui.catalogSource !== 'online'
-        ? 'Pas de connexion : catalogue intégré affiché.'
+        ? `Pas de connexion : ${catalogAgeText()}.`
         : fresh || added
         ? [fresh && `${fresh} nouvelle${fresh > 1 ? 's' : ''} version${fresh > 1 ? 's' : ''}`, added && `${added} nouveauté${added > 1 ? 's' : ''}`].filter(Boolean).join(' et ') + ' dans le catalogue.'
         : 'Le catalogue est à jour.',
@@ -2283,14 +2396,30 @@ if (hasReviews()) {
   });
 }
 
-// Démarrage
+// Démarrage : la bibliothèque s'affiche tout de suite avec le dernier catalogue connu
+// (sans attendre le réseau), puis le catalogue en ligne est lu en arrière-plan.
 (async () => {
-  applyCatalog(await api.getCatalog());
-  if (api.getNews) ui.news = (await api.getNews().catch(() => ({ items: [] }))).items || [];
+  applyCatalog(await api.getCatalog({ cachedOnly: true }));
+  if (api.getNews) ui.news = (await api.getNews({ cachedOnly: true }).catch(() => ({ items: [] }))).items || [];
   await refresh();
+  ui.catalogAt = 0;
+  reloadCatalog({ force: true }).then(showLauncherNotes); // relit aussi les actualités (notes du launcher)
   ui.queue = ui.state.queue || [];
   renderQueueBox();
-  checkWishlist();
+  if (hasSaison()) {
+    Saison.setup({
+      api,
+      esc,
+      fmtDate,
+      toast,
+      notify: notifyUser,
+      entries: () => (ui.state ? allEntries() : []),
+      catalog: () => ui.catalog,
+      state: () => ui.state,
+      visible: () => ui.view === 'season',
+      rerender: () => ui.view === 'season' && renderSeason(),
+    });
+  }
   // Catalogue et actualités relus toutes les heures, et à chaque ouverture de la Boutique
   setInterval(() => reloadCatalog({ force: true }), 60 * 60 * 1000);
   if (hasAtelier()) {
@@ -2333,11 +2462,17 @@ if (hasReviews()) {
       },
       onChange() {
         if (!ui.state) return;
+        // Connexion ou déconnexion : classement des défis à recharger
+        if (hasSaison() && Social.signedIn !== ui.wasSignedIn) {
+          ui.wasSignedIn = Social.signedIn;
+          Saison.onAccount();
+        }
         renderAccount();
         renderTabBadges();
         if (ui.view === 'friends') renderFriends();
         else if (ui.view === 'news') renderNews();
         else if (ui.view === 'settings') renderSettings();
+        else if (ui.view === 'season') renderSeason();
         syncSocial();
       },
       navigate: navigateTo,

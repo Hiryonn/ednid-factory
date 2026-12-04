@@ -85,7 +85,31 @@ function checkEntry(a, i, seenIds, seenNames) {
 // Champs facultatifs des pages boutique et du canal bêta
 const isHttps = (u) => typeof u === 'string' && /^https:\/\/\S+$/.test(u);
 const isDate = (d) => typeof d === 'string' && !Number.isNaN(Date.parse(d));
+// Captures des notes de version : ["https://…", { "src": "https://…", "caption": "…" }]
+function checkMedia(list, where, line, report2 = err) {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) return report2(`${where} : media doit être une liste d'images`, line);
+  list.forEach((x, i) => {
+    const src = typeof x === 'string' ? x : x && x.src;
+    if (!isHttps(src)) report2(`${where} : media n°${i + 1} : lien https:// attendu`, line);
+  });
+}
+
+// Paquet léger : { from, download, sha256, size } — fichiers modifiés depuis la version « from »
+function checkPatch(p, version, where, line) {
+  if (p === undefined) return;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return err(`Entrée ${where} : patch doit être un objet`, line);
+  if (!V.ANY.test(String(p.from || ''))) err(`Entrée ${where} : patch.from « ${p.from} » incorrect`, line);
+  else if (version && V.compare(p.from, version) >= 0) err(`Entrée ${where} : patch.from (${p.from}) doit être plus ancien que ${version}`, line);
+  if (typeof p.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(p.sha256)) err(`Entrée ${where} : patch.sha256 doit faire 64 caractères hexadécimaux`, line);
+  const r = parseReleaseUrl(p.download);
+  if (!r || r.latest || !/\.zip$/i.test(p.download)) err(`Entrée ${where} : patch.download doit être un .zip d'une Release GitHub`, line);
+  else if (version && r.tag !== `v${version}`) err(`Entrée ${where} : patch.download pointe vers ${r.tag} alors que la version est ${version}`, line);
+}
+
 function checkExtras(a, where, line) {
+  checkMedia(a.media, `Entrée ${where}`, line);
+  checkPatch(a.patch, a.version, where, line);
   for (const k of ['tagline', 'description', 'changelog', 'size', 'diskSpace']) {
     if (a[k] !== undefined && typeof a[k] !== 'string') err(`Entrée ${where} : « ${k} » doit être un texte`, line);
   }
@@ -105,6 +129,7 @@ function checkExtras(a, where, line) {
       a.history.forEach((h, i) => {
         if (!h || !V.ANY.test(String(h.version || ''))) err(`Entrée ${where} : history n°${i + 1} : version incorrecte`, line);
         else if (h.date !== undefined && h.date !== null && !isDate(h.date)) err(`Entrée ${where} : history ${h.version} : date incorrecte`, line);
+        if (h) checkMedia(h.media, `Entrée ${where} : history ${h.version}`, line);
       });
   }
   const r = a.requirements;
@@ -126,6 +151,8 @@ function checkExtras(a, where, line) {
     else if (rb.tag !== `v${b.version}`) err(`Entrée ${where} : beta.download pointe vers ${rb.tag} alors que la version de test est ${b.version}`, line);
     if (b.executable !== undefined && !/^[^\\/]+\.exe$/i.test(b.executable)) err(`Entrée ${where} : beta.executable doit être un nom de fichier .exe`, line);
     if (b.date !== undefined && !isDate(b.date)) err(`Entrée ${where} : beta.date incorrecte`, line);
+    checkMedia(b.media, `Entrée ${where} : beta`, line);
+    checkPatch(b.patch, b.version, `${where} (version de test)`, line);
   }
 }
 
@@ -173,6 +200,7 @@ function checkNews(apps) {
     if (n && n.app !== undefined && n.app !== 'launcher' && !ids.has(n.app)) report(warnings, 'warning', `${where} : le logiciel « ${n.app} » n'est pas dans le catalogue`);
     if (n && n.version !== undefined && !V.ANY.test(String(n.version))) report(errors, 'error', `${where} : version « ${n.version} » incorrecte`);
     if (n && n.link !== undefined && !isHttps(n.link)) report(errors, 'error', `${where} : link doit commencer par https://`);
+    if (n) checkMedia(n.media, where, 1, (m) => report(errors, 'error', m));
   });
 }
 
@@ -182,6 +210,9 @@ async function checkOnline(apps) {
     if (!a || typeof a.id !== 'string') return;
     targets.push({ a, i, label: '', version: a.version, download: a.download, sha256: a.sha256 });
     if (a.beta && typeof a.beta === 'object') targets.push({ a, i, label: ' (version de test)', ...a.beta });
+    // Paquets légers : même contrôle (lien qui répond, empreinte identique)
+    if (a.patch && typeof a.patch === 'object') targets.push({ a, i, label: ` (mise à jour légère depuis ${a.patch.from})`, version: a.version, download: a.patch.download, sha256: a.patch.sha256 });
+    if (a.beta && a.beta.patch && typeof a.beta.patch === 'object') targets.push({ a, i, label: ` (version de test, légère depuis ${a.beta.patch.from})`, version: a.beta.version, download: a.beta.patch.download, sha256: a.beta.patch.sha256 });
   });
   await Promise.all(
     targets.map(async (t) => {

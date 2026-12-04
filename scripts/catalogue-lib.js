@@ -75,6 +75,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const version = rel.tag_name.replace(/^v/, '');
   const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(asset.name)}`;
   const sha256 = await sha256Of(download, asset);
+  // Paquet léger (modeles/release.yml) : seulement les fichiers modifiés depuis la version précédente
+  const patch = await patchOf(cur, rel, asset);
   // date ET heure de publication (affichées dans la Boutique et les Actualités)
   const date = isoSeconds(rel.published_at || rel.created_at || new Date());
   const isBeta = !!opts.beta || V.isPrerelease(version);
@@ -83,6 +85,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   if (isBeta) {
     before = entry.beta ? entry.beta.version : entry.version;
     entry.beta = { version, download, sha256, changelog: changelog || (entry.beta && entry.beta.changelog) || '', date };
+    if (opts.media && opts.media.length) entry.beta.media = opts.media;
+    if (patch) entry.beta.patch = patch;
   } else {
     before = entry.version;
     if (entry.version && entry.version !== version) {
@@ -90,6 +94,7 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
       const old = { version: entry.version };
       if (entry.date) old.date = entry.date;
       if (entry.changelog) old.changelog = entry.changelog;
+      if (Array.isArray(entry.media) && entry.media.length) old.media = entry.media;
       entry.history = [old, ...history].slice(0, 30);
     }
     entry.version = version;
@@ -98,10 +103,77 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
     entry.date = date;
     if (asset.size) entry.size = asset.size >= 1073741824 ? (asset.size / 1073741824).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(asset.size / 1048576)) + ' Mo';
     if (changelog) entry.changelog = changelog;
+    if (opts.media && opts.media.length) entry.media = opts.media;
+    else if (changelog) delete entry.media; // captures de la version précédente : restées dans history
+    if (patch) entry.patch = patch;
+    else delete entry.patch;
     if (entry.beta && V.compare(entry.beta.version, version) <= 0) delete entry.beta; // la version normale l'a rattrapée
   }
   fs.writeFileSync(catalogFile, JSON.stringify(data, null, 2) + '\n');
   return { entry, before, asset, beta: isBeta };
+}
+
+const fmtMo = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(n / 1048576)) + ' Mo');
+
+/**
+ * Paquet léger d'une Release : <Nom>-patch-<version de départ>.zip, publié par
+ * modeles/release.yml quand peu de fichiers changent. null s'il n'y en a pas.
+ */
+async function patchOf(cur, rel, fullAsset) {
+  const base = fullAsset.name.replace(/-win\.zip$/i, '');
+  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-patch-(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.]+)?)\\.zip$`);
+  const p = (rel.assets || []).find((a) => re.test(a.name));
+  if (!p) return null;
+  const from = re.exec(p.name)[1];
+  const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(p.name)}`;
+  return { from, download, sha256: await sha256Of(download, p), size: fmtMo(p.size || 0) };
+}
+
+// ---------------------------------------------------------------------------
+// Notes de version riches : fichier notes-de-version.md du dépôt (Markdown)
+// ---------------------------------------------------------------------------
+const NOTES_FILES = ['notes-de-version.md', 'NOTES.md'];
+const NOTES_TEMPLATE = `<!--
+  Notes de la prochaine version, en Markdown. Elles sont publiées avec la version
+  (bandeau « Mise à jour installée », Boutique, Actualités), puis ce fichier est vidé.
+
+  ## Titre        **gras**   *italique*   - élément de liste   [lien](https://…)
+  ![Légende de la capture](notes/capture.png)   <- image du dossier notes/ de ce dépôt
+
+  Laisse ce fichier vide (seulement ce commentaire) pour écrire les nouveautés en une ligne.
+-->
+`;
+
+/**
+ * Lit les notes de version du dossier dir. Les images relatives (notes/capture.png)
+ * deviennent des liens fixes vers le tag publié : raw.githubusercontent.com/<owner>/<repo>/<tag>/…
+ * Renvoie null si le fichier est absent ou vide, sinon { file, text, summary, media }.
+ */
+function readNotes(dir, { owner, repo, tag }) {
+  const fs = require('fs');
+  const path = require('path');
+  for (const name of NOTES_FILES) {
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file)) continue;
+    let text = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n?/g, '\n').trim();
+    if (!text) return null;
+    const raw = (rel) =>
+      `https://raw.githubusercontent.com/${owner}/${repo}/${tag}/` +
+      rel.replace(/^\.?\//, '').split('/').map(encodeURIComponent).join('/');
+    text = text.replace(/(!?\[[^\]]*\]\()([^)\n]+?)(\))/g, (m, a, url, b) => (/^[a-z]+:/i.test(url) || url.startsWith('#') ? m : a + raw(url.trim()) + b));
+    const summary =
+      text
+        .split('\n')
+        .map((l) => l.replace(/^\s*(#{1,4}|[-*•]|\d+[.)])\s+/, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').trim())
+        .find(Boolean) || 'Nouvelle version';
+    return { file, text, summary: summary.slice(0, 120) };
+  }
+  return null;
+}
+
+/** Remet le fichier de notes à zéro (après publication). */
+function resetNotes(file) {
+  require('fs').writeFileSync(file, NOTES_TEMPLATE);
 }
 
 /** Ajoute une actualité en tête de news.json (40 gardées). */
@@ -120,4 +192,4 @@ function addNews(newsFile, item) {
   return n;
 }
 
-module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews };
+module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews, patchOf, readNotes, resetNotes, NOTES_TEMPLATE };

@@ -62,6 +62,37 @@ Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le cont
 
 > Version 1.7 : exécute aussi **`supabase/avis.sql`** (même méthode, une seule fois) pour les avis de tes amis. Sans lui, la carte « Avis de tes amis » indique simplement que la base n'est pas encore à jour.
 
+> Version 1.8 : **relance** `supabase/launcher.sql` pour créer les tables `launcher_challenges` (défis et classement entre amis) et `launcher_wrapped` (récap partagé dans Midcord).
+
+## Saison : défis entre amis et Ednid Wrapped
+
+Onglet **Saison** :
+- **Défis limités dans le temps** (« 5 h d'écoute cette semaine », « 100 messages cette semaine », « Avent créatif »…). Les défis hebdomadaires repartent chaque lundi. Un défi réussi donne un badge de saison sur le profil et un message dans le fil des amis.
+- **Classement entre amis** pour chaque défi et pour la saison (nombre de défis réussis). Il faut être connecté (onglet Amis).
+- **Ednid Wrapped** : récap de l'année (temps par logiciel, morceaux les plus écoutés dans Spot-On, épisodes et animés terminés, images exportées dans PhotoDraw, messages envoyés dans Midcord). « Partager dans Midcord » copie un lien que Midcord affiche en carte, et « Copier en texte » donne une version texte.
+
+Les compteurs sont gardés jour par jour (400 jours) dans `state.json`. Pour l'année en cours, les jours d'avant la version 1.8 sont remplacés par les totaux depuis tes débuts (indiqué sous le récap).
+
+**Changer de saison ou de défis** : modifie `challenges.json` à la racine du dépôt et envoie-le. Le launcher le relit à chaque démarrage (copie intégrée si GitHub ne répond pas). Format :
+
+```json
+{
+  "season": { "id": "hiver-2026", "name": "Saison d'hiver 2026", "start": "2026-12-01", "end": "2027-02-28", "color": "#38bdf8" },
+  "challenges": [
+    { "id": "ecoute-5h", "title": "5 h d'écoute cette semaine", "description": "…", "icon": "🎧",
+      "metric": "stat:music_seconds", "unit": "hours", "goal": 18000, "repeat": "week" },
+    { "id": "avent-creatif", "title": "Avent créatif", "icon": "🎄", "metric": "stat:photodraw_exports", "goal": 24,
+      "start": "2026-12-01", "end": "2026-12-24" }
+  ]
+}
+```
+
+- `metric` : `stat:<compteur>` (voir « Compteurs connus » plus bas), `time:*` (secondes dans tous les logiciels), `time:<id>` (secondes dans un logiciel), `days` (jours avec au moins 5 min d'utilisation), `messages` (messages Midcord, compte nécessaire).
+- `repeat: "week"` = du lundi au dimanche ; sinon `start`/`end` (par défaut, toute la saison). `unit: "hours"` affiche des heures pour un objectif en secondes.
+- Ne change pas l'`id` d'un défi en cours : la progression et le classement en dépendent.
+
+La page `docs/wrapped.html` sert de page d'accueil au lien partagé (à publier avec GitHub Pages : *Settings → Pages → Branch main, dossier /docs*). Midcord n'en a pas besoin pour afficher la carte.
+
 ## Boutique
 
 - **Toujours à jour** : le catalogue est relu à chaque ouverture de la Boutique (au plus toutes les 20 s), toutes les heures, et avec le bouton **↻ Actualiser**. Une nouvelle version publiée apparaît sans redémarrer le launcher.
@@ -135,7 +166,7 @@ Pour un nouveau logiciel Electron :
      account: () => ipcRenderer.invoke('ednid:account'),
      presence: (a) => ipcRenderer.invoke('ednid:presence', a || null),
      resume: (r) => ipcRenderer.invoke('ednid:resume', r || null),
-     stat: (key, n) => ipcRenderer.invoke('ednid:stat', key, n),
+     stat: (key, n, item) => ipcRenderer.invoke('ednid:stat', key, n, item || null),
      takeResume: () => ipcRenderer.invoke('ednid:take-resume'),
      on: (ch, cb) => ['prefs', 'account', 'resume-open'].includes(ch) && ipcRenderer.on('ednid:' + ch, (_e, d) => cb(d)),
    });
@@ -143,7 +174,9 @@ Pour un nouveau logiciel Electron :
 3. Dans la page, charge `sdk/ednid-ui.js` puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
 4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`).
 
-Compteurs connus (succès Ednid) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`.
+Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`.
+
+Pour les tops d'Ednid Wrapped, passe aussi le nom de l'élément : `ednid.stat('music_seconds', 30, 'Titre — Artiste')` (Spot-On le fait déjà), `ednid.stat('anime_series_completed', 1, 'Nom de l'animé')`. Même chose en HTTP avec le champ `item` de `/v1/stat` (120 caractères au plus).
 
 Sécurité : le jeton du compte n'est donné qu'aux logiciels **officiels du catalogue** lancés par le launcher (clé secrète `EDNID_LAUNCHER_KEY`, différente à chaque démarrage). Les jeux reçus par lien, de l'Atelier, exportés ou ajoutés à la main ne l'ont jamais. Autre langage : voir `PhotoEditor/desktop/ednid.go` (routes `/v1/preferences`, `/v1/account` avec l'en-tête `X-Ednid-Key`, `/v1/resume`, `/v1/stat`, décrites en tête de `local-api.js`).
 
@@ -186,7 +219,11 @@ Double-clique sur `publier-logiciel.bat` dans le dossier du logiciel (le dossier
 1. demande le type de version (correction, nouveautés, grosse version, **version de test**) et ce qui change ;
 2. met la version à jour (`package.json` ou `VERSION`), enregistre et envoie le tag `vX.Y.Z` ;
 3. attend que GitHub ait construit le zip et l'ait mis dans la Release (3 à 6 minutes) ;
-4. met à jour l'entrée du catalogue (version, lien, SHA-256, date, taille, nouveautés ; l'ancienne version passe dans `history`), ajoute une actualité dans `news.json`, vérifie le tout et l'envoie.
+4. met à jour l'entrée du catalogue (version, lien, SHA-256, date, taille, nouveautés, mise à jour légère ; l'ancienne version passe dans `history`), ajoute une actualité dans `news.json`, vérifie le tout et l'envoie.
+
+**Notes de version riches** : avant de publier, écris les nouveautés dans `notes-de-version.md` (à la racine du dépôt du logiciel, copie le modèle d'`ednid-factory` la première fois) en Markdown : titres, gras, listes, liens et captures `![Légende](notes/capture.png)` (images dans le dossier `notes/` du dépôt). Le script les utilise à la place de la question « ce qui change », transforme les images en liens vers le tag publié, puis vide le fichier. Les notes s'affichent dans le bandeau « Mise à jour installée » au premier lancement de la nouvelle version (launcher et Midcord), dans la Boutique et dans les Actualités. Même chose pour le launcher avec `publier-mise-a-jour.bat`.
+
+**Mises à jour légères** : avec la dernière version de `modeles/release.yml`, chaque Release contient aussi `<Nom>-files.json` (liste des fichiers et leurs empreintes) et, à partir de la deuxième version publiée ainsi, `<Nom>-patch-<ancienne version>.zip` avec seulement les fichiers modifiés (pour Midcord, surtout `app.asar` : quelques Mo au lieu de 113). Le catalogue le note dans `patch`. Le launcher prend ce paquet quand la version installée est exactement l'ancienne et que ses fichiers sont intacts ; il vérifie chaque fichier et revient au zip complet au moindre problème. Le paquet n'est pas publié s'il pèse plus de 60 % du zip complet.
 
 Sans questions : `publier-logiciel.bat 1.2.0 "Ce qui change"` ou `publier-logiciel.bat correction "Ce qui change"`.
 
@@ -219,7 +256,11 @@ Pour mettre seulement le catalogue à jour depuis une Release existante : `node 
   "screenshots": ["https://…/1.png", { "src": "https://…/2.png", "caption": "Salons vocaux" }],
   "video": "https://www.youtube.com/watch?v=…",   // YouTube, ou un fichier .mp4 / .webm en https
   "requirements": { "os": "Windows 10 ou 11 (64 bits)", "ram": "4 Go", "gpu": "…", "network": "Connexion Internet" },
-  "history": [ { "version": "0.9.0", "date": "2026-11-20", "changelog": "…" } ], // rempli par publier-logiciel
+  "history": [ { "version": "0.9.0", "date": "2026-11-20", "changelog": "…", "media": [] } ], // rempli par publier-logiciel
+  "media": [ { "src": "https://…/capture.png", "caption": "…" } ], // captures des notes de version (notes-de-version.md)
+
+  // Facultatif : mise à jour légère (rempli par publier-logiciel)
+  "patch": { "from": "0.9.0", "download": "https://…/Ednid-Paint-patch-0.9.0.zip", "sha256": "…", "size": "4 Mo" },
 
   // Facultatif : version de test (remplie par publier-logiciel, choix « version de test »)
   "beta": {
@@ -283,7 +324,9 @@ Les actualités plus récentes que la dernière visite de la Boutique sont marqu
 
 À chaque envoi de `catalog.json` ou de `news.json`, l'action **Catalogue** (onglet *Actions*) vérifie : JSON valide, champs obligatoires, identifiants uniques, numéros de version, lien qui répond et qui correspond à la version (aussi pour la version de test), empreinte SHA-256 identique à celle du fichier publié, format des champs facultatifs et des actualités. En cas d'erreur, l'envoi est marqué en rouge et la ligne fautive est indiquée. Même contrôle sur ton PC : `node scripts/verifier-catalogue.js`.
 
-Le launcher lit `catalog.json` directement dans le dépôt (adresse `CATALOG_URL` en haut de `main.js`). Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = catalogue intégré utilisé.
+Le launcher lit `catalog.json` directement dans le dépôt (adresse `CATALOG_URL` en haut de `main.js`). Indicateur en haut à droite : « En ligne » = catalogue GitHub chargé, « Hors ligne » = dernier catalogue enregistré ou catalogue intégré.
+
+**Mode hors ligne** : le catalogue, les actualités et les défis sont gardés dans `%APPDATA%\Ednid Factory` (`catalog-cache.json`, `news-cache.json`, `challenges-cache.json`). Sans réseau, le launcher démarre tout de suite sur cette copie et affiche le bandeau « Hors ligne » avec sa date, et un bouton « Réessayer ». Les logiciels installés se lancent sans attendre (la synchronisation des sauvegardes dans le cloud est sautée), les installations et mises à jour reprennent au retour du réseau. Chaque requête abandonne au bout de 8 s.
 
 ## Maintenance des logiciels installés
 

@@ -6,8 +6,12 @@
 #   1. vérifie que le tag correspond à la version du logiciel ;
 #   2. construit le logiciel dans dist/win-unpacked (le .exe avec tous ses fichiers) ;
 #   3. vérifie que <Nom>.exe est bien dedans ;
-#   4. publie <Nom>-win.zip dans la Release, avec son empreinte SHA-256.
-# C'est le seul format que le launcher Ednid Factory installe.
+#   4. publie <Nom>-win.zip dans la Release, avec son empreinte SHA-256 ;
+#   5. publie aussi <Nom>-files.json (liste des fichiers) et, quand peu de fichiers
+#      changent depuis la version précédente, <Nom>-patch-<version précédente>.zip :
+#      la « mise à jour légère » (seulement les fichiers modifiés, ex. app.asar).
+# Le zip complet reste le format de référence ; le launcher se sert du paquet léger
+# quand il a la version précédente installée, et retombe sur le zip complet sinon.
 #
 # Nom du logiciel : productName de package.json (« Ednid Music » -> Ednid-Music-win.zip).
 # Version         : version de package.json, sinon le fichier VERSION.
@@ -111,6 +115,65 @@ jobs:
             '```'
           ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
 
+      - name: Mise à jour légère (fichiers modifiés seulement)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = $env:ZIP -replace '-win\.zip$', ''
+          $root = (Resolve-Path dist/win-unpacked).Path
+          # 1. Liste des fichiers de cette version (taille et SHA-256), publiée avec la Release
+          $files = [ordered]@{}
+          Get-ChildItem $root -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $rel = $_.FullName.Substring($root.Length + 1) -replace '\\', '/'
+            $files[$rel] = [ordered]@{ size = $_.Length; sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() }
+          }
+          [ordered]@{ version = $env:APP_VERSION; files = $files } | ConvertTo-Json -Depth 5 -Compress | Set-Content "dist/$base-files.json" -Encoding utf8NoBOM
+          if ('${{ github.ref_type }}' -ne 'tag') { Write-Host 'Pas de tag : pas de paquet léger.'; exit 0 }
+
+          # 2. Version précédente : dernière Release publiée (une version de test part aussi d'une version de test)
+          $isTest = '${{ github.ref_name }}' -match '-'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          try {
+            $rels = Invoke-RestMethod "https://api.github.com/repos/${{ github.repository }}/releases?per_page=30" -Headers $headers
+          } catch { Write-Host "Releases illisibles ($_) : pas de paquet léger."; exit 0 }
+          $prev = $rels | Where-Object { -not $_.draft -and $_.tag_name -ne '${{ github.ref_name }}' -and ($isTest -or -not $_.prerelease) } | Select-Object -First 1
+          if (-not $prev) { Write-Host 'Première version : pas de paquet léger.'; exit 0 }
+          $asset = $prev.assets | Where-Object { $_.name -eq "$base-files.json" } | Select-Object -First 1
+          if (-not $asset) { Write-Host "$($prev.tag_name) n'a pas de liste de fichiers (publiée avant ce modèle) : pas de paquet léger cette fois."; exit 0 }
+          Invoke-WebRequest $asset.browser_download_url -OutFile dist/liste-precedente.json
+          $old = Get-Content dist/liste-precedente.json -Raw | ConvertFrom-Json
+          $from = $prev.tag_name -replace '^v', ''
+
+          # 3. Fichiers modifiés ou ajoutés -> dist/patch, avec la liste complète de la nouvelle version
+          $patch = 'dist/patch'
+          if (Test-Path $patch) { Remove-Item $patch -Recurse -Force }
+          New-Item -ItemType Directory $patch | Out-Null
+          $changed = 0; $bytes = 0
+          foreach ($rel in $files.Keys) {
+            $o = $old.files.PSObject.Properties[$rel]
+            if ($o -and $o.Value.sha256 -eq $files[$rel].sha256 -and $o.Value.size -eq $files[$rel].size) { continue }
+            $dst = Join-Path $patch $rel
+            New-Item -ItemType Directory (Split-Path $dst) -Force | Out-Null
+            Copy-Item (Join-Path $root $rel) $dst
+            $changed++; $bytes += $files[$rel].size
+          }
+          [ordered]@{ from = $from; to = $env:APP_VERSION; files = $files } | ConvertTo-Json -Depth 5 -Compress | Set-Content "$patch/.ednid-patch.json" -Encoding utf8NoBOM
+          $name = "$base-patch-$from.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zipPath = Join-Path (Resolve-Path dist).Path $name
+          if (Test-Path $zipPath) { Remove-Item $zipPath }
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $patch).Path, $zipPath) # chemins avec « / », fichier caché compris
+          $full = (Get-Item "dist/$env:ZIP").Length
+          $light = (Get-Item "dist/$name").Length
+          # Pas la peine si presque tout a changé (grosse mise à jour d'Electron…)
+          if ($light -gt $full * 0.6) { Remove-Item "dist/$name"; Write-Host "Trop de changements ($changed fichiers) : zip complet seulement."; exit 0 }
+          "PATCH=$name" >> $env:GITHUB_ENV
+          @(
+            '',
+            "**Mise à jour légère depuis $from** : $changed fichier(s) modifié(s), $([math]::Round($light / 1MB, 1)) Mo au lieu de $([math]::Round($full / 1MB, 1)) Mo."
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ZIP }}
@@ -119,6 +182,10 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
         with:
-          files: dist/${{ env.ZIP }}
+          # <Nom>-files.json et <Nom>-patch-*.zip : mise à jour légère (le second peut manquer)
+          files: |
+            dist/${{ env.ZIP }}
+            dist/*-files.json
+            dist/*-patch-*.zip
           # 1.3.0-beta.1 : pré-version (le launcher ne la propose qu'aux testeurs)
           prerelease: ${{ contains(github.ref_name, '-') }}

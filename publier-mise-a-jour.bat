@@ -31,7 +31,10 @@ set "TYPE=patch"
 if "%CHOIX%"=="2" set "TYPE=minor"
 if "%CHOIX%"=="3" set "TYPE=major"
 
-set /p MSG=" Qu'est-ce qui change ? : "
+echo.
+echo  Astuce : pour des notes mises en forme avec des captures, écris-les dans
+echo  notes-de-version.md (images dans le dossier notes\) avant de lancer ce script.
+set /p MSG=" Qu'est-ce qui change (une ligne) ? : "
 if "%MSG%"=="" set "MSG=Mise à jour"
 
 echo.
@@ -49,7 +52,7 @@ if errorlevel 1 (
 
 rem Actualité « Ednid Factory X.Y.Z » dans l'onglet Actualités du launcher
 call node scripts\actu-launcher.js "%MSG%"
-git add news.json
+git add news.json notes-de-version.md
 git commit -q -m "Actualités : nouvelle version du launcher" >nul 2>nul
 
 echo  [3/3] Envoi sur GitHub...

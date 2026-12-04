@@ -11,7 +11,8 @@
 //   POST /v1/achievement              { exe | app, id, name, description }
 //   POST /v1/resume                   { exe | app, title, subtitle, image, resume }   (widget « Reprendre »)
 //   POST /v1/resume/clear             { exe | app }
-//   POST /v1/stat                     { exe | app, key, add | set }                     (succès Ednid)
+//   POST /v1/stat                     { exe | app, key, add | set, item? }              (succès Ednid, défis, Wrapped)
+//                                     item : ce qui est compté (« Titre — Artiste ») pour le top de l'année
 // Voir sdk/ednid-link.js.
 //
 // Sécurité : écoute seulement sur 127.0.0.1, refuse les requêtes envoyées par un
@@ -93,14 +94,15 @@ function cleanResume(body) {
 function cleanStat(body) {
   const key = String(body.key || '');
   if (!/^[a-z0-9_]{1,40}$/.test(key)) return null;
+  const item = clean(body.item, 120);
   if (body.set != null) {
     const v = Number(body.set);
     if (!Number.isFinite(v) || v < 0 || v > 1e9) return null;
-    return { key, mode: 'set', value: Math.round(v) };
+    return { key, mode: 'set', value: Math.round(v), ...(item ? { item } : {}) };
   }
   const v = Number(body.add);
   if (!Number.isFinite(v) || v <= 0 || v > 1e6) return null;
-  return { key, mode: 'add', value: v };
+  return { key, mode: 'add', value: v, ...(item ? { item } : {}) };
 }
 
 function sameSecret(a, b) {

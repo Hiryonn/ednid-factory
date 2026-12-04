@@ -15,6 +15,7 @@
       <button class="tab" data-view="store">Boutique</button>
       <button class="tab hidden" data-view="atelier">Atelier</button>
       <button class="tab" data-view="friends">Amis</button>
+      <button class="tab" data-view="season">Saison</button>
       <button class="tab" data-view="news">Actualités<span id="badgeNews" class="tab-badge dot hidden" title="Nouvelles actualités"></span></button>
       <button class="tab" data-view="settings">Paramètres</button>
     </nav>
@@ -24,6 +25,7 @@
   </header>
 
   <div id="updateBar" class="update-bar hidden-bar"></div>
+  <div id="offlineBar" class="offline-bar hidden"></div>
 
   <div class="layout">
     <aside class="sidebar">
@@ -53,11 +55,13 @@
   <div id="lightbox" class="lightbox hidden-bar"></div>
   <div id="dialog" class="dialog hidden-bar"></div>
   <script src="version.js"></script>
+  <script src="../sdk/ednid-whatsnew.js"></script>
   <script src="vendor/supabase.js"></script>
   <script src="config.js"></script>
   <script src="social.js"></script>
   <script src="atelier.js"></script>
   <script src="avis.js"></script>
+  <script src="saison.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

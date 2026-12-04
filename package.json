@@ -1,7 +1,7 @@
 {
   "name": "ednid-factory",
   "productName": "Ednid Factory",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Launcher Ednid Factory : installe, met à jour et lance les logiciels Ednid Factory",
   "main": "main.js",
   "author": "Ednid Factory",
@@ -36,8 +36,10 @@
       "partage.js",
       "preload.js",
       "src/**/*",
+      "sdk/ednid-whatsnew.js",
       "catalog.json",
       "news.json",
+      "challenges.json",
       "build/icon.png"
     ],
     "protocols": [

@@ -103,13 +103,19 @@ function hashFile(file) {
   });
 }
 
-/** Calcule le manifeste de dir et l'écrit dans dir/.ednid-manifest.json */
-async function writeManifest(dir, meta = {}) {
-  const files = {};
-  for (const rel of (await walk(dir)).sort()) {
-    if (rel === MANIFEST) continue;
-    const full = path.join(dir, rel);
-    files[rel] = { size: (await fsp.stat(full)).size, sha256: await hashFile(full) };
+/**
+ * Calcule le manifeste de dir et l'écrit dans dir/.ednid-manifest.json.
+ * known : liste déjà vérifiée (mise à jour légère), pour ne pas tout recalculer.
+ */
+async function writeManifest(dir, meta = {}, known = null) {
+  let files = {};
+  if (known) files = { ...known };
+  else {
+    for (const rel of (await walk(dir)).sort()) {
+      if (rel === MANIFEST) continue;
+      const full = path.join(dir, rel);
+      files[rel] = { size: (await fsp.stat(full)).size, sha256: await hashFile(full) };
+    }
   }
   const manifest = { ...meta, createdAt: new Date().toISOString(), files };
   await fsp.writeFile(path.join(dir, MANIFEST), JSON.stringify(manifest), 'utf8');
@@ -160,10 +166,63 @@ async function restoreFiles(srcDir, dstDir, rels) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Mise à jour légère : le paquet ne contient que les fichiers modifiés ou ajoutés,
+// plus .ednid-patch.json = { from, to, files: { chemin: { size, sha256 } } } (TOUS les
+// fichiers de la nouvelle version). Les fichiers inchangés sont recopiés depuis la
+// version installée ; ceux qui ne sont plus dans la liste disparaissent.
+// ---------------------------------------------------------------------------
+const PATCH_INFO = '.ednid-patch.json';
+
+// Chemin relatif sûr (pas de « .. », pas de chemin absolu ni de lecteur)
+const safeRel = (rel) => typeof rel === 'string' && rel.length > 0 && rel.length < 400 && !/(^|\/)\.\.(\/|$)|^[/\\]|^[a-zA-Z]:|\\|\0/.test(rel);
+
+/**
+ * Construit newDir = version installée (curDir) + paquet léger extrait (patchDir).
+ * Vérifie chaque fichier (taille et SHA-256) : en cas d'écart, lève une erreur
+ * (le launcher retombe alors sur le téléchargement complet). Renvoie les infos du paquet.
+ */
+async function applyPatch(curDir, patchDir, newDir, { from } = {}) {
+  let info;
+  try {
+    info = JSON.parse(await fsp.readFile(path.join(patchDir, PATCH_INFO), 'utf8'));
+  } catch {
+    throw new Error('paquet de mise à jour légère illisible');
+  }
+  if (!info || !info.files || typeof info.files !== 'object' || !Object.keys(info.files).length) throw new Error('paquet de mise à jour légère vide');
+  if (from && info.from && info.from !== from) throw new Error(`paquet prévu pour la version ${info.from}, pas ${from}`);
+  await fsp.mkdir(newDir, { recursive: true });
+  let fromPatch = 0;
+  for (const [rel, want] of Object.entries(info.files)) {
+    if (!safeRel(rel) || rel === MANIFEST || rel === PATCH_INFO) throw new Error(`chemin refusé dans le paquet : ${rel}`);
+    if (!want || !Number.isFinite(want.size) || !/^[a-f0-9]{64}$/.test(String(want.sha256))) throw new Error(`liste incorrecte pour ${rel}`);
+    const parts = rel.split('/');
+    const inPatch = path.join(patchDir, ...parts);
+    const st = await fsp.stat(inPatch).catch(() => null);
+    const src = st && st.isFile() ? inPatch : path.join(curDir, ...parts);
+    if (src === inPatch) fromPatch++;
+    const dst = path.join(newDir, ...parts);
+    await fsp.mkdir(path.dirname(dst), { recursive: true });
+    try {
+      await fsp.copyFile(src, dst);
+    } catch (e) {
+      throw new Error(`fichier ${rel} introuvable (${e.code || e.message})`);
+    }
+  }
+  const check = await verifyDir(newDir, { files: info.files });
+  if (!check.ok) {
+    const bad = [...check.missing, ...check.changed];
+    throw new Error(`${bad.length} fichier(s) ne correspondent pas à la nouvelle version (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''})`);
+  }
+  return { ...info, fromPatch, total: Object.keys(info.files).length };
+}
+
 module.exports = {
   createJournal,
   describeExitCode,
   MANIFEST,
+  PATCH_INFO,
+  applyPatch,
   writeManifest,
   readManifest,
   verifyDir,

@@ -1,0 +1,66 @@
+{
+  "season": {
+    "id": "hiver-2026",
+    "name": "Saison d'hiver 2026",
+    "start": "2026-12-01",
+    "end": "2027-02-28",
+    "color": "#38bdf8"
+  },
+  "challenges": [
+    {
+      "id": "ecoute-5h",
+      "title": "5 h d'écoute cette semaine",
+      "description": "Écouter 5 heures de musique dans Spot-On (du lundi au dimanche).",
+      "icon": "🎧",
+      "metric": "stat:music_seconds",
+      "unit": "hours",
+      "goal": 18000,
+      "repeat": "week"
+    },
+    {
+      "id": "episodes-6",
+      "title": "6 épisodes cette semaine",
+      "description": "Regarder 6 épisodes en entier dans Ednid Anime.",
+      "icon": "🍿",
+      "metric": "stat:anime_episodes_completed",
+      "goal": 6,
+      "repeat": "week"
+    },
+    {
+      "id": "messages-100",
+      "title": "100 messages cette semaine",
+      "description": "Envoyer 100 messages dans Midcord (serveurs et messages privés).",
+      "icon": "💬",
+      "metric": "messages",
+      "goal": 100,
+      "repeat": "week"
+    },
+    {
+      "id": "avent-creatif",
+      "title": "Avent créatif",
+      "description": "Exporter 24 images dans PhotoDraw avant Noël.",
+      "icon": "🎄",
+      "metric": "stat:photodraw_exports",
+      "goal": 24,
+      "start": "2026-12-01",
+      "end": "2026-12-24"
+    },
+    {
+      "id": "hiver-20h",
+      "title": "Hiver studieux",
+      "description": "Passer 20 heures dans les logiciels et jeux Ednid pendant la saison.",
+      "icon": "⏱",
+      "metric": "time:*",
+      "unit": "hours",
+      "goal": 72000
+    },
+    {
+      "id": "hiver-30-jours",
+      "title": "Fidèle au poste",
+      "description": "Utiliser un logiciel Ednid au moins 5 minutes, 30 jours différents pendant la saison.",
+      "icon": "📅",
+      "metric": "days",
+      "goal": 30
+    }
+  ]
+}

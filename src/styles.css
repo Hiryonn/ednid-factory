@@ -549,3 +549,96 @@ html[data-theme='light'] .btn.wish.on { background: #ede9fe; color: #4c1d95; }
 .news-details { border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted) !important; }
 .badge.launcher { background: #3b2a7a; color: #ddd6fe; }
 html[data-theme='light'] .badge.launcher { background: #ede9fe; color: #4c1d95; }
+
+/* ---------- Notes de version riches (launcher 1.8) ---------- */
+:root { --ewn-bg: var(--panel); --ewn-fg: var(--text); --ewn-line: var(--line); --ewn-accent: var(--accent); }
+.ewn-md { color: inherit; }
+.ewn-md > :first-child { margin-top: 0; }
+.ewn-md p { margin: 4px 0; }
+.ewn-md ul, .ewn-md ol { margin: 4px 0; padding-left: 20px; }
+.ewn-md h3, .ewn-md h4 { margin: 10px 0 4px; font-size: 14px; }
+.ewn-md code { padding: 1px 5px; border-radius: 5px; background: var(--panel-2); font-size: .92em; }
+.ewn-md a { color: var(--accent); }
+.ewn-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+.ewn-shot { margin: 8px 0; }
+.ewn-shots .ewn-shot { margin: 0; }
+.ewn-shot img { display: block; width: 100%; max-height: 320px; object-fit: contain; background: var(--panel-2); border-radius: 8px; cursor: zoom-in; border: 1px solid var(--line); }
+.ewn-shot figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.history .ewn-md, .history .ewn-shots { margin-top: 4px; }
+.notes-card { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.notes-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.notes-ic { font-size: 22px; }
+.notes-ver { font-weight: 700; margin: 12px 0 2px; }
+
+/* ---------- Mode hors ligne (launcher 1.8) ---------- */
+.offline-bar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #3a2c0c; color: #fde68a; font-size: 13px; border-bottom: 1px solid #5c4511; }
+.offline-bar b { color: #fff7d6; }
+.offline-bar .ob-txt { flex: 1; }
+.offline-bar button { padding: 4px 10px; border-radius: 6px; background: rgba(255, 255, 255, .12); color: inherit; font-weight: 600; }
+.offline-bar button:hover { background: rgba(255, 255, 255, .2); }
+html[data-theme='light'] .offline-bar { background: #fef3c7; color: #78350f; border-color: #fcd34d; }
+html[data-theme='light'] .offline-bar b { color: #451a03; }
+html[data-theme='light'] .offline-bar button { background: rgba(0, 0, 0, .08); }
+.catalog-source.off { color: #fbbf24; }
+.offline-bar.hidden { display: none; }
+
+/* ---------- Onglet Saison : défis, classement, Ednid Wrapped (launcher 1.8) ---------- */
+.season-page { max-width: 1100px; }
+.zs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin: 6px 0 8px; }
+.zs-ch { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.zs-ch.done { border-color: color-mix(in srgb, #22c55e 55%, var(--line)); }
+.zs-ch.off { opacity: .75; }
+.zs-ch-head { display: flex; gap: 10px; align-items: flex-start; }
+.zs-ic { font-size: 24px; line-height: 1; width: 34px; text-align: center; }
+.zs-ch-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.zs-ch-txt small { color: var(--muted); }
+.zs-when { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.zs-progress { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.zs-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s ease; }
+.zs-ch.done .zs-progress i { background: #22c55e; }
+.zs-ch-foot { font-size: 13px; }
+.zs-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.zs-board li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.zs-board li.me .zs-who { font-weight: 700; color: var(--accent); }
+.zs-board .zs-who { flex: 0 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zs-board .zs-mini { flex: 1; height: 5px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.zs-board .zs-mini i { display: block; height: 100%; background: var(--accent); }
+.zs-board .zs-val { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.zs-board.big li { font-size: 14px; padding: 4px 0; }
+.zs-board.big .zs-who { flex: 1; }
+.zs-pos { width: 22px; text-align: center; font-weight: 800; color: var(--muted); }
+.zs-wrapped-teaser { display: flex; align-items: center; gap: 20px; padding: 20px 22px; margin-bottom: 18px; border-radius: 16px;
+  background: linear-gradient(135deg, #4c1d95, #be185d 55%, #f59e0b); color: #fff; }
+.zs-wrapped-teaser h3 { margin: 2px 0 6px; font-size: 20px; }
+.zs-wrapped-teaser p { margin: 0; color: rgba(255, 255, 255, .85) !important; max-width: 620px; }
+.zs-wrapped-teaser .btn { margin-left: auto; background: #fff; color: #4c1d95; white-space: nowrap; }
+.zs-wrapped-open { margin-bottom: 20px; }
+.zs-actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.btn.zs-share { background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; min-width: 0; padding: 10px 20px; }
+.btn.zs-share:hover { filter: brightness(1.1); }
+.wr-kicker { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.wr-card { border-radius: 18px; padding: 26px 28px; color: #fff; background: radial-gradient(circle at 15% 0%, #7c3aed 0%, transparent 55%), radial-gradient(circle at 100% 100%, #f59e0b 0%, transparent 50%), linear-gradient(135deg, #1e1b4b, #831843); display: flex; flex-direction: column; gap: 18px; }
+.wr-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wr-year { font-size: 44px; font-weight: 900; line-height: 1; }
+.wr-name { opacity: .85; }
+.wr-big { font-size: 15px; opacity: .92; }
+.wr-big span { display: block; font-size: 40px; font-weight: 900; line-height: 1.1; }
+.wr-sec h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
+.wr-bar { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
+.wr-rank { width: 18px; font-weight: 900; opacity: .7; }
+.wr-label { width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.wr-track { flex: 1; height: 10px; background: rgba(255, 255, 255, .14); border-radius: 99px; overflow: hidden; }
+.wr-track i { display: block; height: 100%; background: #fff; border-radius: 99px; }
+.wr-val { width: 64px; text-align: right; font-variant-numeric: tabular-nums; opacity: .9; }
+.wr-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.wr-list li span { font-weight: 600; }
+.wr-list li small { margin-left: 8px; opacity: .7; }
+.wr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.wr-tile { background: rgba(255, 255, 255, .1); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.wr-tile .wr-ic { font-size: 20px; }
+.wr-tile b { font-size: 17px; }
+.wr-tile small { opacity: .75; }
+.wr-foot { font-size: 12px; opacity: .65; }
+
+/* Bandeau « Mise à jour installée » en bas : en haut il cacherait les onglets et la barre Hors ligne */
+.ewn-bar { top: auto !important; bottom: 22px; }

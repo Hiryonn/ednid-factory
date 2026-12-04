@@ -212,3 +212,68 @@ begin
     end if;
   end loop;
 end $$;
+
+-- =====================================================================
+--  Saison (launcher 1.8) : défis entre amis et récap « Ednid Wrapped ».
+--  Même principe : relançable sans risque.
+-- =====================================================================
+
+-- Avancement de chaque défi (classement entre amis). Les défis sont décrits dans
+-- challenges.json du dépôt ; un défi de la semaine a un id par semaine (« ecoute-5h@2026-11-30 »).
+create table if not exists public.launcher_challenges (
+  user_id      uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  challenge_id text not null check (char_length(challenge_id) between 1 and 120),
+  season_id    text not null default '' check (char_length(season_id) <= 80),
+  progress     double precision not null default 0 check (progress >= 0 and progress < 1e9),
+  goal         double precision not null default 1 check (goal > 0 and goal < 1e9),
+  completed_at timestamptz,
+  updated_at   timestamptz not null default now(),
+  primary key (user_id, challenge_id)
+);
+create index if not exists launcher_challenges_season on public.launcher_challenges (season_id, user_id);
+
+alter table public.launcher_challenges enable row level security;
+-- Lecture : les siens et ceux de ses amis ; écriture : seulement les siens
+drop policy if exists lchallenges_select on public.launcher_challenges;
+create policy lchallenges_select on public.launcher_challenges for select to authenticated
+  using (user_id = auth.uid() or public.are_friends(auth.uid(), user_id));
+drop policy if exists lchallenges_insert on public.launcher_challenges;
+create policy lchallenges_insert on public.launcher_challenges for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists lchallenges_update on public.launcher_challenges;
+create policy lchallenges_update on public.launcher_challenges for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists lchallenges_delete on public.launcher_challenges;
+create policy lchallenges_delete on public.launcher_challenges for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.launcher_challenges to authenticated;
+
+-- Récap de l'année, envoyé seulement quand on clique « Partager dans Midcord ».
+-- Lisible par tout compte connecté qui a le lien (comme un message partagé).
+create table if not exists public.launcher_wrapped (
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  year       int not null check (year between 2024 and 2100),
+  data       jsonb not null default '{}'::jsonb check (pg_column_size(data) < 32000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, year)
+);
+alter table public.launcher_wrapped enable row level security;
+drop policy if exists lwrapped_select on public.launcher_wrapped;
+create policy lwrapped_select on public.launcher_wrapped for select to authenticated using (true);
+drop policy if exists lwrapped_insert on public.launcher_wrapped;
+create policy lwrapped_insert on public.launcher_wrapped for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists lwrapped_update on public.launcher_wrapped;
+create policy lwrapped_update on public.launcher_wrapped for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists lwrapped_delete on public.launcher_wrapped;
+create policy lwrapped_delete on public.launcher_wrapped for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.launcher_wrapped to authenticated;
+
+-- Temps réel : le classement bouge quand un ami avance
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'launcher_challenges'
+  ) then
+    alter publication supabase_realtime add table public.launcher_challenges;
+  end if;
+end $$;

@@ -1,0 +1,1 @@
+Captures des notes de version (référencées depuis notes-de-version.md).
