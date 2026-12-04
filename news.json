@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T14:23:38Z",
+      "type": "update",
+      "app": "ednid-chat",
+      "version": "1.9.0",
+      "title": "Midcord 1.9.0",
+      "text": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères."
+    },
+    {
       "date": "2026-12-04T14:20:00Z",
       "type": "update",
       "app": "launcher",

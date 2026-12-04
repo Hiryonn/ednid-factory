@@ -181,14 +181,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
-      "version": "1.8.2",
-      "date": "2026-12-02T18:14:37Z",
+      "version": "1.9.0",
+      "date": "2026-12-04T14:23:38Z",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.8.2/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.9.0/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Nouvelle page Paramètres → Personnalisation, faite pour ça : aperçu en direct (carte de profil, chat, listes), cadres, nameplates, couleur, effet et police du pseudo, thème de profil, et barre « modifications non enregistrées ».",
-      "sha256": "d96326ed6726b87c0e4a2187d8037399ce455280c6723062c43ad3617dae39b0",
+      "changelog": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères.",
+      "sha256": "e9f5eda30bf9bc76f17bd967d0842101b07ec8ed0e198b4eacdfaf5b9315f3df",
       "history": [
+        {
+          "version": "1.8.2",
+          "date": "2026-12-02T18:14:37Z",
+          "changelog": "Nouvelle page Paramètres → Personnalisation, faite pour ça : aperçu en direct (carte de profil, chat, listes), cadres, nameplates, couleur, effet et police du pseudo, thème de profil, et barre « modifications non enregistrées »."
+        },
         {
           "version": "1.8.1",
           "date": "2026-12-01T23:17:20Z",
