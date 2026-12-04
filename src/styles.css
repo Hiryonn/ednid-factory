@@ -105,7 +105,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .btn {
   padding: 12px 34px; border-radius: 8px; font-weight: 700; font-size: 15px; letter-spacing: .5px; min-width: 170px;
 }
-.btn.play { background: var(--play); color: #06210f; }
+/* Lancer / Jouer : couleur d'accent choisie dans les Réglages, comme le reste */
+.btn.play { background: var(--accent); color: var(--on-accent, #111); }
 .btn.play:hover { filter: brightness(1.1); }
 .btn.install { background: #3b82f6; color: white; }
 .btn.update { background: var(--accent); color: #111; }

@@ -167,9 +167,14 @@ function applyAppearance() {
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) {
     root.style.setProperty('--accent', s.accent);
     root.style.setProperty('--accent-2', s.accent);
+    // texte lisible sur l'accent (bouton Lancer…) : foncé sur une couleur claire, blanc sinon
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(s.accent.slice(i, i + 2), 16) / 255);
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    root.style.setProperty('--on-accent', lum > 0.4 ? '#111' : '#fff');
   } else {
     root.style.removeProperty('--accent');
     root.style.removeProperty('--accent-2');
+    root.style.removeProperty('--on-accent');
   }
 }
 
