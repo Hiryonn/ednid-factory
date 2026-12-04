@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T14:29:49Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.3.0",
+      "title": "Ednid Anime 1.3.0",
+      "text": "Épisodes en ligne : télécharge seulement les épisodes que tu veux regarder depuis un catalogue (dépôt GitHub à indiquer dans Réglages → Épisodes en ligne), puis supprime-les du PC en gardant la fiche, les miniatures et ta progression."
+    },
+    {
       "date": "2026-12-04T14:27:13Z",
       "type": "update",
       "app": "ednid-music",
@@ -311,14 +319,6 @@
       "version": "1.0.2",
       "title": "Ednid Factory 1.0.2",
       "text": "Bouton « Afficher » pour un logiciel déjà lancé."
-    },
-    {
-      "date": "2026-11-29T16:12:40Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.0.1",
-      "title": "Ednid Factory 1.0.1",
-      "text": "Plus d’icône cassée pour les logiciels pas encore installés."
     }
   ]
 }

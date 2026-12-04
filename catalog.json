@@ -129,14 +129,19 @@
       "name": "Ednid Anime",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.2.0",
-      "date": "2026-12-01T23:14:27Z",
+      "version": "1.3.0",
+      "date": "2026-12-04T14:29:49Z",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.2.0/Ednid-Anime-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.3.0/Ednid-Anime-win.zip",
       "executable": "Ednid Anime.exe",
-      "changelog": "Regarder ensemble : lance une séance depuis le lecteur, tes amis la rejoignent avec « Regarder avec » (Midcord, salon vocal, launcher) ; lecture, pause, avance et épisode suivant sont partagés.",
-      "sha256": "7e14be45ff411b22a85f19b114db639ea01f974eb38f1478da1911440a6d6231",
+      "changelog": "Épisodes en ligne : télécharge seulement les épisodes que tu veux regarder depuis un catalogue (dépôt GitHub à indiquer dans Réglages → Épisodes en ligne), puis supprime-les du PC en gardant la fiche, les miniatures et ta progression.",
+      "sha256": "2075fb5b18bce969d875a366385bf6582336194eca0b6ded8519b3a32128a21a",
       "history": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-01T23:14:27Z",
+          "changelog": "Regarder ensemble : lance une séance depuis le lecteur, tes amis la rejoignent avec « Regarder avec » (Midcord, salon vocal, launcher) ; lecture, pause, avance et épisode suivant sont partagés."
+        },
         {
           "version": "1.1.0",
           "date": "2026-11-30T22:35:20Z",
