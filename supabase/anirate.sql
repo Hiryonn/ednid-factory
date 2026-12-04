@@ -46,3 +46,44 @@ create policy anirate_delete on public.anirate_entries for delete to authenticat
 
 revoke all on public.anirate_entries from anon, authenticated;
 grant select, insert, update, delete on public.anirate_entries to authenticated;
+
+-- ---------------------------------------------------------------------
+--  Notes de la communauté : uniquement les utilisateurs d'AniRate.
+--  Chiffres anonymes (moyenne, nombre de votes, répartitions) : aucun nom
+--  ni identifiant ne sort. Une note de 0 = pas notée, elle ne compte pas.
+-- ---------------------------------------------------------------------
+create or replace function public.anirate_community(ids integer[])
+returns table (media_id integer, members integer, scored integer, mean numeric, favourites integer, score_dist jsonb, status_dist jsonb)
+language sql stable security definer set search_path = public as $$
+  select e.media_id,
+    count(*)::int,
+    count(*) filter (where e.score > 0)::int,
+    round(avg(e.score) filter (where e.score > 0), 1),
+    count(*) filter (where e.favourite)::int,
+    coalesce((select jsonb_agg(jsonb_build_object('score', b.bucket, 'amount', b.n) order by b.bucket)
+              from (select (ceil(x.score / 10.0) * 10)::int as bucket, count(*)::int as n
+                    from public.anirate_entries x where x.media_id = e.media_id and x.score > 0 group by 1) b), '[]'::jsonb),
+    coalesce((select jsonb_agg(jsonb_build_object('status', s.status, 'amount', s.n) order by s.n desc)
+              from (select x.status, count(*)::int as n
+                    from public.anirate_entries x where x.media_id = e.media_id group by 1) s), '[]'::jsonb)
+  from public.anirate_entries e
+  where e.media_id = any (ids[1:200])
+  group by e.media_id;
+$$;
+
+-- Les mieux notés (au moins un vote), à égalité le plus de votes d'abord
+create or replace function public.anirate_top(n integer default 30)
+returns table (media_id integer, mean numeric, scored integer)
+language sql stable security definer set search_path = public as $$
+  select media_id, round(avg(score), 1), count(*)::int
+  from public.anirate_entries
+  where score > 0
+  group by media_id
+  order by avg(score) desc, count(*) desc, media_id
+  limit least(greatest(coalesce(n, 30), 1), 50);
+$$;
+
+revoke all on function public.anirate_community(integer[]) from public;
+revoke all on function public.anirate_top(integer) from public;
+grant execute on function public.anirate_community(integer[]) to anon, authenticated;
+grant execute on function public.anirate_top(integer) to anon, authenticated;
