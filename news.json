@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T22:10:54Z",
+      "type": "new",
+      "app": "anirate",
+      "version": "1.0.0",
+      "title": "Nouveau : AniRate",
+      "text": "Note tes animés, range-les dans tes listes (en cours, terminés, à voir, abandonnés) et découvre tes stats : jours regardés, genres préférés, favoris. Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste."
+    },
+    {
       "date": "2026-12-04T22:08:25Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "version": "1.2.1",
       "title": "Ednid Factory 1.2.1",
       "text": "Corrige l’installation des logiciels."
-    },
-    {
-      "date": "2026-11-30T15:36:14Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.2.0",
-      "title": "Ednid Factory 1.2.0",
-      "text": "Journal des erreurs, bouton Réparer et retour à la version précédente."
     }
   ]
 }
