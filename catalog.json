@@ -196,13 +196,13 @@
       "name": "AniRate",
       "tagline": "Note tes animés, range-les dans tes listes et découvre tes stats",
       "description": "Le carnet d'animés d'Ednid Factory, qui va avec AniWatch.\n\n• Note chaque animé (sur 10, sur 100 ou en étoiles) et suis tes épisodes vus\n• Statuts : en cours, terminé, à voir, en pause, abandonné, je revois, plus tes favoris et tes propres listes\n• Fiches complètes : résumé, personnages et voix, équipe, animés liés, recommandations, bande-annonce\n• Découvrir et Parcourir : tendances, saison en cours, recherche par genre, année et format\n• Profil : jours regardés, note moyenne, genres préférés, favoris, répartition de tes notes, activité\n• Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
-      "version": "1.0.0",
-      "date": "2026-12-04T22:09:35Z",
+      "version": "1.1.0",
+      "date": "2026-12-04T22:56:50Z",
       "color": "#ff5c8a",
-      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.0.0/AniRate-win.zip",
+      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.1.0/AniRate-win.zip",
       "executable": "AniRate.exe",
-      "changelog": "Première version disponible dans Ednid Factory : note tes animés, range-les dans tes listes et découvre tes stats. Relié à AniWatch.",
-      "sha256": "14b937c9e2828ab352ba0f0e9e673887f85fba38856b3c6574e0e00804f7f000",
+      "changelog": "Notes, popularité et stats : uniquement les utilisateurs d'AniRate. Bande-annonce retirée des fiches.",
+      "sha256": "91b1a4b01dc0e71ca81401a04c207154593b0e7e11fe4d9bccea30f2dff2a2a5",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anirate-1.png",
@@ -223,7 +223,14 @@
         "storage": "350 Mo",
         "network": "Connexion Internet (fiches d'animés)"
       },
-      "size": "113 Mo"
+      "size": "113 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-04T22:09:35Z",
+          "changelog": "Première version disponible dans Ednid Factory : note tes animés, range-les dans tes listes et découvre tes stats. Relié à AniWatch."
+        }
+      ]
     },
     {
       "id": "ednid-chat",

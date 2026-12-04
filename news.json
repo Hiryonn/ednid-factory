@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T22:56:50Z",
+      "type": "update",
+      "app": "anirate",
+      "version": "1.1.0",
+      "title": "AniRate 1.1.0",
+      "text": "Notes, popularité et stats : uniquement les utilisateurs d'AniRate. Bande-annonce retirée des fiches."
+    },
+    {
       "date": "2026-12-04T22:10:54Z",
       "type": "new",
       "app": "anirate",
@@ -311,14 +319,6 @@
       "version": "1.2.2",
       "title": "Ednid Factory 1.2.2",
       "text": "Un seul launcher ouvert à la fois."
-    },
-    {
-      "date": "2026-11-30T15:41:30Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.2.1",
-      "title": "Ednid Factory 1.2.1",
-      "text": "Corrige l’installation des logiciels."
     }
   ]
 }
