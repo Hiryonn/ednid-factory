@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T15:02:24Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.8.1",
+      "title": "Ednid Factory 1.8.1",
+      "text": "Correction : les mises à jour des logiciels ne bloquent plus sur « EPERM … unlink » (restes d'une installation précédente, fichiers retenus par l'indexation Windows)."
+    },
+    {
       "date": "2026-12-04T14:29:49Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "version": "1.1.0",
       "title": "Ednid Factory 1.1.0",
       "text": "Mises à jour sûres : les logiciels ouverts sont fermés proprement avant d’être mis à jour."
-    },
-    {
-      "date": "2026-11-29T23:02:12Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.0.2",
-      "title": "Ednid Factory 1.0.2",
-      "text": "Bouton « Afficher » pour un logiciel déjà lancé."
     }
   ]
 }

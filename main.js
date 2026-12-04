@@ -688,6 +688,33 @@ function removeDir(dir) {
   return fsp.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }
 
+// Reste d'une installation précédente (ancien nom fixe « .new ») : on le supprime,
+// et s'il est encore verrouillé on le renomme pour qu'il soit nettoyé au prochain démarrage.
+async function setAsideLeftover(dir) {
+  if (!fs.existsSync(dir)) return;
+  try {
+    await removeDir(dir);
+  } catch {
+    await fsp.rename(dir, `${dir}-${Date.now()}`).catch(() => {});
+  }
+}
+
+// Le dossier des logiciels est souvent dans Documents, indexé par Windows Search :
+// l'indexation garde les .txt / .html ouverts juste après l'extraction, ce qui bloquait
+// leur suppression (EPERM / ENOTEMPTY). Les fichiers créés dans un dossier marqué
+// « non indexé » héritent de ce réglage.
+let notIndexedDone = false;
+function markNotIndexed(dir) {
+  if (notIndexedDone || process.platform !== 'win32' || !fs.existsSync(dir)) return;
+  notIndexedDone = true;
+  try {
+    const p = spawn('attrib', ['+I', dir], { windowsHide: true });
+    p.on('error', () => {});
+  } catch {
+    /* sans importance */
+  }
+}
+
 async function renameWithRetry(from, to, tries = 12) {
   for (let i = 1; ; i++) {
     try {
@@ -774,8 +801,10 @@ function logEvent(id, entry) {
 async function cleanupInstallDir() {
   try {
     const recent = Date.now() - 10 * 60 * 1000; // une installation peut être en cours
-    for (const name of await fsp.readdir(state.installDir)) {
-      if (!/\.(new|old-\d+)$/.test(name)) continue;
+    const names = await fsp.readdir(state.installDir);
+    markNotIndexed(state.installDir);
+    for (const name of names) {
+      if (!/\.(new(-\d+)?(\.patch)?|old-\d+)$/.test(name)) continue;
       const full = path.join(state.installDir, name);
       const st = await fsp.stat(full).catch(() => null);
       if (st && st.mtimeMs > recent) continue;
@@ -935,8 +964,11 @@ async function installApp(appInfo) {
   let got = null;
   let patched = null; // résultat de la mise à jour légère
   // On prépare la nouvelle version à côté, puis on échange les dossiers :
-  // si l'ancienne est verrouillée, rien n'est cassé.
-  const newDir = appDir + '.new';
+  // si l'ancienne est verrouillée, rien n'est cassé. Nom unique à chaque essai : les restes
+  // d'un essai précédent (fichiers .txt encore ouverts par l'indexation Windows, launcher
+  // redémarré en pleine installation…) ne bloquent jamais la suivante ; ils sont nettoyés au démarrage.
+  const newDir = `${appDir}.new-${Date.now()}`;
+  await setAsideLeftover(appDir + '.new');
   try {
     send('install-progress', { id, phase: 'start' });
     // 1. Mise à jour légère si possible (sinon, ou en cas de souci : paquet complet)
@@ -1049,8 +1081,10 @@ async function installApp(appInfo) {
   } catch (e) {
     const cancelled = e.name === 'AbortError';
     if (!cancelled) logEvent(id, { level: 'error', type: isUpdate ? 'update' : 'install', version, message: e.message });
-    send('install-progress', { id, phase: 'error', message: cancelled ? 'Annulé' : e.message });
-    return { ok: false, error: cancelled ? 'Annulé' : e.message };
+    removeDir(newDir).catch(() => {}); // sinon nettoyé au prochain démarrage
+    const msg = cancelled ? 'Annulé' : friendlyFsError(e, label);
+    send('install-progress', { id, phase: 'error', message: msg });
+    return { ok: false, error: msg };
   } finally {
     // le morceau d'un téléchargement annulé ou coupé est gardé pour reprendre plus tard
     if (got && got.file) fsp.rm(got.file, { force: true }).catch(() => {});
@@ -1122,7 +1156,7 @@ async function repairApp(appInfo, opts = {}) {
     return { ok: true, intact: true, total: check.total };
   }
   const broken = [...check.missing, ...check.changed];
-  const work = path.join(state.installDir, `${id}.new`);
+  const work = path.join(state.installDir, `${id}.new-${Date.now()}`);
   let got = null;
   try {
     send('install-progress', { id, phase: 'start' });
