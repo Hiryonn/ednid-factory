@@ -57,14 +57,19 @@
       "name": "Spot-On",
       "tagline": "Lecteur de musique local façon Spotify",
       "description": "Lecteur de musique local pour la suite Ednid Factory.\n\n• Ajoute des fichiers, des dossiers entiers (sous-dossiers compris) ou glisse-dépose : mp3, mp4, m4a, wav, flac, ogg, opus, webm, mov\n• Lit les tags ID3 / iTunes, ou à défaut le nom « Artiste - Titre »\n• Pochettes : intégrées, image tirée du clip ou image choisie\n• Clips : un MP4 se lit comme clip, un MP3 et un MP4 du même nom forment un seul titre\n• Statistiques et tops d'écoute sur 7 jours, 30 jours, l'année ou depuis toujours\n• Playlists, import/export en .efplaylist\n• Raccourcis clavier, données stockées en local",
-      "version": "1.3.1",
-      "date": "2026-12-02T18:17:25Z",
+      "version": "1.4.0",
+      "date": "2026-12-04T14:27:13Z",
       "color": "#1db954",
-      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.3.1/Spot-On-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.4.0/Spot-On-win.zip",
       "executable": "Spot-On.exe",
-      "changelog": "Correction : avec beaucoup de playlists dans une fenêtre pas très haute, la liste ne passe plus par-dessus « Ajouter des musiques » : elle défile.",
-      "sha256": "4602d854c846b6f89b274dc68465d24eed4460ef7a0453472cf4b291e836f510",
+      "changelog": "Les morceaux écoutés sont comptés pour ton récap Ednid Wrapped (tops de l'année), et mises à jour plus légères.",
+      "sha256": "2ddf56369c534ccf021b2d3252f79edab6a0fae9416af945d17a5d656b1a02f5",
       "history": [
+        {
+          "version": "1.3.1",
+          "date": "2026-12-02T18:17:25Z",
+          "changelog": "Correction : avec beaucoup de playlists dans une fenêtre pas très haute, la liste ne passe plus par-dessus « Ajouter des musiques » : elle défile."
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-01T23:13:41Z",

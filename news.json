@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T14:27:13Z",
+      "type": "update",
+      "app": "ednid-music",
+      "version": "1.4.0",
+      "title": "Spot-On 1.4.0",
+      "text": "Les morceaux écoutés sont comptés pour ton récap Ednid Wrapped (tops de l'année), et mises à jour plus légères."
+    },
+    {
       "date": "2026-12-04T14:23:38Z",
       "type": "update",
       "app": "ednid-chat",
