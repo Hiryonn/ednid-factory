@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-04T22:08:25Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.4.0",
+      "title": "AniWatch 1.4.0",
+      "text": "Ednid Anime s'appelle maintenant AniWatch. Rien ne change pour toi : ta bibliothèque, ta progression et tes épisodes téléchargés sont conservés."
+    },
+    {
       "date": "2026-12-04T16:04:02Z",
       "type": "update",
       "app": "launcher",
@@ -311,14 +319,6 @@
       "version": "1.2.0",
       "title": "Ednid Factory 1.2.0",
       "text": "Journal des erreurs, bouton Réparer et retour à la version précédente."
-    },
-    {
-      "date": "2026-11-30T15:13:56Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.1.3",
-      "title": "Ednid Factory 1.1.3",
-      "text": "Paquets au format zip et vérification automatique du catalogue."
     }
   ]
 }
