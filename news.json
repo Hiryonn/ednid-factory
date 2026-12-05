@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-05T15:25:45Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.2.0",
+      "title": "AniQuizz 1.2.0",
+      "text": "Garde-robe : Hibiki, ses tenues et coloris à acheter avec les notes gagnées en jouant"
+    },
+    {
       "date": "2026-12-05T15:01:34Z",
       "type": "update",
       "app": "launcher",
@@ -311,14 +319,6 @@
       "version": "1.6.0",
       "title": "Ednid Factory 1.6.0",
       "text": "Logiciels reliés : un seul compte, thème commun, « Reprendre » et succès Ednid."
-    },
-    {
-      "date": "2026-11-30T22:36:09Z",
-      "type": "update",
-      "app": "ednid-music",
-      "title": "Ednid Music 1.2.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid.",
-      "version": "1.2.0"
     }
   ]
 }

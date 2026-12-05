@@ -263,13 +263,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.1.0",
-      "date": "2026-12-05T13:41:00Z",
+      "version": "1.2.0",
+      "date": "2026-12-05T15:25:45Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.1.0/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.2.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Générique du jour, Expédition, une réponse par licence et succès de jeu",
-      "sha256": "010ab72ae5b47a278f4454d49d1a43fb949ad154aaf862ed24e2bd9c85232bd1",
+      "changelog": "Garde-robe : Hibiki, ses tenues et coloris à acheter avec les notes gagnées en jouant",
+      "sha256": "9c136e57debcc0f895506782276f48170edad64dfeb0f5e04dbc22121e7f64b1",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -292,6 +292,11 @@
       },
       "size": "113 Mo",
       "history": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-05T13:41:00Z",
+          "changelog": "Générique du jour, Expédition, une réponse par licence et succès de jeu"
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-05T10:30:22Z",
