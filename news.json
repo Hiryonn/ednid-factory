@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-05T15:01:34Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.10.0",
+      "title": "Ednid Factory 1.10.0",
+      "text": "## Créateurs, Atelier ouvert aux logiciels\n\n- Chaque logiciel affiche son **créateur** (« par Hiryonn ») sur sa page, avec un lien vers son profil GitHub.\n- L'**Atelier** est maintenant visible par tout le monde et accepte les **logiciels** en plus des jeux, avec le nom de leur créateur. Filtres *Jeux* / *Logiciels*.\n- Chaque publication dans l'Atelier est **vérifiée avant d'être visible** par tous. Tu vois où en est la tienne (en attente, acceptée ou refusée, avec la raison)."
+    },
+    {
       "date": "2026-12-05T13:41:00Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "title": "Ednid Music 1.2.0",
       "text": "Relié au launcher : ton compte Ednid, le thème commun, « Écoute … » chez tes amis, Reprendre ta playlist depuis le launcher, temps d'écoute pour les succès Ednid.",
       "version": "1.2.0"
-    },
-    {
-      "date": "2026-11-30T22:35:20Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "title": "Ednid Anime 1.1.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid.",
-      "version": "1.1.0"
     }
   ]
 }
