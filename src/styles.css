@@ -662,3 +662,21 @@ html[data-theme='light'] .offline-bar button { background: rgba(0, 0, 0, .08); }
 
 /* Bandeau « Mise à jour installée » en bas : en haut il cacherait les onglets et la barre Hors ligne */
 .ewn-bar { top: auto !important; bottom: 22px; }
+
+/* Créateur (propriétaire GitHub) sur la page d'un logiciel */
+.made-with.by-line { margin-right: 6px; }
+.made-with.by-line .link { color: inherit; font-size: inherit; padding: 0; }
+.made-with.by-line .link:hover b { text-decoration: underline; }
+.at-by .link { padding: 0; font-size: inherit; }
+
+/* Mode développeur */
+.dv-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin: 20px 0 40px; align-items: start; }
+@media (max-width: 1100px) { .dv-cols { grid-template-columns: 1fr; } }
+.dv-subs { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dv-sub { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
+.dv-sub-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dv-sub-actions .input { flex: 1; min-width: 160px; }
+.dv-desc { margin-top: 4px; opacity: .85; white-space: pre-line; }
+.dv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.dv-grid .field { display: flex; flex-direction: column; gap: 4px; }
+.dev .achievements li { align-items: center; }

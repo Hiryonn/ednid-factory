@@ -86,7 +86,7 @@ function allEntries() {
     const inst = s.installed[x.id];
     list.push({
       ...x,
-      kind: 'game',
+      kind: x.kind === 'software' ? 'software' : 'game',
       source: 'shared',
       installed: !!inst,
       installedVersion: inst?.version,
@@ -139,6 +139,18 @@ function allEntries() {
 
 const byId = (id) => allEntries().find((e) => e.id === id);
 const softwareName = (id) => ui.catalog.find((a) => a.id === id)?.name || id;
+// Créateur d'un logiciel : propriétaire GitHub du dépôt qui le publie (lien de téléchargement),
+// ou « creator » dans le catalogue. Sinon l'auteur indiqué (jeux exportés, ajouts manuels).
+const GH_OWNER = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\//;
+function creatorOf(e) {
+  if (!e) return '';
+  if (e.creator) return e.creator;
+  if (e.githubOwner) return e.githubOwner;
+  const m = GH_OWNER.exec(e.download || '');
+  if (m) return m[1];
+  return e.author || '';
+}
+const creatorIsGithub = (e) => !!(e && (e.creator || e.githubOwner || GH_OWNER.test(e.download || '')));
 
 async function refresh() {
   ui.state = await api.getState();
@@ -1019,8 +1031,8 @@ function sharedBox(e) {
   if (e.source !== 'shared') return '';
   return `<div class="shared-box">${
     e.origin === 'atelier'
-      ? `🏪 Jeu de l'Atelier${e.author ? ` · par <b>${esc(e.author)}</b>` : ''} · <button class="link" data-act="atelier-open" data-id="${esc(e.atelierId || '')}">voir sa page</button>`
-      : `🔗 Partagé par lien${e.author ? ` · par <b>${esc(e.author)}</b>` : ''}`
+      ? `🏪 ${e.kind === 'software' ? 'Logiciel' : 'Jeu'} de l'Atelier${creatorOf(e) ? ` · par <b>${esc(creatorOf(e))}</b>` : ''} · <button class="link" data-act="atelier-open" data-id="${esc(e.atelierId || '')}">voir sa page</button>`
+      : `🔗 Partagé par lien${creatorOf(e) ? ` · par <b>${esc(creatorOf(e))}</b>` : ''}`
   } · N'installe que si tu fais confiance à la personne qui l'a créé.</div>`;
 }
 
@@ -1059,6 +1071,14 @@ function renderDetail(e) {
   const madeWith = e.madeWith
     ? `<div class="made-with">Créé avec ${esc(softwareName(e.madeWith))}</div>`
     : '';
+  const creator = creatorOf(e);
+  const byLine = creator
+    ? `<div class="made-with by-line">par ${
+        creatorIsGithub(e)
+          ? `<button class="link" data-link="https://github.com/${esc(creator)}" title="Voir son profil GitHub"><b>${esc(creator)}</b></button>`
+          : `<b>${esc(creator)}</b>`
+      }</div>`
+    : '';
 
   // Pour un logiciel : les jeux qu'il a servi à créer
   let createdGames = '';
@@ -1080,7 +1100,8 @@ function renderDetail(e) {
     e.installedVersion || e.version ? ['Version', e.installedVersion ? `${e.installedVersion}${e.hasUpdate ? ` → ${e.version}` : ''}` : e.version + (e.isBeta ? ' (test)' : '')] : null,
     e.source === 'catalog' && (e.releaseDate || e.date) ? ['Mise à jour', fmtRelease(e.releaseDate || e.date)] : null,
     e.source === 'upcoming' ? ['Sortie prévue', expectedText(e)] : null,
-    e.author ? ['Auteur', e.author] : null,
+    creator ? ['Créateur', creator] : null,
+    e.author && e.author !== creator ? ['Auteur', e.author] : null,
     e.size ? ['Téléchargement', e.size] : null,
     e.hasUpdate && e.patch && e.patch.size && e.patch.from === e.installedVersion ? ['Taille de la mise à jour', `${e.patch.size} (seulement les fichiers modifiés)`] : null,
     e.diskSpace && !e.installed ? ['Espace nécessaire', e.diskSpace] : null,
@@ -1121,6 +1142,7 @@ function renderDetail(e) {
       <div>
         <h1>${esc(e.name)}</h1>
         ${e.tagline ? `<div class="tagline">${esc(e.tagline)}</div>` : ''}
+        ${byLine}
         ${madeWith}
       </div>
     </section>
@@ -1427,6 +1449,17 @@ function renderAtelier() {
   setContentKeepingInputs(Atelier.html());
 }
 
+// Onglet Développeur (src/developpeur.js) : réservé au compte de Xarrin
+const hasDev = () => typeof window.Dev !== 'undefined' && hasSocial();
+const devOn = () => hasDev() && Dev.isDev && !!ui.state?.settings?.devMode;
+function renderDev() {
+  if (!devOn()) {
+    $('#content').innerHTML = `<div class="empty">Le mode développeur est réservé au compte de Xarrin.</div>`;
+    return;
+  }
+  setContentKeepingInputs(Dev.html());
+}
+
 function renderSettings() {
   const s = ui.state;
   $('#content').innerHTML = `
@@ -1494,14 +1527,18 @@ function renderSettings() {
         <p class="muted small">Les logiciels s'installent l'un après l'autre. Un téléchargement coupé reprend là où il s'était arrêté.</p>
       </div>
       ${hasSocial() ? Social.settingsHtml() : ''}
-      <div class="card">
+      ${
+        hasDev() && Dev.isDev
+          ? `<div class="card">
         <h3>Développeur</h3>
         <label class="toggle">
           <input type="checkbox" id="optDevMode" ${s.settings?.devMode ? 'checked' : ''} />
           <span>Mode développeur</span>
         </label>
-        <p class="muted small">Affiche l'onglet <b>Atelier</b> : les jeux créés avec les éditeurs Ednid Factory, et la publication de tes propres jeux.</p>
-      </div>
+        <p class="muted small">Affiche l'onglet <b>Développeur</b> : valider les publications de l'Atelier, ajouter des succès aux logiciels et aux jeux. Réservé à ton compte, vérifié par le serveur.</p>
+      </div>`
+          : ''
+      }
       <div class="card">
         <h3>Dossier d'installation des logiciels</h3>
         <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
@@ -1599,9 +1636,12 @@ function render() {
   renderUpdateBar();
   renderBadges();
   renderQueueBox();
-  // Onglet Atelier : seulement en mode développeur (Paramètres)
-  const dev = !!ui.state.settings?.devMode;
-  document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !dev);
+  // Onglet Atelier : pour tout le monde. Onglet Développeur : compte de Xarrin (vérifié
+  // par le serveur) ET mode développeur coché dans les Paramètres.
+  document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !hasAtelier());
+  const dev = devOn();
+  document.querySelector('.tab[data-view="dev"]')?.classList.toggle('hidden', !dev);
+  if (ui.view === 'dev' && !dev) ui.view = 'settings';
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
   document.querySelectorAll('.chip[data-filter]').forEach((c) => c.classList.toggle('active', c.dataset.filter === ui.filter));
   const src = $('#catalogSource');
@@ -1618,6 +1658,7 @@ function render() {
   else if (ui.view === 'news') renderNews();
   else if (ui.view === 'atelier') renderAtelier();
   else if (ui.view === 'season') renderSeason();
+  else if (ui.view === 'dev') renderDev();
   else renderSettings();
 }
 
@@ -1709,7 +1750,14 @@ async function publishAtelier(e) {
     await api.setPublished(e.id, { atelierId: id });
     pub.atelierVersion = pub.version;
     delete ui.share[e.id];
-    toast(`${e.name} est publié dans l'Atelier !`);
+    const g = Atelier.game(id);
+    toast(
+      g && g.status === 'pending'
+        ? `${e.name} est envoyé dans l'Atelier : il sera visible par tous une fois validé.`
+        : g && g.status === 'refused'
+        ? `${e.name} a été refusé dans l'Atelier${g.review_note ? ` : « ${g.review_note} »` : ''}.`
+        : `${e.name} est publié dans l'Atelier !`
+    );
   } catch (err) {
     ui.share[e.id] = { step: 'error', message: err.message };
   }
@@ -2055,6 +2103,8 @@ document.addEventListener('click', async (ev) => {
   if (act) return doAction(act.dataset.act, act);
   const aact = ev.target.closest('[data-aact]');
   if (aact && hasAtelier()) return Atelier.action(aact.dataset.aact, aact);
+  const dact = ev.target.closest('[data-dact]');
+  if (dact && hasDev()) return Dev.action(dact.dataset.dact, dact);
   const zact = ev.target.closest('[data-zact]');
   if (zact && hasSaison()) return Saison.action(zact.dataset.zact, zact);
   if (ev.target.id === 'dialog') return; // clic à côté : rien (évite de fermer par erreur)
@@ -2107,11 +2157,15 @@ document.addEventListener('change', async (ev) => {
     render();
   } else if (hasAtelier() && ui.view === 'atelier' && Atelier.change(t)) {
     return;
+  } else if (hasDev() && ui.view === 'dev' && Dev.change(t)) {
+    return;
   } else if (t.id === 'optCloudSaves') {
     ui.state.settings = await api.setSetting('cloudSaves', t.checked);
   } else if (t.id === 'optDevMode') {
+    if (!(hasDev() && Dev.isDev)) return;
     ui.state.settings = await api.setSetting('devMode', t.checked);
-    toast(t.checked ? "Mode développeur activé : l'onglet Atelier est affiché." : "Mode développeur désactivé : l'onglet Atelier est masqué.");
+    toast(t.checked ? "Mode développeur activé : l'onglet Développeur est affiché." : "Mode développeur désactivé : l'onglet Développeur est masqué.");
+    if (t.checked) Dev.loadSubmissions();
     render();
   } else if (t.id === 'optLaunchAtStartup') {
     ui.state.settings = await api.setSetting('launchAtStartup', t.checked);
@@ -2145,6 +2199,7 @@ document.addEventListener('submit', async (ev) => {
   }
   if (!f.dataset || !f.dataset.sform) return;
   ev.preventDefault();
+  if (hasDev() && f.classList.contains('dv-ach')) return Dev.submit(f);
   const e = byId(ui.selected);
   if (!e && !f.classList.contains('add-link') && !f.classList.contains('at-comment') && !f.classList.contains('at-report')) return;
   if (f.classList.contains('add-link')) {
@@ -2480,11 +2535,40 @@ if (hasReviews()) {
         for (const x of ui.state.shared || []) {
           const g = x.origin === 'atelier' && games.find((y) => `atelier-${y.id}` === x.id);
           if (g && cmpVersion(g.version, x.version) > 0) {
-            await api.sharedUpsert({ name: g.name, version: g.version, download: g.download, sha256: g.sha256, executable: g.executable, author: Social.nameOf(g.owner), description: g.description, madeWith: g.made_with, cover: g.cover_url, size: g.size }, g.id);
+            await api.sharedUpsert({ name: g.name, version: g.version, download: g.download, sha256: g.sha256, executable: g.executable, author: Atelier.creatorOf(g), kind: g.kind || 'game', description: g.description, madeWith: g.made_with, cover: g.cover_url, size: g.size }, g.id);
             changed = true;
           }
         }
         if (changed) refresh();
+      },
+    });
+  }
+  if (hasDev()) {
+    Dev.setup({
+      esc,
+      fmtDate,
+      toast,
+      confirmInline,
+      catalog: () => ui.catalog,
+      entries: () => (ui.state ? allEntries() : []),
+      state: () => ui.state,
+      rerender: () => ui.view === 'dev' && renderDev(),
+      // Droit obtenu ou perdu (connexion à un autre compte) : onglets et Paramètres
+      onRole: () => render(),
+      // Succès ajoutés lus sur le serveur : pages des logiciels à jour
+      onAchievements: () => ui.state && render(),
+      onPending: (n) => {
+        const tab = document.querySelector('.tab[data-view="dev"] .tab-badge');
+        if (tab) {
+          tab.textContent = n;
+          tab.classList.toggle('hidden', !n);
+        }
+      },
+      openAtelier: async (id) => {
+        ui.view = 'atelier';
+        render();
+        await Atelier.load();
+        return Atelier.openGame(id);
       },
     });
   }
@@ -2500,9 +2584,11 @@ if (hasReviews()) {
       onChange() {
         if (!ui.state) return;
         // Connexion ou déconnexion : classement des défis à recharger
-        if (hasSaison() && Social.signedIn !== ui.wasSignedIn) {
+        if (Social.signedIn !== ui.wasSignedIn) {
           ui.wasSignedIn = Social.signedIn;
-          Saison.onAccount();
+          if (hasSaison()) Saison.onAccount();
+          if (hasDev()) Dev.refreshRole(); // le mode développeur dépend du compte
+          if (hasAtelier() && Atelier.state.loaded) Atelier.load(true);
         }
         renderAccount();
         renderTabBadges();
@@ -2522,6 +2608,10 @@ if (hasReviews()) {
       notify: notifyUser,
       toast,
     }).then(async () => {
+      if (hasDev()) {
+        Dev.loadAchievements();
+        Dev.refreshRole();
+      }
       if (api.takeLink) Social.handleLink(await api.takeLink());
     });
   }

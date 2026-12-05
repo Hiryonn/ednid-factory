@@ -1,7 +1,9 @@
 -- =====================================================================
 --  Ednid Factory — Atelier communautaire, statistiques des créateurs
 --  et sauvegardes cloud des jeux.
---  À coller dans le MÊME projet Supabase que Midcord, APRÈS launcher.sql :
+--  Jeux ET logiciels : chaque publication attend la validation d'un développeur
+--  (mode développeur du launcher, voir developpeur.sql) avant d'être visible.
+--  À coller dans le MÊME projet Supabase que Midcord, APRÈS launcher.sql et developpeur.sql :
 --  Supabase > SQL Editor > New query > coller ce fichier > "Run".
 --  Le script peut être relancé sans risque. Il ne modifie rien de Midcord.
 --
@@ -23,9 +25,11 @@ insert into public.atelier_moderators (user_id)
   on conflict do nothing;
 alter table public.atelier_moderators enable row level security; -- aucune lecture directe
 
+-- Les développeurs (developpeur.sql) sont aussi modérateurs
 create or replace function public.atelier_is_moderator(uid uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path = public as $$
-  select uid is not null and exists (select 1 from atelier_moderators where user_id = uid);
+  select uid is not null and (exists (select 1 from atelier_moderators where user_id = uid)
+                              or exists (select 1 from launcher_developers where user_id = uid));
 $$;
 grant execute on function public.atelier_is_moderator(uuid) to anon, authenticated;
 
@@ -53,15 +57,32 @@ create table if not exists public.atelier_games (
   unique (owner, slug)
 );
 
+-- Jeu ou logiciel, validation, et créateur (propriétaire GitHub du fichier publié)
+alter table public.atelier_games add column if not exists kind text not null default 'game';
+-- Les fiches déjà publiées restent en ligne ; les nouvelles attendent la validation
+alter table public.atelier_games add column if not exists status text not null default 'approved';
+alter table public.atelier_games alter column status set default 'pending';
+alter table public.atelier_games add column if not exists review_note text;
+alter table public.atelier_games add column if not exists reviewed_at timestamptz;
+-- Calculé par le serveur à partir du lien GitHub : impossible à falsifier
+alter table public.atelier_games add column if not exists creator text
+  generated always as (substring(download from '^https://github\.com/([A-Za-z0-9-]+)/')) stored;
+alter table public.atelier_games drop constraint if exists atelier_games_kind_check;
+alter table public.atelier_games add constraint atelier_games_kind_check check (kind in ('game', 'software'));
+alter table public.atelier_games drop constraint if exists atelier_games_status_check;
+alter table public.atelier_games add constraint atelier_games_status_check check (status in ('pending', 'approved', 'refused'));
+alter table public.atelier_games drop constraint if exists atelier_games_review_note_check;
+alter table public.atelier_games add constraint atelier_games_review_note_check check (review_note is null or char_length(review_note) <= 500);
+
 alter table public.atelier_games enable row level security;
 
 drop policy if exists atelier_games_select on public.atelier_games;
 create policy atelier_games_select on public.atelier_games for select to anon, authenticated using (
-  not hidden or owner = auth.uid() or public.atelier_is_moderator()
+  (status = 'approved' and not hidden) or owner = auth.uid() or public.atelier_is_moderator()
 );
 drop policy if exists atelier_games_insert on public.atelier_games;
 create policy atelier_games_insert on public.atelier_games for insert to authenticated
-  with check (owner = auth.uid() and not hidden and report_count = 0);
+  with check (owner = auth.uid() and not hidden and report_count = 0 and status = 'pending');
 drop policy if exists atelier_games_update on public.atelier_games;
 create policy atelier_games_update on public.atelier_games for update to authenticated
   using (owner = auth.uid()) with check (owner = auth.uid());
@@ -69,14 +90,45 @@ drop policy if exists atelier_games_delete on public.atelier_games;
 create policy atelier_games_delete on public.atelier_games for delete to authenticated
   using (owner = auth.uid() or public.atelier_is_moderator());
 
--- Le créateur ne peut pas modifier hidden ni report_count (réservés à la modération)
+-- Le créateur ne peut pas modifier hidden, report_count ni status (réservés à la modération)
 revoke all on public.atelier_games from anon, authenticated;
 grant select on public.atelier_games to anon, authenticated;
-grant insert (slug, name, description, made_with, version, download, sha256, executable, size, cover_url)
+grant insert (slug, kind, name, description, made_with, version, download, sha256, executable, size, cover_url)
   on public.atelier_games to authenticated;
-grant update (name, description, made_with, version, download, sha256, executable, size, cover_url, updated_at)
+grant update (kind, name, description, made_with, version, download, sha256, executable, size, cover_url, updated_at)
   on public.atelier_games to authenticated;
 grant delete on public.atelier_games to authenticated;
+
+-- Une publication refusée puis mise à jour (nouvelle version) repart en validation
+create or replace function public.atelier_games_resubmit() returns trigger
+language plpgsql as $$
+begin
+  if old.status = 'refused' and new.status = 'refused'
+     and (new.version, new.download, new.sha256) is distinct from (old.version, old.download, old.sha256) then
+    new.status := 'pending';
+  end if;
+  return new;
+end $$;
+drop trigger if exists atelier_games_resubmit on public.atelier_games;
+create trigger atelier_games_resubmit before update on public.atelier_games
+  for each row execute function public.atelier_games_resubmit();
+
+-- Validation des publications : réservée aux développeurs (vérifié ici, pas dans le launcher)
+create or replace function public.atelier_review(game uuid, decision text, note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not launcher_is_developer() then raise exception 'Réservé au mode développeur'; end if;
+  if decision = 'approve' then
+    update atelier_games set status = 'approved', review_note = null, reviewed_at = now() where id = game;
+  elsif decision = 'refuse' then
+    update atelier_games set status = 'refused', review_note = nullif(left(btrim(coalesce(note, '')), 500), ''), reviewed_at = now() where id = game;
+  else
+    raise exception 'Décision inconnue : %', decision;
+  end if;
+  if not found then raise exception 'Publication introuvable'; end if;
+end $$;
+revoke all on function public.atelier_review(uuid, text, text) from public;
+grant execute on function public.atelier_review(uuid, text, text) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Notes (1 à 5 étoiles, une par joueur ; pas sur son propre jeu)
@@ -209,12 +261,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.atelier_library_entries() from public, anon, authenticated;
 
-create or replace function public.atelier_list()
+-- (supprimée puis recréée : ses colonnes ont changé)
+drop function if exists public.atelier_list();
+create function public.atelier_list()
 returns table (
   id uuid, owner uuid, slug text, name text, description text, made_with text, version text,
   download text, sha256 text, executable text, size bigint, cover_url text, hidden boolean,
   report_count int, created_at timestamptz, updated_at timestamptz,
-  rating numeric, ratings int, players int
+  rating numeric, ratings int, players int,
+  kind text, creator text, status text, review_note text
 )
 language sql stable security definer set search_path = public as $$
   with e as (select * from atelier_library_entries())
@@ -224,9 +279,11 @@ language sql stable security definer set search_path = public as $$
          g.created_at, g.updated_at,
          (select round(avg(r.stars)::numeric, 1) from atelier_ratings r where r.game_id = g.id),
          (select count(*)::int from atelier_ratings r where r.game_id = g.id),
-         (select count(distinct e.user_id)::int from e where e.app->>'id' = 'atelier-' || g.id::text and e.user_id <> g.owner)
+         (select count(distinct e.user_id)::int from e where e.app->>'id' = 'atelier-' || g.id::text and e.user_id <> g.owner),
+         g.kind, g.creator, g.status,
+         case when g.owner = auth.uid() or atelier_is_moderator() then g.review_note end
     from atelier_games g
-   where not g.hidden or g.owner = auth.uid() or atelier_is_moderator()
+   where (g.status = 'approved' and not g.hidden) or g.owner = auth.uid() or atelier_is_moderator()
    order by g.updated_at desc;
 $$;
 grant execute on function public.atelier_list() to anon, authenticated;

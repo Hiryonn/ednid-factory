@@ -187,7 +187,7 @@ function uploadFile(url, file, headers, onProgress) {
 
 /**
  * Publie le dossier d'un jeu en Release GitHub (dépôt ednid-jeux du créateur).
- * game : { folder, name, version, executable, author, description, madeWith, cover? }
+ * game : { folder, name, version, executable, author, description, madeWith, cover?, kind? }
  * Renvoie les infos de partage { name, version, download, sha256, executable, size, cover, … }.
  */
 async function publishGame(token, game, { tmpDir, onProgress = () => {} } = {}) {
@@ -253,6 +253,7 @@ async function publishGame(token, game, { tmpDir, onProgress = () => {} } = {}) 
       author: game.author || login,
       description: (game.description || '').slice(0, 600),
       madeWith: game.madeWith || null,
+      kind: game.kind === 'software' ? 'software' : 'game',
       cover,
       slug: s,
       githubLogin: login,
@@ -266,7 +267,7 @@ async function publishGame(token, game, { tmpDir, onProgress = () => {} } = {}) 
 // Liens de partage : https://hiryonn.github.io/ednid-factory/jeu.html#<données>
 // (la page ouvre ednidfactory://jeu/<données> dans le launcher)
 // ---------------------------------------------------------------------------
-const SHARE_KEYS = { n: 'name', v: 'version', d: 'download', s: 'sha256', e: 'executable', a: 'author', t: 'description', m: 'madeWith', c: 'cover', z: 'size' };
+const SHARE_KEYS = { n: 'name', v: 'version', d: 'download', s: 'sha256', e: 'executable', a: 'author', t: 'description', m: 'madeWith', c: 'cover', z: 'size', k: 'kind' };
 
 function encodeShare(info) {
   const o = {};
@@ -306,7 +307,7 @@ function decodeShare(input) {
   const gameSlug = tag.replace(/-v\d+\.\d+\.\d+.*$/, '') || slug(name);
   return {
     id: `shared-${slug(owner)}-${slug(gameSlug)}`.slice(0, 80),
-    kind: 'game',
+    kind: info.kind === 'software' ? 'software' : 'game', // jeu ou logiciel
     name,
     version: info.version,
     download: info.download,

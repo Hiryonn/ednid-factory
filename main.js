@@ -362,7 +362,8 @@ async function getNews(opts = {}) {
 //   "author": "Ednid",
 //   "description": "…",
 //   "cover": "cover.png",               // optionnel, relatif au dossier
-//   "banner": "banner.png"              // optionnel
+//   "banner": "banner.png",             // optionnel
+//   "kind": "software"                  // optionnel : un logiciel plutôt qu'un jeu
 // }
 // Succès déclarés dans ednid-game.json : [{ id, name, description, hidden?, tier? }]
 function cleanAchievements(list) {
@@ -398,7 +399,7 @@ async function scanExportedGames() {
       const fileUrl = (f) => (f ? 'file:///' + path.join(dir, f).replace(/\\/g, '/') : null);
       found.push({
         id,
-        kind: 'game',
+        kind: m.kind === 'software' ? 'software' : 'game',
         source: 'exported',
         name: m.name || ent.name,
         executable: path.join(dir, m.executable || 'Game.exe'),
@@ -439,7 +440,7 @@ function noticeNewGames(found) {
   state.knownGames = [...known, ...fresh.map((g) => g.id)];
   saveState().catch(() => {});
   for (const g of fresh) {
-    emitEvent({ type: 'game_created', id: g.id, name: g.name, kind: 'game', data: { madeWith: g.madeWith || null, version: g.version || '' } });
+    emitEvent({ type: 'game_created', id: g.id, name: g.name, kind: g.kind || 'game', data: { madeWith: g.madeWith || null, version: g.version || '' } });
   }
 }
 
@@ -2084,6 +2085,7 @@ async function shareGame(id) {
         author: g.author,
         description: g.description,
         madeWith: g.madeWith,
+        kind: g.kind,
         cover: g.coverFile,
       },
       { tmpDir: path.join(app.getPath('temp'), 'ednid-partage'), onProgress: progress }

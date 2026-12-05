@@ -1,6 +1,9 @@
-// Ednid Factory — Atelier communautaire (jeux créés avec les éditeurs).
+// Ednid Factory — Atelier communautaire : jeux et logiciels publiés par la communauté.
 // Données : tables atelier_* du projet Supabase (supabase/atelier.sql).
-// Les fichiers des jeux sont sur GitHub (Releases du dépôt ednid-jeux de chaque créateur).
+// Les fichiers sont sur GitHub (Releases du dépôt ednid-jeux de chaque créateur) ;
+// le créateur affiché est le propriétaire GitHub de ce dépôt.
+// Chaque publication attend la validation d'un développeur (mode développeur) avant
+// d'être visible par tous.
 (function () {
   'use strict';
   const A = {
@@ -10,6 +13,7 @@
     error: null,
     sort: 'recent',
     madeWith: '',
+    kind: '', // '' (tout), 'game' ou 'software'
     search: '',
     modOnly: false,
     selected: null,
@@ -18,6 +22,7 @@
     myReports: new Set(),
     stats: {}, // id du jeu -> statistiques (créateur)
     isMod: false,
+    isDev: false, // mode développeur (vérifié par le serveur)
     reportOpen: false,
   };
   let C = null; // contexte fourni par renderer.js
@@ -57,16 +62,19 @@
     A.loaded = true;
     await Social.ensureProfiles(A.games.map((g) => g.owner)).catch(() => {});
     if (me()) {
-      const [mod, mine, reports] = await Promise.all([
+      const [mod, dev, mine, reports] = await Promise.all([
         sb().rpc('atelier_is_moderator'),
+        sb().rpc('launcher_is_developer'),
         sb().from('atelier_ratings').select('game_id, stars').eq('user_id', me().id),
         sb().from('atelier_reports').select('game_id').eq('user_id', me().id),
       ]);
       A.isMod = !!mod.data;
+      A.isDev = !dev.error && !!dev.data;
       A.myRatings = Object.fromEntries((mine.data || []).map((r) => [r.game_id, r.stars]));
       A.myReports = new Set((reports.data || []).map((r) => r.game_id));
     } else {
       A.isMod = false;
+      A.isDev = false;
       A.myRatings = {};
     }
     C.onGames(A.games);
@@ -74,13 +82,29 @@
   }
 
   const game = (id) => A.games.find((g) => g.id === id);
+  // Créateur = propriétaire GitHub du fichier publié (calculé par le serveur)
+  const creatorOf = (g) => g.creator || (/^https:\/\/github\.com\/([A-Za-z0-9-]+)\//.exec(g.download || '') || [])[1] || Social.nameOf(g.owner);
+  const isSoft = (g) => g.kind === 'software';
+  const noun = (g) => (isSoft(g) ? 'logiciel' : 'jeu');
+  const approved = (g) => !g.status || g.status === 'approved';
+  const statusBadge = (g) =>
+    g.status === 'pending'
+      ? '<span class="badge soon at-flag">En attente de validation</span>'
+      : g.status === 'refused'
+      ? '<span class="badge upd at-flag">Refusé</span>'
+      : g.hidden
+      ? '<span class="badge upd at-flag">Masqué</span>'
+      : g.report_count
+      ? `<span class="badge upd at-flag">${g.report_count} signalement(s)</span>`
+      : '';
   const shareInfo = (g) => ({
     name: g.name,
     version: g.version,
     download: g.download,
     sha256: g.sha256,
     executable: g.executable,
-    author: Social.nameOf(g.owner),
+    author: creatorOf(g),
+    kind: g.kind || 'game',
     description: g.description,
     madeWith: g.made_with,
     cover: g.cover_url,
@@ -113,8 +137,13 @@
 
   function filtered() {
     const q = A.search.toLowerCase();
-    let list = A.games.filter((g) => (!A.madeWith || g.made_with === A.madeWith) && (!q || g.name.toLowerCase().includes(q) || Social.nameOf(g.owner).toLowerCase().includes(q)));
-    if (A.modOnly) list = list.filter((g) => g.hidden || g.report_count > 0);
+    let list = A.games.filter(
+      (g) =>
+        (!A.madeWith || g.made_with === A.madeWith) &&
+        (!A.kind || (g.kind || 'game') === A.kind) &&
+        (!q || g.name.toLowerCase().includes(q) || Social.nameOf(g.owner).toLowerCase().includes(q) || creatorOf(g).toLowerCase().includes(q))
+    );
+    if (A.modOnly) list = list.filter((g) => g.hidden || g.report_count > 0 || !approved(g));
     const by = {
       recent: (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at),
       rating: (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || b.ratings - a.ratings,
@@ -130,12 +159,12 @@
         ${cover(g)}
         <div class="body">
           <div class="title">${C.esc(g.name)}</div>
-          <div class="tl">par ${C.esc(Social.nameOf(g.owner))}${editor ? ` · ${C.esc(editor)}` : ''}</div>
+          <div class="tl">${isSoft(g) ? 'Logiciel' : 'Jeu'} · par ${C.esc(creatorOf(g))}${editor ? ` · ${C.esc(editor)}` : ''}</div>
           <div class="foot">
             <span>${stars(g.rating)} <span class="muted">${g.ratings ? `(${g.ratings})` : ''}</span></span>
             <span class="muted">👥 ${g.players}</span>
           </div>
-          ${g.hidden ? '<span class="badge upd at-flag">Masqué</span>' : g.report_count ? `<span class="badge upd at-flag">${g.report_count} signalement(s)</span>` : ''}
+          ${statusBadge(g)}
         </div>
       </button>`;
   }
@@ -146,14 +175,19 @@
     return `
       <div class="store atelier">
         <div class="store-head"><div><h2>Atelier</h2>
-          <div class="sub">Les jeux créés par la communauté avec les éditeurs Ednid Factory. Ce qui est publié ici est visible par tous.</div></div>
-          <button class="btn install" data-aact="how">+ Publier un jeu</button></div>
+          <div class="sub">Les jeux et logiciels créés par la communauté. Chaque publication est vérifiée avant d'être visible par tous.</div></div>
+          <button class="btn install" data-aact="how">+ Publier</button></div>
         <div class="at-tools">
           <div class="filters">
-            <button class="chip ${A.madeWith ? '' : 'active'}" data-aact="editor" data-editor="">Tous</button>
+            ${[['', 'Tout'], ['game', 'Jeux'], ['software', 'Logiciels']]
+              .map(([k, l]) => `<button class="chip ${A.kind === k ? 'active' : ''}" data-aact="kind" data-kind="${k}">${l}</button>`)
+              .join('')}
+          </div>
+          <div class="filters">
+            ${editors.length ? `<button class="chip ${A.madeWith ? '' : 'active'}" data-aact="editor" data-editor="">Tous les éditeurs</button>` : ''}
             ${editors.map((m) => `<button class="chip ${A.madeWith === m ? 'active' : ''}" data-aact="editor" data-editor="${C.esc(m)}">${C.esc(C.softwareName(m))}</button>`).join('')}
           </div>
-          <input class="search" id="atSearch" type="search" placeholder="Rechercher un jeu ou un créateur…" value="${C.esc(A.search)}" />
+          <input class="search" id="atSearch" type="search" placeholder="Rechercher un jeu, un logiciel ou un créateur…" value="${C.esc(A.search)}" />
           <select id="atSort">
             <option value="recent" ${A.sort === 'recent' ? 'selected' : ''}>Les plus récents</option>
             <option value="rating" ${A.sort === 'rating' ? 'selected' : ''}>Les mieux notés</option>
@@ -168,7 +202,7 @@
             ? '<div class="empty" style="height:auto;padding:60px 0">Chargement de l\'Atelier…</div>'
             : list.length
             ? `<div class="grid" style="margin-top:20px">${list.map(tile).join('')}</div>`
-            : `<div class="empty" style="height:auto;padding:60px 0">${A.games.length ? 'Aucun jeu ne correspond.' : "Aucun jeu publié pour l'instant. Sois le premier !"}</div>`
+            : `<div class="empty" style="height:auto;padding:60px 0">${A.games.length ? 'Rien ne correspond.' : "Rien n'est publié pour l'instant. Sois le premier !"}</div>`
         }
       </div>`;
   }
@@ -257,17 +291,20 @@
           ${cover(g, 200)}
           <div class="at-head-text">
             <h2>${C.esc(g.name)}</h2>
-            <div class="at-by">${Social.avatar(g.owner, 26, false)} par <b>${C.esc(Social.nameOf(g.owner))}</b>${editor ? ` · créé avec ${C.esc(editor)}` : ''}</div>
+            <div class="at-by">${Social.avatar(g.owner, 26, false)} ${isSoft(g) ? 'Logiciel' : 'Jeu'} par <button class="link" data-link="https://github.com/${C.esc(creatorOf(g))}" title="Voir son profil GitHub"><b>${C.esc(creatorOf(g))}</b></button>${
+              Social.nameOf(g.owner).toLowerCase() !== creatorOf(g).toLowerCase() ? ` <span class="muted">(publié par ${C.esc(Social.nameOf(g.owner))})</span>` : ''
+            }${editor ? ` · créé avec ${C.esc(editor)}` : ''}</div>
             <div class="at-meta">${stars(g.rating)} <span class="muted">${g.ratings ? `${String(g.rating).replace('.', ',')} / 5 (${g.ratings} note${g.ratings > 1 ? 's' : ''})` : 'pas encore noté'}</span>
               · 👥 ${g.players} joueur${g.players > 1 ? 's' : ''} · v${C.esc(g.version)}${g.size ? ` · ${C.esc(C.fmtBytes(g.size))}` : ''}</div>
             <div class="at-actions">${actions.join('')}</div>
           </div>
         </div>
+        ${reviewBox(g, owner)}
         ${
           g.hidden || (g.report_count && (owner || A.isMod))
             ? `<div class="blocked-box" style="margin:16px 0 0">
-                <span>${g.hidden ? '⚠ Ce jeu est masqué : les joueurs ne le voient plus.' : ''} ${g.report_count ? `${g.report_count} signalement(s).` : ''}
-                ${owner && !A.isMod ? ' Hiryonn va regarder.' : ''}</span>
+                <span>${g.hidden ? `⚠ Ce ${noun(g)} est masqué : les joueurs ne le voient plus.` : ''} ${g.report_count ? `${g.report_count} signalement(s).` : ''}
+                ${owner && !A.isMod ? ' Xarrin va regarder.' : ''}</span>
                 ${A.isMod ? `${g.hidden ? '<button class="mini-btn ok" data-aact="mod" data-mod="show">Remettre en ligne</button>' : '<button class="mini-btn" data-aact="mod" data-mod="hide">Masquer</button>'}
                   <button class="mini-btn" data-aact="mod" data-mod="delete">Supprimer</button>` : ''}
               </div>`
@@ -277,10 +314,10 @@
         }
         ${
           A.reportOpen
-            ? `<form class="card at-report" data-sform="atr-${C.esc(g.id)}" style="margin-top:16px"><h3>Signaler ce jeu</h3>
+            ? `<form class="card at-report" data-sform="atr-${C.esc(g.id)}" style="margin-top:16px"><h3>Signaler ce ${noun(g)}</h3>
                 <input class="input" name="reason" maxlength="500" placeholder="Pourquoi ? (contenu choquant, virus, vol…)" />
                 <div class="row" style="margin-top:10px"><button class="mini-btn ok" type="submit">Envoyer le signalement</button><button class="mini-btn" type="button" data-aact="report-cancel">Annuler</button></div>
-                <p class="muted small">À partir de 3 signalements, le jeu est masqué en attendant la modération.</p></form>`
+                <p class="muted small">À partir de 3 signalements, le ${noun(g)} est masqué en attendant la modération.</p></form>`
             : ''
         }
         <div class="details" style="padding:24px 0 40px">
@@ -292,16 +329,33 @@
             ${mine && !owner ? `<div class="card"><h3>Ta note</h3>${stars(0, { interactive: true, mine: A.myRatings[g.id] || 0 })}</div>` : ''}
             ${owner || A.isMod ? statsCard(g) : ''}
             <div class="card"><h3>Infos</h3>
+              <div class="meta-row"><span>Type</span><span>${isSoft(g) ? 'Logiciel' : 'Jeu'}</span></div>
+              <div class="meta-row"><span>Créateur</span><span>${C.esc(creatorOf(g))}</span></div>
               <div class="meta-row"><span>Version</span><span>${C.esc(g.version)}</span></div>
               <div class="meta-row"><span>Mis à jour</span><span>${C.esc(C.fmtDate(g.updated_at))}</span></div>
               <div class="meta-row"><span>Publié le</span><span>${C.esc(C.fmtDate(g.created_at))}</span></div>
               ${g.size ? `<div class="meta-row"><span>Téléchargement</span><span>${C.esc(C.fmtBytes(g.size))}</span></div>` : ''}
               <div class="meta-row"><span>Hébergé sur</span><span>GitHub</span></div>
             </div>
-            <p class="muted small">N'installe que les jeux de personnes en qui tu as confiance. Un problème ? Utilise « Signaler ».</p>
+            <p class="muted small">N'installe que ce que publient des personnes en qui tu as confiance. Un problème ? Utilise « Signaler ».</p>
           </div>
         </div>
       </div>`;
+  }
+
+  // Validation : état pour le créateur, boutons pour le développeur
+  function reviewBox(g, owner) {
+    if (approved(g) || !(owner || A.isMod || A.isDev)) return '';
+    const text =
+      g.status === 'pending'
+        ? `⏳ En attente de validation : ce ${noun(g)} n'est visible que par toi${owner ? '' : ' et son créateur'} tant qu'il n'est pas accepté.`
+        : `✖ Publication refusée${g.review_note ? ` : « ${C.esc(g.review_note)} »` : '.'}${owner ? ' Publie une nouvelle version pour la proposer à nouveau.' : ''}`;
+    const buttons = A.isDev
+      ? `<input class="input" id="atReviewNote" maxlength="500" placeholder="Raison du refus (facultatif)" style="max-width:260px" />
+         <button class="mini-btn ok" data-aact="review" data-decision="approve">Accepter</button>
+         ${g.status === 'pending' ? '<button class="mini-btn" data-aact="review" data-decision="refuse">Refuser</button>' : ''}`
+      : '';
+    return `<div class="blocked-box" style="margin:16px 0 0"><span>${text}</span>${buttons}</div>`;
   }
 
   function html() {
@@ -341,8 +395,22 @@
       case 'editor':
         A.madeWith = el.dataset.editor;
         return C.rerender();
+      case 'kind':
+        A.kind = el.dataset.kind;
+        return C.rerender();
       case 'how':
-        return C.toast("Pour publier : ouvre ton jeu exporté dans la Bibliothèque, puis « Publier dans l'Atelier » (carte Partager).");
+        return C.toast(
+          "Pour publier : mets ton jeu ou ton logiciel dans ton dossier des jeux créés avec un fichier ednid-game.json (\"kind\": \"software\" pour un logiciel), ouvre-le dans la Bibliothèque, puis « Publier dans l'Atelier » (carte Partager). Il sera visible après validation."
+        );
+      case 'review': {
+        const decision = el.dataset.decision;
+        const note = (document.getElementById('atReviewNote') || {}).value || '';
+        if (decision === 'refuse' && !C.confirmInline(`Refuser ${g.name} ?`)) return;
+        const { error } = await sb().rpc('atelier_review', { game: g.id, decision, note });
+        if (error) return C.toast(friendly(error), true);
+        C.toast(decision === 'approve' ? `${g.name} est accepté : il est maintenant visible par tous.` : `${g.name} a été refusé.`);
+        return load(true);
+      }
       case 'install':
         return C.installFromAtelier(g, shareInfo(g), true);
       case 'library':
@@ -391,7 +459,7 @@
         if (what === 'delete' && !C.confirmInline(`Supprimer définitivement ${g.name} de l'Atelier ?`)) return;
         const { error } = await sb().rpc('atelier_moderate', { game: g.id, action: what });
         if (error) return C.toast(friendly(error), true);
-        C.toast({ hide: 'Jeu masqué.', show: 'Jeu remis en ligne, signalements effacés.', delete: 'Jeu supprimé.' }[what]);
+        C.toast({ hide: 'Publication masquée.', show: 'Publication remise en ligne, signalements effacés.', delete: 'Publication supprimée.' }[what]);
         if (what === 'delete') A.selected = null;
         return load(true);
       }
@@ -411,7 +479,7 @@
     }
     if (form.classList.contains('at-report')) {
       const { error } = await sb().from('atelier_reports').insert({ game_id: g.id, reason: form.elements.reason.value.trim() });
-      if (error) return C.toast(/Déjà/.test(friendly(error)) ? 'Tu as déjà signalé ce jeu.' : friendly(error), true);
+      if (error) return C.toast(/Déjà/.test(friendly(error)) ? `Tu as déjà signalé ce ${noun(g)}.` : friendly(error), true);
       A.myReports.add(g.id);
       A.reportOpen = false;
       C.toast('Merci, le signalement a été envoyé.');
@@ -444,12 +512,13 @@
   }
 
   /**
-   * Publie (ou met à jour) un jeu partagé dans l'Atelier. pub = infos du partage GitHub.
-   * Renvoie l'id du jeu dans l'Atelier.
+   * Publie (ou met à jour) un jeu ou un logiciel partagé dans l'Atelier. pub = infos du partage GitHub.
+   * Renvoie l'id dans l'Atelier. Une nouvelle publication attend la validation d'un développeur.
    */
   async function publish(pub, existingId) {
     if (!me()) throw new Error("Connecte-toi à ton compte Ednid Factory (en haut à droite) pour publier dans l'Atelier.");
     const row = {
+      kind: pub.kind === 'software' ? 'software' : 'game',
       name: pub.name,
       description: pub.description || '',
       made_with: pub.madeWith || null,
@@ -464,7 +533,7 @@
       const { data, error } = await sb().from('atelier_games').update({ ...row, updated_at: new Date().toISOString() }).eq('id', existingId).select('id');
       if (error) throw new Error(friendly(error));
       if (data && data.length) {
-        load(true);
+        await load(true);
         return existingId;
       }
     }
@@ -475,7 +544,7 @@
       if (found.data) return publish(pub, found.data.id);
     }
     if (error) throw new Error(friendly(error));
-    load(true);
+    await load(true);
     return data.id;
   }
 
@@ -489,6 +558,8 @@
     input,
     publish,
     openGame,
+    creatorOf,
+    game,
     get state() {
       return A;
     },

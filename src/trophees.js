@@ -6,6 +6,8 @@
 //   mise à jour des logiciels n'est nécessaire.
 // - Succès envoyés par un logiciel (POST /v1/achievement) et succès des jeux
 //   (ednid-game.json) : ajoutés à la liste, rang « tier » facultatif (bronze par défaut).
+// - Succès ajoutés depuis le mode développeur (table Supabase launcher_achievements,
+//   supabase/developpeur.sql) : setExtra(), valables pour les logiciels et les jeux.
 // - Platine : obtenu quand tous les autres succès du logiciel ou du jeu le sont.
 //
 // Rangs choisis selon l'effort : bronze = découverte (quelques minutes), argent = usage
@@ -78,6 +80,34 @@
     ],
   };
 
+  // Succès ajoutés depuis le mode développeur : { id du logiciel: [définitions] }
+  // Gardés en local pour être affichés hors ligne.
+  const EXTRA_STORE = 'ef:trophees-extra';
+  let EXTRA = {};
+  try {
+    EXTRA = JSON.parse(localStorage.getItem(EXTRA_STORE) || '{}') || {};
+  } catch {
+    EXTRA = {};
+  }
+  // rows : lignes de launcher_achievements
+  function setExtra(rows) {
+    const out = {};
+    for (const r of rows || []) {
+      if (!r || !r.app_id || !r.ach_id) continue;
+      const d = { id: r.ach_id, tier: tierOf(r.tier), name: r.name, desc: r.description || '', hidden: !!r.hidden, rule: r.rule, extra: true };
+      if (r.rule === 'time') d.playtime = Number(r.goal) || H;
+      else if (r.rule === 'stat') Object.assign(d, { stat: r.stat, goal: Number(r.goal) || 1 });
+      (out[r.app_id] = out[r.app_id] || []).push(d);
+    }
+    EXTRA = out;
+    try {
+      localStorage.setItem(EXTRA_STORE, JSON.stringify(out));
+    } catch {
+      /* stockage indisponible */
+    }
+  }
+  const extraOf = (id) => EXTRA[id] || [];
+
   /* ------------------------------ Dates d'obtention ------------------------------ */
   const STORE = 'ef:trophees';
   let saved = { init: false, at: {} };
@@ -124,36 +154,36 @@
     if (!e || !e.id || !s) return [];
     const out = [];
     const stats = (s.appStats || {})[e.id] || {};
-    if (e.kind === 'game') {
-      // Jeux : succès de leur ednid-game.json
+    if (e.kind === 'game' || e.source === 'exported' || e.source === 'shared') {
+      // Jeux (et logiciels de l'Atelier ou reçus par lien) : succès de leur ednid-game.json
       const got = (s.achievements || {})[e.id] || {};
       for (const a of e.achievementDefs || []) {
         out.push({ key: `app:${e.id}:${a.id}`, id: a.id, name: a.name, desc: a.description || '', tier: tierOf(a.tier), at: got[a.id] || null, hidden: !!a.hidden });
       }
+      for (const d of extraOf(e.id)) {
+        if (out.some((a) => a.id === d.id)) continue;
+        if (d.rule === 'event') out.push({ key: `app:${e.id}:${d.id}`, id: d.id, name: d.name, desc: d.desc, tier: d.tier, at: got[d.id] || null, hidden: d.hidden });
+        else out.push(measured(d, e, stats));
+      }
       if (out.length >= 3 && !out.some((a) => a.tier === 'platine')) addPlatinum(e, out);
+      save();
       return out;
     }
     if (e.source !== 'catalog' && e.source !== 'upcoming' && e.source !== 'custom') return out;
     // Logiciels : temps d'utilisation, puis compteurs du logiciel
-    const defs = [...TIME.map((d) => ({ ...d })), ...(APPS[e.id] || [])];
+    const extra = extraOf(e.id);
+    const defs = [...TIME.map((d) => ({ ...d })), ...(APPS[e.id] || []), ...extra.filter((d) => d.rule !== 'event')];
     // Succès déclarés dans le catalogue (« achievements » d'une entrée), débloqués par le logiciel
-    const declared = Array.isArray(e.achievements) && e.source !== 'exported' ? e.achievements : [];
+    const declared = [
+      ...(Array.isArray(e.achievements) && e.source !== 'exported' ? e.achievements : []),
+      ...extra.filter((d) => d.rule === 'event').map((d) => ({ id: d.id, name: d.name, description: d.desc, tier: d.tier, hidden: d.hidden })),
+    ];
     const sent = (s.appAchievements || {})[e.id] || {};
-    for (const d of defs) {
-      const key = d.key || `tr:${e.id}:${d.id}`;
-      const cur = d.playtime ? e.playtime || 0 : Number(stats[d.stat]) || 0;
-      const goal = d.playtime || d.goal;
-      const ok = cur >= goal;
-      const item = { key, id: d.id, name: d.name, desc: d.desc, tier: d.tier, at: null };
-      if (ok) item.at = stamp(key, item, e);
-      else if (cur > 0) {
-        const hours = d.playtime || d.hours;
-        item.progress = { cur, goal, text: hours ? `${fmtHours(cur / H)} / ${fmtNum(goal / H)} h` : `${fmtNum(cur)} / ${fmtNum(goal)}` };
-      }
-      out.push(item);
-    }
+    for (const d of defs) out.push(measured(d, e, stats));
+    const seen = new Set();
     for (const d of declared) {
-      if (!d || !d.id) continue;
+      if (!d || !d.id || seen.has(d.id)) continue;
+      seen.add(d.id);
       const a = sent[d.id];
       out.push({ key: `app:${e.id}:${d.id}`, id: d.id, name: d.name || d.id, desc: d.description || '', tier: tierOf(d.tier || (a && a.tier)), at: (a && a.at) || null, hidden: !!d.hidden });
     }
@@ -164,6 +194,20 @@
     addPlatinum(e, out);
     save();
     return out;
+  }
+
+  // Succès mesuré par le launcher : temps d'utilisation ou compteur du logiciel
+  function measured(d, e, stats) {
+    const key = d.key || (d.extra ? `dev:${e.id}:${d.id}` : `tr:${e.id}:${d.id}`);
+    const cur = d.playtime ? e.playtime || 0 : Number(stats[d.stat]) || 0;
+    const goal = d.playtime || d.goal;
+    const item = { key, id: d.id, name: d.name, desc: d.desc, tier: d.tier, at: null, hidden: !!d.hidden };
+    if (cur >= goal) item.at = stamp(key, item, e);
+    else if (cur > 0) {
+      const hours = d.playtime || d.hours;
+      item.progress = { cur, goal, text: hours ? `${fmtHours(cur / H)} / ${fmtNum(goal / H)} h` : `${fmtNum(cur)} / ${fmtNum(goal)}` };
+    }
+    return item;
   }
 
   function addPlatinum(e, out) {
@@ -207,5 +251,5 @@
     return { unlocked: list.filter((a) => a.at).length, total: list.length };
   }
 
-  window.Trophees = { TIERS, tierOf, icon, listFor, profileMap, takeFresh, count, esc };
+  window.Trophees = { TIERS, tierOf, icon, listFor, profileMap, takeFresh, count, esc, setExtra, extraOf };
 })();
