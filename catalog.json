@@ -258,6 +258,42 @@
       ]
     },
     {
+      "id": "aniquizz",
+      "kind": "software",
+      "name": "AniQuizz",
+      "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
+      "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
+      "version": "1.0.0",
+      "date": "2026-12-05T10:30:22Z",
+      "color": "#8b5cf6",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.0.0/AniQuizz-win.zip",
+      "executable": "AniQuizz.exe",
+      "changelog": "Première version disponible dans Ednid Factory : devine l'animé à son générique, seul ou en salon avec tes amis.",
+      "sha256": "ef16925f2210c2398ba71fb3f68a52666da1ffb11adbcded90c670573baad550",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
+          "caption": "Accueil : partie solo, salons et ton catalogue"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-2.png",
+          "caption": "Salon : règle la partie et invite tes amis"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-3.png",
+          "caption": "Révélation : l'animé, le générique et l'artiste"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "network": "Connexion Internet (extraits lus en ligne)"
+      },
+      "size": "113 Mo",
+      "history": []
+    },
+    {
       "id": "ednid-chat",
       "kind": "software",
       "name": "Midcord",

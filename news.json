@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-05T10:29:56Z",
+      "type": "new",
+      "app": "aniquizz",
+      "version": "1.0.0",
+      "title": "Nouveau : AniQuizz",
+      "text": "Devine l'animé à son opening ou son ending, seul ou en salon avec tes amis Ednid. Les génériques viennent des animés que vous avez vus dans AniRate et AniWatch, et la difficulté dépend du nombre de joueurs qui les ont vus."
+    },
+    {
       "date": "2026-12-05T01:13:14Z",
       "type": "update",
       "app": "anirate",
@@ -311,14 +319,6 @@
       "version": "1.5.0",
       "title": "Ednid Factory 1.5.0",
       "text": "Communauté : ce que font tes amis, fil d’activité, profils, partages et notifications Windows."
-    },
-    {
-      "date": "2026-11-30T18:34:56Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.2.0",
-      "text": "Affiche ce que font tes amis dans les logiciels Ednid Factory, avec les boutons Rejoindre et Profil Ednid Factory",
-      "version": "1.2.0"
     }
   ]
 }
