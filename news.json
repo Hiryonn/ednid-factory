@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-05T00:54:55Z",
+      "type": "update",
+      "app": "anirate",
+      "version": "1.2.1",
+      "title": "AniRate 1.2.1",
+      "text": "Titres, thèmes et rôles de l'équipe en français. Plus de carte AniRate dans le launcher, ni de liens en bas des fiches."
+    },
+    {
       "date": "2026-12-04T23:34:07Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "text": "Les logiciels se mettent à jour tout seuls en arrière-plan et s'installent à leur fermeture. Tu peux aussi installer plusieurs logiciels à la suite, et un téléchargement coupé reprend là où il s'était arrêté. Réglages dans Paramètres.",
       "app": "launcher",
       "version": "1.3.0"
-    },
-    {
-      "date": "2026-11-30T16:55:14Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.2.3",
-      "title": "Ednid Factory 1.2.3",
-      "text": "Corrige l’installation de Midcord, Ednid Music et Ednid Anime."
     }
   ]
 }
