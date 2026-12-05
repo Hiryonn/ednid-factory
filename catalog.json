@@ -263,13 +263,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.2.1",
-      "date": "2026-12-05T15:55:39Z",
+      "version": "1.2.2",
+      "date": "2026-12-05T16:23:01Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.2.1/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.2.2/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Ajouts de ressources graphique pour hibiki",
-      "sha256": "407a7c611f390decda930ae39f486d3e551c8ce75e13c061bac7991ac4b693a5",
+      "changelog": "Fix tenue",
+      "sha256": "673faf0fef7e7bf99a12092df84e5b56cc5d446765245c1449720b05a8dd086c",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -292,6 +292,11 @@
       },
       "size": "144 Mo",
       "history": [
+        {
+          "version": "1.2.1",
+          "date": "2026-12-05T15:55:39Z",
+          "changelog": "Ajouts de ressources graphique pour hibiki"
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-05T15:25:45Z",
