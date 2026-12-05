@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-05T13:41:00Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.1.0",
+      "title": "AniQuizz 1.1.0",
+      "text": "Générique du jour, Expédition, une réponse par licence et succès de jeu"
+    },
+    {
       "date": "2026-12-05T11:45:34Z",
       "type": "update",
       "app": "launcher",
@@ -310,14 +318,6 @@
       "app": "ednid-anime",
       "title": "Ednid Anime 1.1.0",
       "text": "Relié au launcher : ton compte Ednid, le thème commun, « Regarde … » chez tes amis, Reprendre ton animé depuis le launcher, épisodes et animés terminés pour les succès Ednid.",
-      "version": "1.1.0"
-    },
-    {
-      "date": "2026-11-30T22:34:24Z",
-      "type": "update",
-      "app": "photoeditor",
-      "title": "PhotoDraw 1.1.0",
-      "text": "Relié au launcher : ton compte Ednid, le thème commun (clair ou sombre), « Édite … » chez tes amis, Reprendre ton dernier projet depuis le launcher.",
       "version": "1.1.0"
     }
   ]
