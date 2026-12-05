@@ -129,14 +129,19 @@
       "name": "AniWatch",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.5.0",
-      "date": "2026-12-04T23:34:07Z",
+      "version": "1.5.1",
+      "date": "2026-12-05T00:56:46Z",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.5.0/AniWatch-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.5.1/AniWatch-win.zip",
       "executable": "AniWatch.exe",
-      "changelog": "Titres des animés en français (titres officiels) et résumés traduits en français.",
-      "sha256": "d31eeeffc41ffc138f19091ce896878104b595bb9d10800e79c3af159662ee3c",
+      "changelog": "Plus de titres d'animés trouvés en français.",
+      "sha256": "68718d278cae73591f859f307dc39feec06ab7356070f1791b5cf4c22375cae2",
       "history": [
+        {
+          "version": "1.5.0",
+          "date": "2026-12-04T23:34:07Z",
+          "changelog": "Titres des animés en français (titres officiels) et résumés traduits en français."
+        },
         {
           "version": "1.4.0",
           "date": "2026-12-04T22:08:25Z",
