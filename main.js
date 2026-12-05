@@ -364,7 +364,7 @@ async function getNews(opts = {}) {
 //   "cover": "cover.png",               // optionnel, relatif au dossier
 //   "banner": "banner.png"              // optionnel
 // }
-// Succès déclarés dans ednid-game.json : [{ id, name, description }]
+// Succès déclarés dans ednid-game.json : [{ id, name, description, hidden?, tier? }]
 function cleanAchievements(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -375,6 +375,8 @@ function cleanAchievements(list) {
       name: String(a.name || a.id).slice(0, 80),
       description: typeof a.description === 'string' ? a.description.slice(0, 200) : '',
       hidden: !!a.hidden, // secret tant qu'il n'est pas débloqué
+      // rang du trophée : bronze (défaut), argent, or, platine
+      ...(['bronze', 'argent', 'or', 'platine'].includes(a.tier) ? { tier: a.tier } : {}),
     }));
 }
 
@@ -1859,10 +1861,10 @@ function startLocalApi() {
     onAchievement(id, a) {
       const list = (state.appAchievements[id] = state.appAchievements[id] || {});
       if (list[a.id]) return false;
-      list[a.id] = { name: a.name, description: a.description, at: new Date().toISOString() };
+      list[a.id] = { name: a.name, description: a.description, ...(a.tier ? { tier: a.tier } : {}), at: new Date().toISOString() };
       saveState().catch(() => {});
       const e = statsEntry(id) || {};
-      emitEvent({ type: 'achievement', id, name: e.name || null, kind: e.kind || 'software', data: { key: a.id, title: a.name, description: a.description } });
+      emitEvent({ type: 'achievement', id, name: e.name || null, kind: e.kind || 'software', data: { key: a.id, title: a.name, description: a.description, tier: a.tier || 'bronze' } });
       send('app-achievements', state.appAchievements);
       return true;
     },
@@ -2200,7 +2202,7 @@ async function pollGameData(ids) {
         const def = defs.find((d) => d.id === k);
         send('achievement', { id, achievement: k, name: def ? def.name : k });
         const e = statsEntry(id) || {};
-        emitEvent({ type: 'achievement', id, name: e.name || null, kind: 'game', data: { key: k, title: def ? def.name : k, description: (def && def.description) || '' } });
+        emitEvent({ type: 'achievement', id, name: e.name || null, kind: 'game', data: { key: k, title: def ? def.name : k, description: (def && def.description) || '', tier: (def && def.tier) || 'bronze' } });
         logEvent(id, { type: 'achievement', message: `Succès débloqué : ${def ? def.name : k}` });
       }
     }

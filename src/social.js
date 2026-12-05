@@ -774,7 +774,7 @@
         return { icon: '✨', html: `Nouveau jeu créé par ${u} : ${a}${tool ? ` <span class="muted">(avec ${esc(tool)})</span>` : ''}` };
       }
       case 'achievement':
-        return { icon: '🏆', html: `${u} ${e.user_id === S.me.id ? 'as' : 'a'} débloqué <b>« ${esc(d.title || '?')} »</b> ${e.app_id ? `dans ${a}` : ''}` };
+        return { icon: window.Trophees ? Trophees.icon(d.tier, { size: 20 }) : '🏆', html: `${u} ${e.user_id === S.me.id ? 'as' : 'a'} débloqué <b>« ${esc(d.title || '?')} »</b> ${e.app_id ? `dans ${a}` : ''}` };
       default:
         return { icon: '•', html: `${u} · ${a}` };
     }
@@ -870,21 +870,18 @@
 
   /* ------------------------------ Profil et succès ------------------------------ */
   // Succès du launcher, calculés à partir de la bibliothèque
+  // Rang du trophée (src/trophees.js) : bronze = découverte, argent = régulier, or = gros effort.
+  // Les succès propres à un logiciel (Ednid Music, AniWatch, PhotoDraw, AniRate…) sont
+  // maintenant sur la page de chaque logiciel : voir src/trophees.js.
   const BADGES = [
-    { key: 'ef:first-install', icon: '🚀', name: 'Premiers pas', desc: 'Installer un premier logiciel', test: (x) => x.installed >= 1 },
-    { key: 'ef:collector', icon: '📚', name: 'Collectionneur', desc: 'Avoir 5 logiciels ou jeux', test: (x) => x.installed >= 5 },
-    { key: 'ef:regular', icon: '⏱', name: 'Habitué', desc: "10 h sur un même logiciel", test: (x) => x.maxTime >= 36000 },
-    { key: 'ef:pillar', icon: '🏛', name: 'Pilier', desc: "100 h d'utilisation au total", test: (x) => x.total >= 360000 },
-    { key: 'ef:creator', icon: '🎨', name: 'Créateur', desc: 'Créer un premier jeu', test: (x) => x.created >= 1 },
-    { key: 'ef:studio', icon: '🎬', name: 'Studio', desc: 'Créer 5 jeux', test: (x) => x.created >= 5 },
-    { key: 'ef:friends', icon: '🤝', name: 'Bien entouré', desc: 'Avoir 5 amis', test: (x) => x.friends >= 5 },
-    // Succès Ednid : à travers les logiciels (compteurs envoyés par sdk/ednid-link.js)
-    { key: 'ef:music-10h', icon: '🎵', name: "À l'écoute", desc: '10 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 36000 },
-    { key: 'ef:music-100h', icon: '🎧', name: 'Mélomane', desc: '100 h de musique dans Ednid Music', test: (x) => x.musicSeconds >= 360000 },
-    { key: 'ef:anime-100ep', icon: '🍿', name: 'Marathon', desc: '100 épisodes regardés dans AniWatch', test: (x) => x.episodes >= 100 },
-    { key: 'ef:anime-10', icon: '📺', name: 'Otaku', desc: '10 animés terminés dans AniWatch', test: (x) => x.seriesCompleted >= 10 },
-    { key: 'ef:photodraw-50', icon: '🖌', name: 'Artiste', desc: '50 images exportées dans PhotoDraw', test: (x) => x.exports >= 50 },
-    { key: 'ef:published', icon: '📦', name: 'Premier jeu publié', desc: 'Partager un de ses jeux (lien ou Atelier)', test: (x) => x.published >= 1 },
+    { key: 'ef:first-install', tier: 'bronze', icon: '🚀', name: 'Premiers pas', desc: 'Installer un premier logiciel', test: (x) => x.installed >= 1 },
+    { key: 'ef:collector', tier: 'argent', icon: '📚', name: 'Collectionneur', desc: 'Avoir 5 logiciels ou jeux', test: (x) => x.installed >= 5 },
+    { key: 'ef:regular', tier: 'argent', icon: '⏱', name: 'Habitué', desc: "10 h sur un même logiciel", test: (x) => x.maxTime >= 36000 },
+    { key: 'ef:pillar', tier: 'or', icon: '🏛', name: 'Pilier', desc: "100 h d'utilisation au total", test: (x) => x.total >= 360000 },
+    { key: 'ef:creator', tier: 'bronze', icon: '🎨', name: 'Créateur', desc: 'Créer un premier jeu', test: (x) => x.created >= 1 },
+    { key: 'ef:studio', tier: 'or', icon: '🎬', name: 'Studio', desc: 'Créer 5 jeux', test: (x) => x.created >= 5 },
+    { key: 'ef:friends', tier: 'bronze', icon: '🤝', name: 'Bien entouré', desc: 'Avoir 5 amis', test: (x) => x.friends >= 5 },
+    { key: 'ef:published', tier: 'argent', icon: '📦', name: 'Premier jeu publié', desc: 'Partager un de ses jeux (lien ou Atelier)', test: (x) => x.published >= 1 },
   ];
 
   // Somme d'un compteur sur tous les logiciels
@@ -917,20 +914,20 @@
         settings.badgesAt[b.key] = new Date().toISOString();
         if (!firstRun) fresh.push(b);
       }
-      list.push({ key: b.key, icon: b.icon, name: b.name, desc: b.desc, at: settings.badgesAt[b.key], app: null, appName: 'Ednid Factory' });
+      list.push({ key: b.key, tier: b.tier, icon: b.icon, name: b.name, desc: b.desc, at: settings.badgesAt[b.key], app: null, appName: 'Ednid Factory' });
     }
     if (firstRun || fresh.length) {
       settings.badgesInit = true;
       saveSettings();
     }
     // Succès saisonniers : défis réussis (onglet Saison, src/saison.js)
-    for (const b of extra.seasonal || []) list.push({ key: b.key, icon: b.icon, name: b.name, desc: b.desc, at: b.at, app: null, appName: 'Saison' });
+    for (const b of extra.seasonal || []) list.push({ key: b.key, tier: 'argent', icon: b.icon, name: b.name, desc: b.desc, at: b.at, app: null, appName: 'Saison' });
     const byId = new Map(entries.map((e) => [e.id, e]));
     for (const [appId, items] of Object.entries(achievements || {})) {
       if (privacyOf(appId) === 'hidden') continue;
       const e = byId.get(appId);
       for (const [id, a] of Object.entries(items || {})) {
-        list.push({ key: `app:${appId}:${id}`, icon: '⭐', name: a.name, desc: a.description || '', at: a.at, app: appId, appName: (e && e.name) || appId });
+        list.push({ key: a.key || `app:${appId}:${id}`, tier: a.tier || 'bronze', icon: '⭐', name: a.name, desc: a.description || '', at: a.at, app: appId, appName: (e && e.name) || appId });
       }
     }
     list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -955,7 +952,7 @@
   function syncProfile(entries, achievements, extra) {
     if (!S.me || S.communityError || !S.myLProfile) return;
     const { stats, fresh } = computeProfile(entries, achievements, extra);
-    for (const b of fresh) postEvent({ type: 'achievement', id: null, name: 'Ednid Factory', kind: 'software', data: { key: b.key, title: b.name, description: b.desc } });
+    for (const b of fresh) postEvent({ type: 'achievement', id: null, name: 'Ednid Factory', kind: 'software', data: { key: b.key, title: b.name, description: b.desc, tier: b.tier } });
     const json = JSON.stringify(stats);
     if ((json === S.lastProfile && !S.myLProfile._new) || json === S.pendingProfile) return;
     S.myLProfile = { ...S.myLProfile, stats };
@@ -1357,7 +1354,7 @@
                   .map((a) => {
                     const on = editing && S.editShowcase.has(a.key);
                     return `<div class="badge-card${editing ? ' pick' : ''}${on ? ' on' : ''}" ${editing ? `data-sact="showcase-toggle" data-key="${esc(a.key)}"` : ''} title="${esc(a.desc)}">
-                      <span class="b-ic">${esc(a.icon || '⭐')}</span>
+                      <span class="b-ic">${window.Trophees ? Trophees.icon(a.tier, { size: 34 }) : esc(a.icon || '⭐')}</span>
                       <span class="b-name">${esc(a.name)}</span>
                       <span class="b-app">${esc(a.appName || '')}${a.at ? ' · ' + esc(fmtDate(a.at)) : ''}</span></div>`;
                   })

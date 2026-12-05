@@ -8,7 +8,7 @@
 //   GET  /v1/account                  compte Ednid connecté au launcher (en-tête X-Ednid-Key obligatoire)
 //   POST /v1/activity                 { exe | app, details, state, startedAt, join: { secret, label } }
 //   POST /v1/activity/clear           { exe | app }
-//   POST /v1/achievement              { exe | app, id, name, description }
+//   POST /v1/achievement              { exe | app, id, name, description, tier? }  (tier : bronze, argent, or, platine)
 //   POST /v1/resume                   { exe | app, title, subtitle, image, resume }   (widget « Reprendre »)
 //   POST /v1/resume/clear             { exe | app }
 //   POST /v1/stat                     { exe | app, key, add | set, item? }              (succès Ednid, défis, Wrapped)
@@ -80,7 +80,8 @@ function cleanAchievement(body) {
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(id)) return null;
   const name = clean(body.name, 80);
   if (!name) return null;
-  return { id, name, description: clean(body.description, 160) };
+  const tier = ['bronze', 'argent', 'or', 'platine'].includes(body.tier) ? body.tier : undefined; // rang du trophée
+  return { id, name, description: clean(body.description, 160), ...(tier ? { tier } : {}) };
 }
 
 function cleanResume(body) {

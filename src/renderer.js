@@ -121,6 +121,13 @@ function allEntries() {
     e.achievementsUnlocked = e.achievementDefs.filter((a) => got[a.id]).length;
     e.achievementsTotal = e.achievementDefs.length;
     e.unlockedAt = got;
+    // Trophées (src/trophees.js) : tous les succès possibles, obtenus ou non
+    if (hasTrophees()) {
+      e.trophies = Trophees.listFor(e, s);
+      const n = Trophees.count(e.trophies);
+      e.achievementsUnlocked = n.unlocked;
+      e.achievementsTotal = n.total;
+    }
     e.cloudSaves = e.installed && !!(e.source === 'exported' ? e.saves : man && man.saves);
     const m = mu[e.id] || {};
     e.ownBanner = !!e.banner;
@@ -145,6 +152,7 @@ async function refresh() {
 // Profils et amis (src/social.js)
 // ---------------------------------------------------------------------------
 const hasSocial = () => typeof window.Social !== 'undefined';
+const hasTrophees = () => typeof window.Trophees !== 'undefined';
 
 // ---------------------------------------------------------------------------
 // Apparence commune (thème, accent) et widgets « Reprendre »
@@ -239,26 +247,35 @@ function resumeSection() {
   return `<div class="section-title">Reprendre</div><div class="resume-row">${items.map(resumeCard).join('')}</div>`;
 }
 
-// Tous les succès pour le profil : ceux envoyés par les logiciels (sdk/ednid-presence.js)
-// et ceux des jeux (sdk/ednid-game.js, définis dans leur ednid-game.json)
+// Tous les succès obtenus pour le profil : trophées des logiciels (src/trophees.js),
+// succès envoyés par les logiciels (sdk/ednid-link.js) et succès des jeux (ednid-game.json)
 let lastAccountProfile = null;
 function profileAchievements() {
+  if (hasTrophees()) return Trophees.profileMap(allEntries(), ui.state);
   const out = {};
   for (const [id, list] of Object.entries(ui.state.appAchievements || {})) out[id] = { ...list };
-  const manifests = ui.state.manifests || {};
-  for (const [id, unlocked] of Object.entries(ui.state.achievements || {})) {
-    const defs = (manifests[id] && manifests[id].achievements) || [];
-    for (const [k, at] of Object.entries(unlocked || {})) {
-      const d = defs.find((x) => x.id === k);
-      (out[id] = out[id] || {})[k] = { name: d ? d.name : k, description: (d && !d.hidden && d.description) || '', at };
-    }
-  }
   return out;
+}
+
+// Trophées obtenus depuis la dernière fois : notification et fil des amis
+function checkTrophies() {
+  if (!hasTrophees() || !ui.state) return;
+  allEntries();
+  const fresh = Trophees.takeFresh();
+  if (!fresh.length) return;
+  const t = fresh[fresh.length - 1];
+  const tier = (Trophees.TIERS[t.tier] || Trophees.TIERS.bronze).label.toLowerCase();
+  toast(fresh.length > 1 ? `🏆 ${fresh.length} trophées obtenus, dont « ${t.name} » (${t.appName})` : `🏆 Trophée ${tier} obtenu : « ${t.name} » dans ${t.appName}`);
+  if (hasSocial())
+    for (const f of fresh)
+      Social.postEvent({ type: 'achievement', id: f.app || null, name: f.appName || 'Ednid Factory', kind: 'software', data: { key: f.key, title: f.name, description: f.desc || '', tier: f.tier } });
 }
 
 // Envoie la bibliothèque, le profil et ce qui est en cours d'utilisation (si connecté)
 function syncSocial() {
-  if (!hasSocial() || !ui.state) return;
+  if (!ui.state) return;
+  checkTrophies();
+  if (!hasSocial()) return;
   const entries = allEntries();
   Social.syncLibrary(entries);
   Social.syncProfile(entries, profileAchievements(), {
@@ -1007,18 +1024,33 @@ function sharedBox(e) {
   } · N'installe que si tu fais confiance à la personne qui l'a créé.</div>`;
 }
 
-// Carte « Succès » (jeux qui utilisent le SDK)
+// Carte « Succès » : tous les succès du logiciel ou du jeu, obtenus ou non, en trophées
 function achievementsCard(e) {
-  if (!e.achievementsTotal) return '';
-  const rows = e.achievementDefs.map((a) => {
-    const at = e.unlockedAt[a.id];
-    if (!at && a.hidden) return `<li class="locked"><span class="ach-ic">🔒</span><div><b>Succès secret</b><span>Continue à jouer pour le découvrir.</span></div></li>`;
-    return `<li class="${at ? 'got' : 'locked'}"><span class="ach-ic">${at ? '🏆' : '🔒'}</span><div><b>${esc(a.name)}</b>
-      <span>${esc(a.description || '')}${at ? ` · ${esc(fmtDate(at))}` : ''}</span></div></li>`;
-  });
-  const pct = Math.round((e.achievementsUnlocked / e.achievementsTotal) * 100);
-  return `<div class="card"><h3>Succès · ${e.achievementsUnlocked} / ${e.achievementsTotal}</h3>
+  const list = e.trophies || [];
+  if (!list.length) return '';
+  const order = { platine: 0, or: 1, argent: 2, bronze: 3 };
+  const tiers = {};
+  for (const a of list) if (a.at) tiers[a.tier] = (tiers[a.tier] || 0) + 1;
+  const rows = [...list]
+    .sort((a, b) => (b.at ? 1 : 0) - (a.at ? 1 : 0) || (a.at && b.at ? String(b.at).localeCompare(String(a.at)) : 0) || order[b.tier] - order[a.tier])
+    .map((a) => {
+      const tier = Trophees.TIERS[a.tier] || Trophees.TIERS.bronze;
+      if (!a.at && a.hidden)
+        return `<li class="locked"><span class="ach-ic">${Trophees.icon(a.tier, { locked: true, size: 32 })}</span><div><b>Succès secret</b><span>Continue à jouer pour le découvrir.</span></div></li>`;
+      const prog = !a.at && a.progress
+        ? `<div class="ach-prog"><div class="bar"><div class="fill" style="width:${Math.min(100, Math.round((a.progress.cur / a.progress.goal) * 100))}%"></div></div><em>${esc(a.progress.text)}</em></div>`
+        : '';
+      return `<li class="${a.at ? 'got' : 'locked'} tier-${esc(a.tier)}" title="Trophée ${esc(tier.label.toLowerCase())}"><span class="ach-ic">${Trophees.icon(a.tier, { locked: !a.at, size: 32 })}</span><div><b>${esc(a.name)}</b>
+        <span>${esc(a.desc || '')}${a.at ? ` · obtenu le ${esc(fmtDate(a.at))}` : ''}</span>${prog}</div></li>`;
+    });
+  const n = Trophees.count(list);
+  const pct = Math.round((n.unlocked / n.total) * 100);
+  const chips = ['platine', 'or', 'argent', 'bronze']
+    .map((t) => `<span class="tier-chip" title="${esc(Trophees.TIERS[t].label)}">${Trophees.icon(t, { size: 16 })}${tiers[t] || 0}/${list.filter((a) => a.tier === t).length}</span>`)
+    .join('');
+  return `<div class="card"><div class="ach-head"><h3>Succès · ${n.unlocked} / ${n.total}</h3><div class="tier-chips">${chips}</div></div>
     <div class="progress" style="margin-bottom:12px"><div class="bar"><div class="fill" style="width:${pct}%"></div></div></div>
+    ${e.installed || n.unlocked ? '' : `<p class="muted small">Installe ${esc(e.name)} pour commencer à les débloquer.</p>`}
     <ul class="achievements">${rows.join('')}</ul></div>`;
 }
 

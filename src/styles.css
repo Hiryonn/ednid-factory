@@ -366,8 +366,27 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 .achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .achievements li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
-.achievements li.locked { opacity: .55; }
-.achievements .ach-ic { font-size: 20px; line-height: 1; }
+.achievements .ach-ic { font-size: 20px; line-height: 1; flex: none; }
+/* Trophées (src/trophees.js) : bronze, argent, or, platine */
+.trophy { display: block; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.trophy.locked > :not(.tr-lock):not(defs) { opacity: .5; }
+.trophy.locked { filter: none; }
+.trophy.tr-platine:not(.locked) { filter: drop-shadow(0 0 4px rgba(147, 197, 253, .7)); }
+.achievements li > div { min-width: 0; flex: 1; }
+.achievements li.locked { opacity: .8; }
+.achievements li.locked b { color: var(--muted); }
+.achievements li.got.tier-platine { box-shadow: inset 0 0 0 1px rgba(147, 197, 253, .45); }
+.achievements li.got.tier-or { box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .35); }
+.achievements .ach-prog { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.achievements .ach-prog .bar { flex: 1; height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
+.achievements .ach-prog .fill { height: 100%; background: var(--accent); }
+.achievements .ach-prog em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ach-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ach-head h3 { margin: 0; flex: 1; }
+.tier-chips { display: flex; gap: 10px; }
+.tier-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.badge-card .b-ic .trophy { margin: 0 auto 2px; }
+.feed-icon .trophy { display: inline-block; vertical-align: middle; }
 .achievements b { display: block; font-size: 13px; }
 .achievements span { color: var(--muted); font-size: 12px; }
 
