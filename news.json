@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-07T20:21:36Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.6.0",
+      "title": "AniWatch 1.6.0",
+      "text": "image update"
+    },
+    {
       "date": "2026-12-07T20:07:05Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "title": "Midcord 1.3.3",
       "text": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération.",
       "version": "1.3.3"
-    },
-    {
-      "date": "2026-11-30T23:57:00Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.3.2",
-      "text": "Suppression de bruit avancée (ventilateur, PC, clavier…) avec intensité réglable et bouton « M'écouter » ; les streams sont fermés par défaut : bouton « Regarder le stream » et « Arrêter de regarder ».",
-      "version": "1.3.2"
     }
   ]
 }
