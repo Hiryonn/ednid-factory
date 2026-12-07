@@ -261,6 +261,12 @@ async function main() {
 
     // 1. Version + tag
     console.log(`\n  [1/4] Version ${next}…`);
+    // Préparation propre au logiciel (ex. AniQuizz : liste des illustrations téléchargées à la demande)
+    const before = path.join(APP_DIR, 'scripts', 'avant-publication.js');
+    if (fs.existsSync(before)) {
+      const pre = spawnSync(process.execPath, [before, next], { cwd: APP_DIR, stdio: 'inherit' });
+      if (pre.status !== 0) fail(`scripts/avant-publication.js a échoué : rien n'a été publié.`);
+    }
     writeVersion(appInfo, next);
     if (notes) resetNotes(notes.file); // les images du dossier notes/ restent dans le tag
     git(APP_DIR, ['add', '-A']);
