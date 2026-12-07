@@ -273,13 +273,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.2.5",
-      "date": "2026-12-07T20:07:05Z",
+      "version": "1.3.0",
+      "date": "2026-12-07T22:13:42Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.2.5/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.3.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Les illustrations des personnages se téléchargent maintenant quand elles s'affichent, puis restent en cache : le logiciel redevient léger.",
-      "sha256": "4c6bcad227205d27a19b6f7cc3ed80729a2cc06298469bf28b6d0af5a00fa51e",
+      "changelog": "Adding all Ultimate and stats",
+      "sha256": "baace35c0ea45d8580bc9c403cb27c41880479ac4e3d1fe289674ecba2abf60c",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -302,6 +302,11 @@
       },
       "size": "136 Mo",
       "history": [
+        {
+          "version": "1.2.5",
+          "date": "2026-12-07T20:07:05Z",
+          "changelog": "Les illustrations des personnages se téléchargent maintenant quand elles s'affichent, puis restent en cache : le logiciel redevient léger."
+        },
         {
           "version": "1.2.2",
           "date": "2026-12-05T16:23:01Z",

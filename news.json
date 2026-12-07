@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-07T22:13:42Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.3.0",
+      "title": "AniQuizz 1.3.0",
+      "text": "Adding all Ultimate and stats"
+    },
+    {
       "date": "2026-12-07T20:21:36Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "title": "Midcord 1.4.0",
       "text": "Better Midcord : 7 thèmes (OLED, Clair, Verre, Néon…), CSS perso en direct et plugins (journal des messages supprimés, heure exacte, commandes /roll /shrug…, lecteur vocal). Ajoute tes propres .theme.css et .plugin.js, rechargés à chaud.",
       "version": "1.4.0"
-    },
-    {
-      "date": "2026-12-01T11:42:47Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.3.3",
-      "text": "Polices : 18 polices et import de ta propre police, taille du texte, police du pseudo visible par tous ; clic droit sur un membre : profil, message, volume, le rendre muet pour toi, regarder son stream et modération.",
-      "version": "1.3.3"
     }
   ]
 }
