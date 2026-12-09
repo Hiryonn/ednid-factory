@@ -1,6 +1,30 @@
 {
   "items": [
     {
+      "date": "2026-12-09T17:26:51Z",
+      "type": "new",
+      "app": "ednid-sheets",
+      "version": "1.0.0",
+      "title": "Nouveau : Ednid Sheets",
+      "text": "Tableur dans l'esprit d'Excel : formules, plages, import et export CSV"
+    },
+    {
+      "date": "2026-12-09T17:26:51Z",
+      "type": "new",
+      "app": "ednid-writer",
+      "version": "1.0.0",
+      "title": "Nouveau : Ednid Writer",
+      "text": "Traitement de texte dans l'esprit de Word : mise en forme, titres, listes, export PDF"
+    },
+    {
+      "date": "2026-12-09T17:26:51Z",
+      "type": "new",
+      "app": "ednid-notes",
+      "version": "1.0.0",
+      "title": "Nouveau : Ednid Notes",
+      "text": "Carnet de notes Markdown dans l'esprit d'OneNote et Obsidian : carnets, #tags, recherche"
+    },
+    {
       "date": "2026-12-07T22:13:42Z",
       "type": "update",
       "app": "aniquizz",
