@@ -273,13 +273,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.4.0",
-      "date": "2026-12-10T20:43:37Z",
+      "version": "1.5.0",
+      "date": "2026-12-10T21:50:57Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.4.0/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.5.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Expédition refaite façon Nexus d'AnimeMusicQuiz : stats, capacités, objets, bonus et malus d'AMQ, fragments, ateliers et places dans l'équipe",
-      "sha256": "d8951de7645800fe78e9ac9f6e1ef83983d2554622ed35c3789979dd98798e47",
+      "changelog": "Expédition : carte façon donjon du Nexus d'AMQ (cases en losange, chemins au hasard, zones de genre) et 10 événements d'AMQ ; contour orange sur l'ennemi visé",
+      "sha256": "dc5de41c51b67d50a2563a3cccafa8a6c870e85910598aa6e500401eb74efaed",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -302,6 +302,11 @@
       },
       "size": "139 Mo",
       "history": [
+        {
+          "version": "1.4.0",
+          "date": "2026-12-10T20:43:37Z",
+          "changelog": "Expédition refaite façon Nexus d'AnimeMusicQuiz : stats, capacités, objets, bonus et malus d'AMQ, fragments, ateliers et places dans l'équipe"
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-07T22:13:42Z",
