@@ -273,13 +273,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.3.0",
-      "date": "2026-12-07T22:13:42Z",
+      "version": "1.4.0",
+      "date": "2026-12-10T20:43:37Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.3.0/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.4.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Adding all Ultimate and stats",
-      "sha256": "baace35c0ea45d8580bc9c403cb27c41880479ac4e3d1fe289674ecba2abf60c",
+      "changelog": "Expédition refaite façon Nexus d'AnimeMusicQuiz : stats, capacités, objets, bonus et malus d'AMQ, fragments, ateliers et places dans l'équipe",
+      "sha256": "d8951de7645800fe78e9ac9f6e1ef83983d2554622ed35c3789979dd98798e47",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -300,8 +300,13 @@
         "storage": "350 Mo",
         "network": "Connexion Internet (extraits lus en ligne)"
       },
-      "size": "136 Mo",
+      "size": "139 Mo",
       "history": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-07T22:13:42Z",
+          "changelog": "Adding all Ultimate and stats"
+        },
         {
           "version": "1.2.5",
           "date": "2026-12-07T20:07:05Z",
