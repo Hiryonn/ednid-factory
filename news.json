@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-10T22:30:19Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.5.1",
+      "title": "AniQuizz 1.5.1",
+      "text": "Expédition : les ennemis n'avancent leur compte à rebours que sur un extrait raté ; les choix des événements répondent de nouveau"
+    },
+    {
       "date": "2026-12-10T22:03:47Z",
       "type": "update",
       "app": "ednid-writer",
@@ -311,14 +319,6 @@
       "title": "Midcord 1.8 : jouer et regarder ensemble",
       "text": "Mini-jeux dans le vocal, « Regarder avec » et « Écouter avec », relais vocal contre le lag, AutoMod, accueil et règles, modèles de serveur.",
       "version": "1.8.1"
-    },
-    {
-      "date": "2026-12-01T23:14:27Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "title": "Ednid Anime 1.2 : Regarder ensemble",
-      "text": "Lance une séance et regardez le même épisode en même temps, pauses comprises.",
-      "version": "1.2.0"
     }
   ]
 }
