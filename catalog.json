@@ -532,6 +532,7 @@
       "description": "Le tableur d'Ednid Factory.\n\n• Grille de 26 colonnes (A à Z) × 200 lignes, saisie directe ou dans la barre de formule\n• Formules : SOMME, MOYENNE, NB, NBVAL, MIN, MAX, ARRONDI, RACINE, SI, ET, OU, NON, CONCATENER… (noms anglais acceptés), plages A1:B9, détection des cycles\n• Bouton Σ : insère une somme sous ou à côté de la sélection, totaux de la sélection\n• Classeurs .esheet, brouillon automatique, import et export CSV (lisible par Excel)\n• Avertissement avant de perdre des modifications non enregistrées\n• Reprends ton dernier classeur depuis le launcher",
       "version": "1.0.0",
       "color": "#21a366",
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-sheets-icone.png",
       "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.0.0/Ednid-Sheets-win.zip",
       "executable": "Ednid Sheets.exe",
       "sha256": "74006d2784015b311e64d027ce16c3cba4492dec9a39063ee0f342ff1130c99d",
