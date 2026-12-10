@@ -588,19 +588,26 @@
       "name": "Ednid Notes",
       "tagline": "Carnet de notes Markdown dans l'esprit d'OneNote et Obsidian : carnets, #tags, recherche",
       "description": "Le carnet de notes d'Ednid Factory.\n\n• Carnets et pages, sauvegarde automatique\n• Markdown : titres, gras, italique, barré, listes, cases à cocher, citations, code, liens\n• Aperçu sécurisé : aucun script n'est exécuté\n• #tags repris dans une liste cliquable, recherche qui ignore les accents\n• Import et export de fichiers .md\n• Reprends ta dernière page depuis le launcher",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "color": "#7719aa",
-      "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.0.0/Ednid-Notes-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.0.1/Ednid-Notes-win.zip",
       "executable": "Ednid Notes.exe",
-      "sha256": "aa4d378937400ce270bbd4eaee39de0d3dbab9ea4caf0d98176def102052f775",
-      "changelog": "Première version disponible dans Ednid Factory : carnets, pages Markdown, #tags, recherche, import et export .md.",
+      "sha256": "35ddbf1b726c3324cfdb1dbedcdc2236ebbb976dd7ef1ed2cf45b14533fb62e1",
+      "changelog": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-09T17:26:02Z",
-      "size": "113 Mo"
+      "date": "2026-12-10T21:14:55Z",
+      "size": "113 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-09T17:26:02Z",
+          "changelog": "Première version disponible dans Ednid Factory : carnets, pages Markdown, #tags, recherche, import et export .md."
+        }
+      ]
     }
   ],
   "upcoming": []

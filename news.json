@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-10T21:14:55Z",
+      "type": "update",
+      "app": "ednid-notes",
+      "version": "1.0.1",
+      "title": "Ednid Notes 1.0.1",
+      "text": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page."
+    },
+    {
       "date": "2026-12-10T21:13:03Z",
       "type": "update",
       "app": "ednid-sheets",
@@ -311,14 +319,6 @@
       "title": "Ednid Music devient Spot-On",
       "text": "Même lecteur, nouveau nom : ta bibliothèque, tes playlists et tes réglages sont gardés.",
       "version": "1.2.1"
-    },
-    {
-      "date": "2026-12-01T19:59:33Z",
-      "type": "update",
-      "app": "better-midcord-studio",
-      "title": "Better Midcord Studio devient Better Midcord",
-      "text": "L'atelier de cadres, nameplates et thèmes pour Midcord change de nom ; tes projets en cours sont gardés.",
-      "version": "1.0.1"
     }
   ]
 }
