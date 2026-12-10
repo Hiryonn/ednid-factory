@@ -533,22 +533,29 @@
       "id": "ednid-sheets",
       "kind": "software",
       "name": "Ednid Sheets",
-      "tagline": "Tableur dans l'esprit d'Excel : formules, plages, import et export CSV",
-      "description": "Le tableur d'Ednid Factory.\n\n• Grille de 26 colonnes (A à Z) × 200 lignes, saisie directe ou dans la barre de formule\n• Formules : SOMME, MOYENNE, NB, NBVAL, MIN, MAX, ARRONDI, RACINE, SI, ET, OU, NON, CONCATENER… (noms anglais acceptés), plages A1:B9, détection des cycles\n• Bouton Σ : insère une somme sous ou à côté de la sélection, totaux de la sélection\n• Classeurs .esheet, brouillon automatique, import et export CSV (lisible par Excel)\n• Avertissement avant de perdre des modifications non enregistrées\n• Reprends ton dernier classeur depuis le launcher",
-      "version": "1.0.0",
+      "tagline": "Tableur dans l'esprit d'Excel : plus de 100 fonctions, feuilles, mise en forme, tri, filtres, fichiers Excel",
+      "description": "Le tableur d'Ednid Factory.\n\n• Plus de 100 fonctions en français (SOMME.SI, RECHERCHEV, RECHERCHEX, INDEX, EQUIV, SI.CONDITIONS, TEXTE, dates…), noms anglais acceptés, aide pendant la frappe et bouton ƒx\n• Plusieurs feuilles par classeur, références entre feuilles (Feuil2!A1)\n• Mise en forme : gras, italique, souligné, couleurs, bordures, formats de nombre (monétaire, pourcentage, dates, heures…)\n• Recopie avec la poignée (séries, dates, formules), insertion et suppression de lignes et colonnes, volets figés\n• Tri, filtres par colonne, rechercher et remplacer, annuler et rétablir\n• Ouvre et enregistre les fichiers Excel (.xlsx), classeurs .esheet, CSV, export PDF\n• Reprends ton dernier classeur depuis le launcher",
+      "version": "1.1.0",
       "color": "#21a366",
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-sheets-icone.png",
-      "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.0.0/Ednid-Sheets-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.1.0/Ednid-Sheets-win.zip",
       "executable": "Ednid Sheets.exe",
-      "sha256": "74006d2784015b311e64d027ce16c3cba4492dec9a39063ee0f342ff1130c99d",
-      "changelog": "Première version disponible dans Ednid Factory : formules avec plages, bouton Σ, classeurs .esheet, import et export CSV.",
+      "sha256": "42107e0f0d67711d6b9939761ed2d7070f53d7799ee638a2f8a6c4275cd116fe",
+      "changelog": "- Nouvelle icône verte, propre à Ednid Sheets.\n- Plus de 100 fonctions en français (SOMME.SI, NB.SI, RECHERCHEV, RECHERCHEX, INDEX, EQUIV, SIERREUR, SI.CONDITIONS, TEXTE, dates…), avec liste des fonctions pendant la frappe et bouton ƒx.\n- Plusieurs feuilles par classeur, références entre feuilles (`Feuil2!A1`).\n- Mise en forme : italique, souligné, barré, taille, couleurs du texte et du fond, bordures, renvoi à la ligne, formats de nombre (monétaire, pourcentage, dates, heures…) et décimales.\n- Recopie avec la poignée (séries, dates, jours, mois, formules), Ctrl+D et Ctrl+R.\n- Insérer et supprimer des lignes et des colonnes, redimensionner, figer la première ligne ou colonne.\n- Copier-coller avec formules et mise en forme, coller les valeurs, annuler et rétablir.\n- Tri, tri personnalisé, filtres par colonne, rechercher et remplacer.\n- Ouvrir et enregistrer des fichiers Excel (.xlsx), export PDF.\n- Correction : « Enregistrer » sur un classeur déjà enregistré et « Reprendre » depuis le launcher fonctionnent de nouveau.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-09T17:26:09Z",
-      "size": "113 Mo"
+      "date": "2026-12-10T20:48:42Z",
+      "size": "120 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-09T17:26:09Z",
+          "changelog": "Première version disponible dans Ednid Factory : formules avec plages, bouton Σ, classeurs .esheet, import et export CSV."
+        }
+      ]
     },
     {
       "id": "ednid-writer",

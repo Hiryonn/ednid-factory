@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-10T20:48:42Z",
+      "type": "update",
+      "app": "ednid-sheets",
+      "version": "1.1.0",
+      "title": "Ednid Sheets 1.1.0",
+      "text": "Nouvelle icône, plus de 100 fonctions, plusieurs feuilles, mise en forme, tri et filtres, fichiers Excel (.xlsx)"
+    },
+    {
       "date": "2026-12-10T20:43:37Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "title": "Midcord 1.7 : tes propres cadres",
       "text": "Importe les cadres et nameplates créés avec l'appli Better Midcord : tout le monde les voit sur toi.",
       "version": "1.7.1"
-    },
-    {
-      "date": "2026-12-01T19:36:53Z",
-      "type": "new",
-      "app": "better-midcord-studio",
-      "title": "Nouveau : Better Midcord Studio",
-      "text": "Crée tes propres cadres d'avatar, nameplates et thèmes pour Midcord, pars des 32 modèles à remixer, et échange tes créations avec tes amis.",
-      "version": "1.0.0"
     }
   ]
 }
