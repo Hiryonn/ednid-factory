@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-10T22:03:47Z",
+      "type": "update",
+      "app": "ednid-writer",
+      "version": "1.1.0",
+      "title": "Ednid Writer 1.1.0",
+      "text": "Ctrl+Z réparé, tableaux, images, mise en page, fichiers Word (.docx), impression, correcteur orthographique et nouvelle icône"
+    },
+    {
       "date": "2026-12-10T21:50:57Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "title": "Ednid Anime 1.2 : Regarder ensemble",
       "text": "Lance une séance et regardez le même épisode en même temps, pauses comprises.",
       "version": "1.2.0"
-    },
-    {
-      "date": "2026-12-01T23:13:41Z",
-      "type": "update",
-      "app": "ednid-music",
-      "title": "Spot-On 1.3 : Écouter ensemble",
-      "text": "Tes amis peuvent suivre ta musique en direct depuis ta carte de profil.",
-      "version": "1.3.0"
     }
   ]
 }

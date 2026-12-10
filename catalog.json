@@ -571,21 +571,29 @@
       "id": "ednid-writer",
       "kind": "software",
       "name": "Ednid Writer",
-      "tagline": "Traitement de texte dans l'esprit de Word : mise en forme, titres, listes, export PDF",
-      "description": "Le traitement de texte d'Ednid Factory.\n\n• Mise en forme : police, taille, gras, italique, souligné, barré, couleurs\n• Titres, citations, listes à puces et numérotées\n• Documents .ewd, brouillon enregistré automatiquement\n• Export en PDF, HTML et texte brut\n• Avertissement avant de perdre des modifications non enregistrées\n• Reprends ton dernier document depuis le launcher",
-      "version": "1.0.0",
+      "tagline": "Traitement de texte dans l'esprit de Word : tableaux, images, mise en page, fichiers Word (.docx)",
+      "description": "Le traitement de texte d'Ednid Factory.\n\n• Mise en forme : police, tailles en points, gras, italique, souligné, couleurs, interligne, retraits, exposant et indice\n• Titres, listes, citations, volet Plan, table des matières\n• Tableaux et images (fichier ou capture collée), redimensionnables\n• Mise en page : A4, A5 ou Lettre, portrait ou paysage, marges, en-tête, pied de page, numéros de page\n• Ouvre et exporte les fichiers Word (.docx), export PDF, HTML et texte, impression\n• Rechercher et remplacer, correcteur orthographique, annuler et rétablir (Ctrl+Z / Ctrl+Y)\n• Reprends ton dernier document depuis le launcher",
+      "version": "1.1.0",
       "color": "#2b579a",
-      "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.0.0/Ednid-Writer-win.zip",
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-writer-icone.png",
+      "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.1.0/Ednid-Writer-win.zip",
       "executable": "Ednid Writer.exe",
-      "sha256": "e4d07f0d07697cb51f7a3baa20eab936822b2f9d84a600118e53bb262471289f",
-      "changelog": "Première version disponible dans Ednid Factory : mise en forme, titres, listes, documents .ewd, export PDF, HTML et texte.",
+      "sha256": "8d530ff460c21fd7b3452e17a056d7c1eaa837aacff7c4ae39d2a45caefe7490",
+      "changelog": "- Ctrl+Z / Ctrl+Y fonctionnent enfin : annulation mot par mot, y compris pour les tableaux, images, tailles et interlignes.\n- Tableaux : insertion, Tab pour passer d'une cellule à l'autre, clic droit pour ajouter ou supprimer lignes et colonnes, ligne d'en-tête, couleur de fond.\n- Images : insertion depuis un fichier ou en collant une capture d'écran, redimensionnement à la souris, alignement.\n- Mise en page : format A4, A5 ou Lettre, portrait ou paysage, marges, en-tête, pied de page et numéros de page.\n- Word : ouvrir un fichier .docx et exporter en .docx. Imprimer directement (Ctrl+P).\n- Rechercher et remplacer (Ctrl+F, Ctrl+H), volet Plan des titres, zoom (Ctrl+molette).\n- Tailles en points (8 à 72), interligne, retraits, exposant et indice, changement de casse, reproduire la mise en forme.\n- Saut de page (Ctrl+Entrée), table des matières, date du jour, caractères spéciaux, liens modifiables (Ctrl+K).\n- Correcteur orthographique en français avec suggestions au clic droit.\n- Coller garde la mise en forme (Ctrl+Maj+V pour le texte seul).\n- Nouvelle icône.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-09T17:26:11Z",
-      "size": "113 Mo"
+      "date": "2026-12-10T22:03:47Z",
+      "size": "119 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-09T17:26:11Z",
+          "changelog": "Première version disponible dans Ednid Factory : mise en forme, titres, listes, documents .ewd, export PDF, HTML et texte."
+        }
+      ]
     },
     {
       "id": "ednid-notes",
@@ -595,6 +603,7 @@
       "description": "Le carnet de notes d'Ednid Factory.\n\n• Carnets et pages, sauvegarde automatique\n• Markdown : titres, gras, italique, barré, listes, cases à cocher, citations, code, liens\n• Aperçu sécurisé : aucun script n'est exécuté\n• #tags repris dans une liste cliquable, recherche qui ignore les accents\n• Import et export de fichiers .md\n• Reprends ta dernière page depuis le launcher",
       "version": "1.0.1",
       "color": "#7719aa",
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-notes-icone.png",
       "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.0.1/Ednid-Notes-win.zip",
       "executable": "Ednid Notes.exe",
       "sha256": "35ddbf1b726c3324cfdb1dbedcdc2236ebbb976dd7ef1ed2cf45b14533fb62e1",
