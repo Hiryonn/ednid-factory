@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-10T21:13:03Z",
+      "type": "update",
+      "app": "ednid-sheets",
+      "version": "1.1.1",
+      "title": "Ednid Sheets 1.1.1",
+      "text": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z fonctionnent pendant la saisie dans une cellule (un mot à la fois) et quand le focus est sur une liste de la barre d'outils."
+    },
+    {
       "date": "2026-12-10T20:48:42Z",
       "type": "update",
       "app": "ednid-sheets",
@@ -311,14 +319,6 @@
       "title": "Better Midcord Studio devient Better Midcord",
       "text": "L'atelier de cadres, nameplates et thèmes pour Midcord change de nom ; tes projets en cours sont gardés.",
       "version": "1.0.1"
-    },
-    {
-      "date": "2026-12-01T19:57:45Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.7 : tes propres cadres",
-      "text": "Importe les cadres et nameplates créés avec l'appli Better Midcord : tout le monde les voit sur toi.",
-      "version": "1.7.1"
     }
   ]
 }
