@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-11T20:25:16Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.6.1",
+      "title": "AniQuizz 1.6.1",
+      "text": "Expédition : temps pour répondre selon la difficulté (Facile 30 s, Moyen 25 s, Difficile 20 s)"
+    },
+    {
       "date": "2026-12-11T15:49:52Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "version": "1.7.0",
       "title": "Ednid Factory 1.7.0",
       "text": "Nouvel onglet Actualités avec l'heure de sortie de chaque version, mode développeur pour l'onglet Atelier, avis de tes amis, liste de souhaits et jeux à venir, captures et configuration requise dans la Boutique."
-    },
-    {
-      "date": "2026-12-02T18:14:37Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "version": "1.8.2",
-      "title": "Midcord 1.8.2 : une vraie page Personnalisation",
-      "text": "Cadres, nameplates, style du pseudo et thème de profil ont leur propre page dans les paramètres, avec un aperçu en direct."
     }
   ]
 }
