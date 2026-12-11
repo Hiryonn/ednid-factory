@@ -221,13 +221,13 @@
       "name": "AniRate",
       "tagline": "Note tes animés, range-les dans tes listes et découvre tes stats",
       "description": "Le carnet d'animés d'Ednid Factory, qui va avec AniWatch.\n\n• Note chaque animé (sur 10, sur 100 ou en étoiles) et suis tes épisodes vus\n• Statuts : en cours, terminé, à voir, en pause, abandonné, je revois, plus tes favoris et tes propres listes\n• Fiches complètes : résumé, personnages et voix, équipe, animés liés, recommandations, bande-annonce\n• Découvrir et Parcourir : tendances, saison en cours, recherche par genre, année et format\n• Profil : jours regardés, note moyenne, genres préférés, favoris, répartition de tes notes, activité\n• Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
-      "version": "1.3.0",
-      "date": "2026-12-05T01:13:14Z",
+      "version": "1.4.0",
+      "date": "2026-12-11T23:09:00Z",
       "color": "#ff5c8a",
-      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.3.0/AniRate-win.zip",
+      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.4.0/AniRate-win.zip",
       "executable": "AniRate.exe",
-      "changelog": "Nouvel onglet Amis : profil, stats, liste et notes en commun de tes amis.",
-      "sha256": "83785f5149011f4c460fa72b871449d0b182d580220f17a4b0075fb585165813",
+      "changelog": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir ».",
+      "sha256": "69a503458c485cdb86a9c42ddfb8bfcf0ffba4e59eb081a73091cc24494281ad",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anirate-1.png",
@@ -250,6 +250,11 @@
       },
       "size": "113 Mo",
       "history": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-05T01:13:14Z",
+          "changelog": "Nouvel onglet Amis : profil, stats, liste et notes en commun de tes amis."
+        },
         {
           "version": "1.2.1",
           "date": "2026-12-05T00:54:55Z",

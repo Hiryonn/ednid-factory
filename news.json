@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-11T23:09:00Z",
+      "type": "update",
+      "app": "anirate",
+      "version": "1.4.0",
+      "title": "AniRate 1.4.0",
+      "text": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir »."
+    },
+    {
       "date": "2026-12-11T23:07:16Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "version": "1.9.0",
       "title": "Midcord 1.9.0",
       "text": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères."
-    },
-    {
-      "date": "2026-12-04T14:20:00Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.8.0",
-      "title": "Ednid Factory 1.8.0",
-      "text": "## Saison d'hiver et Ednid Wrapped\n\n- **Onglet Saison** : des défis limités dans le temps (par exemple « 5 h d'écoute cette semaine ») avec un classement entre amis et des badges sur ton profil.\n- **Ednid Wrapped** : ton récap de l'année (temps par logiciel, morceaux les plus écoutés, animés terminés, images exportées, messages envoyés), à partager dans Midcord.\n- **Notes de version** : les nouveautés s'affichent mises en forme, avec des captures, au premier lancement d'une nouvelle version.\n- **Mode hors ligne** : sans internet, le launcher démarre tout de suite sur le dernier catalogue enregistré et tes logiciels se lancent sans attendre le réseau.\n- **Mises à jour plus légères** : seuls les fichiers modifiés sont téléchargés quand c'est possible (quelques Mo au lieu de plus de 100 pour Midcord)."
     }
   ]
 }
