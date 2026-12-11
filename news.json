@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-11T20:26:18Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.11.0",
+      "title": "Ednid Factory 1.11.0",
+      "text": "## Lancement plus fiable et préparation de la signature\n\n- Quand Windows bloque l'ouverture d'un logiciel, le launcher **réessaie automatiquement**. Si le blocage continue, un **message clair** explique pourquoi (antivirus, *Contrôle intelligent des applications*…) et quoi faire.\n- Les onglets **Atelier** et **Développeur** sont maintenant réservés au **mode développeur**, pour une interface plus simple au quotidien.\n- Ednid Factory passe sous **licence MIT** et se prépare à la **signature du code**, pour que Windows le reconnaisse comme un logiciel de confiance."
+    },
+    {
       "date": "2026-12-11T20:25:16Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "version": "1.3.1",
       "title": "Spot-On 1.3.1",
       "text": "La liste des playlists ne passe plus par-dessus « Ajouter des musiques »."
-    },
-    {
-      "date": "2026-12-02T18:17:16Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.7.0",
-      "title": "Ednid Factory 1.7.0",
-      "text": "Nouvel onglet Actualités avec l'heure de sortie de chaque version, mode développeur pour l'onglet Atelier, avis de tes amis, liste de souhaits et jeux à venir, captures et configuration requise dans la Boutique."
     }
   ]
 }
