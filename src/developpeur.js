@@ -4,6 +4,8 @@
 // - Valider les publications de l'Atelier (accepter / refuser).
 // - Ajouter ou supprimer des succès sur les logiciels et les jeux (launcher_achievements).
 // - Rapports de plantage (supabase/crashes.sql) : erreurs regroupées par message, personnes touchées par version.
+// - Santé du serveur (supabase/sante.sql) : remplissage du projet Supabase gratuit, utilisateurs actifs,
+//   fichiers Midcord les plus lourds, nettoyage automatique (désactivé tant qu'il n'est pas coché).
 (function () {
   'use strict';
   const D = {
@@ -20,7 +22,15 @@
     crashError: null,
     crashApp: '', // filtre par logiciel ('' = tous)
     crashDays: 30,
+    health: null, // résultat de launcher_server_health
+    healthLoading: false,
+    healthError: null,
+    cleaning: false,
   };
+  // Plafonds de l'offre gratuite de Supabase (vérifiés en décembre 2026)
+  const MB = 1024 * 1024;
+  const FREE = { db: 500 * MB, storage: 1024 * MB, egress: '5 Go / mois', realtime: '200 connexions simultanées, 2 millions de messages / mois', mau: 50000 };
+  const DASHBOARD = 'https://supabase.com/dashboard/project/waldhuqnmvgswzvljzgg/usage';
   let C = null; // contexte fourni par renderer.js
   const sb = () => (window.Social && Social.client) || null;
   const esc = (s) => C.esc(s);
@@ -53,6 +63,7 @@
     if (D.isDev) {
       loadSubmissions();
       loadCrashes();
+      loadHealth();
     }
     return D.isDev;
   }
@@ -93,6 +104,22 @@
         : friendly(error)
       : null;
     D.crashes = data || [];
+    C.rerender();
+  }
+
+  // Santé du serveur (lecture réservée au développeur par le serveur)
+  async function loadHealth() {
+    if (!sb() || !D.isDev) return;
+    D.healthLoading = true;
+    C.rerender();
+    const { data, error } = await sb().rpc('launcher_server_health');
+    D.healthLoading = false;
+    D.healthError = error
+      ? /launcher_server_health|Could not find|schema cache/i.test(String(error.message || ''))
+        ? 'La santé du serveur n\'est pas encore activée (script supabase/sante.sql à exécuter).'
+        : friendly(error)
+      : null;
+    if (!error) D.health = data || null;
     C.rerender();
   }
 
@@ -277,6 +304,120 @@
     </div>`;
   }
 
+  const fmtBytes = (n) => {
+    n = Number(n) || 0;
+    if (n < 1024) return `${n} o`;
+    const u = ['Ko', 'Mo', 'Go'];
+    let i = -1;
+    do {
+      n /= 1024;
+      i++;
+    } while (n >= 1024 && i < u.length - 1);
+    return `${(n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('fr-FR')} ${u[i]}`;
+  };
+  const num = (n) => Number(n || 0).toLocaleString('fr-FR');
+
+  function gauge(label, used, max) {
+    const pct = Math.min(100, Math.round((Number(used) / max) * 100));
+    const level = pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : 'ok';
+    return `<div class="dv-gauge ${level}">
+      <div class="dv-gauge-head"><span>${esc(label)}</span><span class="muted small">${esc(fmtBytes(used))} / ${esc(fmtBytes(max))} · <b>${pct} %</b></span></div>
+      <div class="dv-gauge-bar"><div style="width:${pct}%"></div></div>
+    </div>`;
+  }
+
+  function healthCard() {
+    const h = D.health;
+    const head = `<div class="ach-head"><h3>Santé du serveur</h3><button class="link" data-dact="health-reload">Actualiser</button></div>`;
+    if (!h) {
+      return `<div class="card dv-health">${head}
+        ${D.healthError ? `<p class="form-error">${esc(D.healthError)}</p>` : `<p class="muted">${D.healthLoading ? 'Chargement…' : 'Aucune donnée.'}</p>`}</div>`;
+    }
+    const u = h.users || {};
+    const cl = h.cleanup || {};
+    const pv = cl.preview || {};
+    const last = h.messages && h.messages.last;
+    const idleDays = last ? (Date.now() - Date.parse(last)) / 86400000 : null;
+    const tables = (h.tables || [])
+      .map((t) => `<tr><td>${t.schema === 'public' ? '' : `<span class="muted">${esc(t.schema)}.</span>`}${esc(t.name)}</td><td>${esc(num(t.rows))}</td><td>${esc(fmtBytes(t.bytes))}</td></tr>`)
+      .join('');
+    const files = (h.files || [])
+      .map(
+        (f) => `<tr><td class="dv-file" title="${esc(f.name)}">${esc(String(f.name).split('/').pop())}</td><td>${esc(f.owner || '?')}</td><td>${esc(C.fmtDate(f.created_at))}</td><td>${esc(fmtBytes(f.bytes))}</td></tr>`
+      )
+      .join('');
+    const buckets = (h.buckets || []).map((b) => `${esc(b.name)} : ${esc(fmtBytes(b.bytes))} (${esc(num(b.files))} fichiers)`).join(' · ');
+    const log = (cl.log || [])
+      .map((l) => {
+        const parts = [];
+        if (l.events) parts.push(`${num(l.events)} fil`);
+        if (l.activity) parts.push(`${num(l.activity)} présences`);
+        if (l.crashes) parts.push(`${num(l.crashes)} plantages`);
+        if (l.files) parts.push(`${num(l.files)} fichiers (${fmtBytes(l.freed_bytes)})`);
+        return `<li>${esc(C.fmtDate(l.ran_at))} · ${l.source === 'manuel' ? 'à la main' : 'automatique'} : ${esc(parts.join(', ') || 'rien à supprimer')}${l.error ? ` · <span class="form-error">${esc(l.error)}</span>` : ''}</li>`;
+      })
+      .join('');
+    const ruleInput = (id, value, min, max, unit) =>
+      `<input class="input dv-rule" id="${id}" type="number" min="${min}" max="${max}" step="1" value="${esc(value)}" /> ${unit}`;
+
+    return `<div class="card dv-health">${head}
+      ${D.healthError ? `<p class="form-error">${esc(D.healthError)}</p>` : ''}
+      <div class="dv-health-cols">
+        <div>
+          <div class="j-title">Remplissage (offre gratuite)</div>
+          ${gauge('Base de données', h.db_bytes, FREE.db)}
+          ${gauge('Fichiers', h.storage_bytes, FREE.storage)}
+          ${buckets ? `<p class="muted small">${buckets}</p>` : ''}
+          <p class="muted small">Non mesurables d'ici : bande passante (${esc(FREE.egress)}) et temps réel (${esc(FREE.realtime)}).
+            <button class="link" data-link="${DASHBOARD}">Voir l'utilisation sur Supabase</button></p>
+          ${
+            idleDays != null && idleDays >= 4
+              ? `<p class="form-error">Aucun message Midcord depuis ${Math.floor(idleDays)} jours : un projet gratuit sans activité pendant 7 jours est mis en pause.</p>`
+              : ''
+          }
+          <div class="j-title" style="margin-top:14px">Utilisateurs</div>
+          <div class="dv-stats">
+            <div><b>${esc(num(u.online))}</b><span>en ligne (launcher)</span></div>
+            <div><b>${esc(num(u.day))}</b><span>actifs 24 h</span></div>
+            <div><b>${esc(num(u.week))}</b><span>actifs 7 jours</span></div>
+            <div><b>${esc(num(u.month))}</b><span>actifs 30 jours</span></div>
+            <div><b>${esc(num(u.total))}</b><span>comptes</span></div>
+          </div>
+          <p class="muted small">Actif = session rafraîchie ou message envoyé. Plafond gratuit : ${esc(num(FREE.mau))} actifs par mois.</p>
+        </div>
+        <div>
+          <div class="j-title">Tables principales</div>
+          <table class="dv-table"><thead><tr><th>Table</th><th>Lignes (env.)</th><th>Taille</th></tr></thead><tbody>${tables}</tbody></table>
+        </div>
+      </div>
+      <div class="j-title" style="margin-top:16px">Fichiers Midcord les plus lourds</div>
+      ${
+        files
+          ? `<table class="dv-table"><thead><tr><th>Fichier</th><th>Envoyé par</th><th>Date</th><th>Taille</th></tr></thead><tbody>${files}</tbody></table>`
+          : '<p class="muted small">Aucun fichier.</p>'
+      }
+      <div class="j-title" style="margin-top:16px">Nettoyage automatique ${cl.enabled ? '<span class="dv-pill ok">activé</span>' : '<span class="dv-pill">désactivé</span>'}</div>
+      ${cl.cron ? '' : '<p class="form-error">pg_cron n\'est pas activé : Supabase > Integrations > Cron, puis relancer supabase/sante.sql.</p>'}
+      <div class="dv-rules">
+        <label class="field">Fil d'activité de plus de<span>${ruleInput('dvRuleEvents', cl.events_days, 7, 365, 'jours')}</span>
+          <span class="muted small">${esc(num(pv.events))} à supprimer</span></label>
+        <label class="field">Présences sans nouvelles depuis<span>${ruleInput('dvRuleActivity', cl.activity_hours, 1, 720, 'heures')}</span>
+          <span class="muted small">${esc(num(pv.activity))} à supprimer</span></label>
+        <label class="field">Rapports de plantage de plus de<span>${ruleInput('dvRuleCrashes', cl.crashes_days, 30, 730, 'jours')}</span>
+          <span class="muted small">${esc(num(pv.crashes))} à supprimer</span></label>
+        <label class="field">Pièces jointes Midcord de plus de<span>${ruleInput('dvRuleFiles', cl.attachments_days, 90, 3650, 'jours')}</span>
+          <span class="muted small">${esc(num(pv.files))} fichiers, ${esc(fmtBytes(pv.file_bytes))}</span></label>
+      </div>
+      <p class="muted small" style="margin-top:8px">Une pièce jointe n'est effacée que si tous les messages qui la citent sont plus vieux que la limite et ne sont pas épinglés, et si aucun avatar, icône, bannière, émoji, autocollant, son ou cadre ne l'utilise. Le message reste ; sa pièce jointe est marquée expirée. Tables chaque nuit à 4 h (UTC), fichiers le dimanche.</p>
+      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+        <button class="mini-btn" data-dact="clean-save">Enregistrer les règles</button>
+        <button class="mini-btn ${cl.enabled ? '' : 'ok'}" data-dact="clean-toggle">${cl.enabled ? 'Désactiver le nettoyage' : 'Activer le nettoyage'}</button>
+        ${cl.enabled ? `<button class="mini-btn" data-dact="clean-now" ${D.cleaning ? 'disabled' : ''}>${D.cleaning ? 'Nettoyage…' : 'Nettoyer maintenant'}</button>` : ''}
+      </div>
+      ${log ? `<div class="j-title" style="margin-top:14px">Derniers nettoyages</div><ul class="dv-log">${log}</ul>` : ''}
+    </div>`;
+  }
+
   function html() {
     if (!D.isDev) {
       return `<div class="empty">${D.checked ? 'Le mode développeur est réservé au compte de Xarrin.' : 'Vérification du compte…'}</div>`;
@@ -289,6 +430,7 @@
         ${achCard()}
       </div>
       ${crashCard()}
+      ${healthCard()}
     </div>`;
   }
 
@@ -330,6 +472,48 @@
         if (error) return C.toast(friendly(error), true);
         C.toast('Erreur marquée comme résolue.');
         return loadCrashes();
+      }
+      case 'health-reload':
+        return loadHealth();
+      case 'clean-save': {
+        const val = (id) => {
+          const n = Math.round(Number((document.getElementById(id) || {}).value));
+          return Number.isFinite(n) && n > 0 ? n : null;
+        };
+        const { error } = await sb().rpc('launcher_cleanup_configure', {
+          p_events_days: val('dvRuleEvents'),
+          p_activity_hours: val('dvRuleActivity'),
+          p_crashes_days: val('dvRuleCrashes'),
+          p_attachments_days: val('dvRuleFiles'),
+        });
+        if (error) return C.toast(/check constraint|23514/.test(error.message || '') ? 'Une durée est hors des limites permises.' : friendly(error), true);
+        C.toast('Règles de nettoyage enregistrées.');
+        return loadHealth();
+      }
+      case 'clean-toggle': {
+        const on = !(D.health && D.health.cleanup && D.health.cleanup.enabled);
+        if (on && !C.confirmInline('Activer le nettoyage automatique ? Ce qui dépasse les règles sera supprimé définitivement chaque nuit.')) return;
+        const { error } = await sb().rpc('launcher_cleanup_configure', { p_enabled: on });
+        if (error) return C.toast(friendly(error), true);
+        C.toast(on ? 'Nettoyage automatique activé.' : 'Nettoyage automatique désactivé.');
+        return loadHealth();
+      }
+      case 'clean-now': {
+        if (D.cleaning || !C.confirmInline('Lancer le nettoyage maintenant ? Les éléments comptés « à supprimer » seront effacés définitivement.')) return;
+        D.cleaning = true;
+        C.rerender();
+        try {
+          const { error } = await sb().rpc('launcher_cleanup_run', { p_source: 'manuel' });
+          if (error) return C.toast(friendly(error), true);
+          // Les fichiers passent par l'Edge Function (Supabase interdit de les effacer en SQL)
+          const r = await sb().functions.invoke('ednid-cleanup', { body: { source: 'manuel' } });
+          if (r.error) C.toast('Tables nettoyées, mais pas les fichiers : fonction ednid-cleanup absente ou en erreur.', true);
+          else C.toast(`Nettoyage terminé${r.data && r.data.files ? ` : ${r.data.files} fichiers effacés (${fmtBytes(r.data.bytes)})` : ''}.`);
+        } finally {
+          D.cleaning = false;
+          await loadHealth();
+        }
+        return;
       }
       case 'del-ach': {
         const r = D.ach.find((x) => x.id === id);
@@ -399,6 +583,7 @@
     loadAchievements,
     loadSubmissions,
     loadCrashes,
+    loadHealth,
     html,
     action,
     submit,
