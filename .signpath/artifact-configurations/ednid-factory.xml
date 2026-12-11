@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuration d'artefact SignPath du launcher Ednid Factory.
+  Ce fichier n'est pas lu par GitHub : il faut le coller dans SignPath
+  (projet ednid-factory > Artifact configurations > default).
+  La même configuration sert aux deux demandes de signature du workflow :
+    1. le dossier du launcher (Ednid Factory.exe et ses DLL) ;
+    2. l'installateur Ednid-Factory-Setup-x.y.z.exe (aucune DLL, d'où min-matches="0").
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="**/*.exe" max-matches="unbounded" />
+      <include path="**/*.dll" min-matches="0" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

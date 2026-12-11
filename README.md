@@ -379,3 +379,24 @@ Sans code : le **temps de jeu** et « joue à … » fonctionnent dès que le je
 - **Atelier** (onglet) : jeux **et logiciels** publiés par la communauté (`"kind": "software"` dans `ednid-game.json` pour un logiciel), avec leur créateur (propriétaire GitHub du dépôt `ednid-jeux`, calculé par le serveur). Chaque publication attend la validation d'un développeur avant d'être visible ; une publication refusée repart en validation à sa prochaine version. Filtres Jeux / Logiciels et par éditeur, tri (récents, mieux notés, plus joués), notes de 1 à 5, commentaires, nombre de joueurs. Publier : *Publier dans l'Atelier* sur la carte *Partager*. Tout est visible par tous ; chaque joueur peut **signaler** un jeu, qui est masqué à partir de 3 signalements. Hiryonn (modérateur) voit « À modérer » et peut masquer, remettre en ligne ou supprimer. Autres modérateurs : voir le début de `supabase/atelier.sql`.
 - **Statistiques des créateurs** : sur la page de ton jeu dans l'Atelier (visible par toi seul) : installations, joueurs, temps moyen et total, versions installées. Elles sont calculées à partir des bibliothèques que le launcher envoie déjà pour les amis ; les bibliothèques réglées sur « privée » ne sont pas comptées.
 - **Serveur** : exécuter dans le projet Supabase de Midcord `launcher.sql`, puis `developpeur.sql`, puis `atelier.sql` (tous relançables). Page des liens : GitHub Pages du dépôt, dossier `docs/`.
+
+## Code signing policy (politique de signature du code)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+*Signature gratuite fournie par SignPath.io, certificat de la SignPath Foundation. Une fois la signature en place, Windows (Smart App Control, SmartScreen) reconnaît le launcher et son installateur sans qu'il faille désactiver la protection.*
+
+- **Auteurs et relecteurs (committers and reviewers)** : [Hiryonn](https://github.com/Hiryonn)
+- **Approbateurs (approvers)** : [Hiryonn](https://github.com/Hiryonn)
+- Seuls les fichiers construits par GitHub Actions à partir de ce dépôt public sont signés (workflow `.github/workflows/build.yml`), et chaque version est approuvée à la main avant signature.
+- Ce que l'installateur change sur le PC : il installe le launcher dans le dossier choisi, crée les raccourcis Bureau et menu Démarrer, enregistre le lien `ednid-factory://` et ajoute une entrée de désinstallation dans *Paramètres → Applications*.
+
+### Privacy policy (confidentialité)
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, with these exceptions, which carry no personal data: checking for launcher updates and reading the catalogue, news and challenges from GitHub.
+
+*En français* : sans compte, le launcher ne contacte que GitHub (mises à jour, catalogue, actualités, défis, téléchargement des logiciels que tu choisis d'installer). Si tu te connectes à ton compte Ednid (le même que Midcord), ton profil, tes amis, ta bibliothèque et ton activité sont enregistrés sur le serveur Supabase d'Ednid Factory, selon tes réglages de *Paramètres → Confidentialité*. Rien n'est vendu ni transmis à d'autres.
+
+## Licence
+
+Ednid Factory est un logiciel libre sous licence [MIT](LICENSE).

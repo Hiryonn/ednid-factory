@@ -17,6 +17,12 @@
 # Version         : version de package.json, sinon le fichier VERSION.
 # Construction    : electron-builder, sauf si le dépôt contient ednid-build.ps1
 #                   (ex. PhotoDraw en Go) : ce script doit remplir dist/win-unpacked.
+#
+# Signature SignPath (Smart App Control) : facultative. Elle s'active seule sur les tags
+# quand le dépôt a la variable SIGNPATH_ORGANIZATION_ID et le secret SIGNPATH_API_TOKEN
+# (Settings > Secrets and variables > Actions). Projet SignPath = nom du dépôt (ex. AniQuizz),
+# sauf si la variable SIGNPATH_PROJECT_SLUG dit autre chose. Chaque version
+# attend alors une approbation sur https://app.signpath.io (dans les 2 heures).
 name: Release
 
 on:
@@ -26,6 +32,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 env:
   # À remplir seulement si le dépôt n'a pas de package.json (ex. APP_NAME: PhotoDraw)
@@ -94,6 +101,39 @@ jobs:
             $found = (Get-ChildItem dist/win-unpacked -Filter *.exe -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', '
             throw "$env:APP_NAME.exe absent de dist/win-unpacked (trouvé : $found)"
           }
+
+      # ---------- Signature SignPath (seulement si configurée) ----------
+      - name: Envoyer le logiciel non signé
+        id: non-signe
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: logiciel-non-signe
+          path: dist/win-unpacked/
+
+      - name: Signer le logiciel (approuver sur app.signpath.io)
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || github.event.repository.name }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.non-signe.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: dist/signe
+
+      - name: Remplacer par les fichiers signés
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path 'dist/signe' "$env:APP_NAME.exe"
+          $sig = Get-AuthenticodeSignature $exe
+          if ($sig.Status -ne 'Valid') { throw "$env:APP_NAME.exe n'est pas signé ($($sig.Status))." }
+          Remove-Item dist/win-unpacked -Recurse -Force
+          Move-Item dist/signe dist/win-unpacked
+          Write-Host "Signé par : $($sig.SignerCertificate.Subject)"
 
       - name: Créer le zip
         run: |

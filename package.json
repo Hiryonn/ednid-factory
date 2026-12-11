@@ -5,7 +5,7 @@
   "description": "Launcher Ednid Factory : installe, met à jour et lance les logiciels Ednid Factory",
   "main": "main.js",
   "author": "Ednid Factory",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/Hiryonn/ednid-factory.git"
