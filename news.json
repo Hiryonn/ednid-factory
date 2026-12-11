@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-11T15:49:52Z",
+      "type": "update",
+      "app": "aniquizz",
+      "version": "1.6.0",
+      "title": "AniQuizz 1.6.0",
+      "text": "Expédition : la tour du Nexus (difficultés Facile, Moyen, Difficile, étages à débloquer avec leurs règles, mode Infini) ; les ennemis annoncent leur cible ; réponses des joueurs au-dessus de leur perso ; suggestions des autres joueurs en room"
+    },
+    {
       "date": "2026-12-10T22:30:19Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "version": "1.8.2",
       "title": "Midcord 1.8.2 : une vraie page Personnalisation",
       "text": "Cadres, nameplates, style du pseudo et thème de profil ont leur propre page dans les paramètres, avec un aperçu en direct."
-    },
-    {
-      "date": "2026-12-01T23:17:20Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "title": "Midcord 1.8 : jouer et regarder ensemble",
-      "text": "Mini-jeux dans le vocal, « Regarder avec » et « Écouter avec », relais vocal contre le lag, AutoMod, accueil et règles, modèles de serveur.",
-      "version": "1.8.1"
     }
   ]
 }

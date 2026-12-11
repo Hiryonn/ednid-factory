@@ -273,13 +273,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.5.1",
-      "date": "2026-12-10T22:30:19Z",
+      "version": "1.6.0",
+      "date": "2026-12-11T15:49:52Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.5.1/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.6.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Expédition : les ennemis n'avancent leur compte à rebours que sur un extrait raté ; les choix des événements répondent de nouveau",
-      "sha256": "0c43e29a41a5470e51451044fd2d0df93d594960246565a42be08245cb878ab9",
+      "changelog": "Expédition : la tour du Nexus (difficultés Facile, Moyen, Difficile, étages à débloquer avec leurs règles, mode Infini) ; les ennemis annoncent leur cible ; réponses des joueurs au-dessus de leur perso ; suggestions des autres joueurs en room",
+      "sha256": "5caf7f31b13a30de1aff53e332bef9a3547f202df57ccdbb5a53e160231277da",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -302,6 +302,11 @@
       },
       "size": "139 Mo",
       "history": [
+        {
+          "version": "1.5.1",
+          "date": "2026-12-10T22:30:19Z",
+          "changelog": "Expédition : les ennemis n'avancent leur compte à rebours que sur un extrait raté ; les choix des événements répondent de nouveau"
+        },
         {
           "version": "1.5.0",
           "date": "2026-12-10T21:50:57Z",
