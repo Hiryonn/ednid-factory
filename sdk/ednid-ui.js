@@ -11,6 +11,8 @@
 //
 // Thème : met <html data-theme="light|dark">. À toi de prévoir, dans ton CSS,
 // html[data-theme="light"] { --bg: …; --text: …; } (le sombre reste le défaut).
+// Source unique : ednid-factory/sdk. Ne modifie pas les copies dans les logiciels :
+// corrige ici puis lance « npm run sdk » dans ednid-factory (voir sdk/README.md).
 (function () {
   'use strict';
   const api = () => window.ednid;

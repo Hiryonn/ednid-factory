@@ -1,0 +1,34 @@
+{
+  "_info": "Où « npm run sdk » recopie chaque fichier du SDK. Chemins relatifs au dossier qui contient ednid-factory (Documents\\GitHub). Ajoute une ligne ici pour brancher un nouveau logiciel.",
+  "ednid-link.js": [
+    "AniQuizz/src/ednid-link.js",
+    "AniRate/src/ednid-link.js",
+    "Ednid Anime/src/ednid-link.js",
+    "Ednid Note/src/ednid-link.js",
+    "Ednid Sheet/src/ednid-link.js",
+    "Ednid Writer/src/ednid-link.js",
+    "ednid-music/Ednid Music/src/ednid-link.js"
+  ],
+  "ednid-ui.js": [
+    "AniQuizz/renderer/ednid-ui.js",
+    "AniRate/renderer/ednid-ui.js",
+    "Ednid Anime/renderer/ednid-ui.js",
+    "Ednid Note/renderer/vendor/ednid-ui.js",
+    "Ednid Sheet/renderer/vendor/ednid-ui.js",
+    "Ednid Writer/renderer/vendor/ednid-ui.js",
+    "ednid-music/Ednid Music/renderer/ednid-ui.js",
+    "PhotoEditor/app/ednid-ui.js"
+  ],
+  "ednid-whatsnew.js": [
+    "AniRate/renderer/ednid-whatsnew.js",
+    "Ednid-Chat/renderer/whatsnew.js"
+  ],
+  "historique.js": [
+    "Ednid Note/renderer/historique.js",
+    "Ednid Sheet/renderer/historique.js",
+    "Ednid Writer/renderer/vendor/historique.js"
+  ],
+  "ednid-presence.js": [
+    "Better-Midcord-Studio/ednid-presence.js"
+  ]
+}

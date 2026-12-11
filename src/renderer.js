@@ -1535,7 +1535,7 @@ function renderSettings() {
           <input type="checkbox" id="optDevMode" ${s.settings?.devMode ? 'checked' : ''} />
           <span>Mode développeur</span>
         </label>
-        <p class="muted small">Affiche l'onglet <b>Développeur</b> : valider les publications de l'Atelier, ajouter des succès aux logiciels et aux jeux. Réservé à ton compte, vérifié par le serveur.</p>
+        <p class="muted small">Affiche les onglets <b>Atelier</b> et <b>Développeur</b> (décoché, ils sont masqués) : valider les publications de l'Atelier, ajouter des succès aux logiciels et aux jeux. Réservé à ton compte, vérifié par le serveur.</p>
       </div>`
           : ''
       }
@@ -1636,10 +1636,12 @@ function render() {
   renderUpdateBar();
   renderBadges();
   renderQueueBox();
-  // Onglet Atelier : pour tout le monde. Onglet Développeur : compte de Xarrin (vérifié
-  // par le serveur) ET mode développeur coché dans les Paramètres.
-  document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !hasAtelier());
+  // Onglets Atelier et Développeur : seulement en mode développeur, c'est-à-dire pour le
+  // compte de Xarrin (vérifié par le serveur) avec la case cochée dans les Paramètres.
   const dev = devOn();
+  const atelierShown = hasAtelier() && dev;
+  document.querySelector('.tab[data-view="atelier"]')?.classList.toggle('hidden', !atelierShown);
+  if (ui.view === 'atelier' && !atelierShown) ui.view = 'library';
   document.querySelector('.tab[data-view="dev"]')?.classList.toggle('hidden', !dev);
   if (ui.view === 'dev' && !dev) ui.view = 'settings';
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === ui.view));
@@ -2164,7 +2166,7 @@ document.addEventListener('change', async (ev) => {
   } else if (t.id === 'optDevMode') {
     if (!(hasDev() && Dev.isDev)) return;
     ui.state.settings = await api.setSetting('devMode', t.checked);
-    toast(t.checked ? "Mode développeur activé : l'onglet Développeur est affiché." : "Mode développeur désactivé : l'onglet Développeur est masqué.");
+    toast(t.checked ? "Mode développeur activé : les onglets Atelier et Développeur sont affichés." : "Mode développeur désactivé : les onglets Atelier et Développeur sont masqués.");
     if (t.checked) Dev.loadSubmissions();
     render();
   } else if (t.id === 'optLaunchAtStartup') {

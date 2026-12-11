@@ -130,7 +130,7 @@ Les liens `ednid-factory://join/<id>`, `ednid-factory://profile/<id>` et `ednid-
 
 ## Présence et succès dans tes logiciels
 
-Copie `sdk/ednid-presence.js` dans le processus principal Electron du logiciel :
+Mets `sdk/ednid-presence.js` dans le processus principal Electron du logiciel (via `sdk/copies.json` et `npm run sdk`, voir `sdk/README.md`) :
 
 ```js
 const presence = require('./ednid-presence');
@@ -157,7 +157,7 @@ Spot-On (Ednid Music), AniWatch, AniRate et PhotoDraw sont reliés au launcher q
 - **Succès Ednid** : « À l'écoute » (10 h de musique), « Mélomane » (100 h), « Marathon » (100 épisodes), « Otaku » (10 animés terminés), « Artiste » (50 images exportées dans PhotoDraw), « Premier jeu publié ». Ils s'ajoutent aux autres sur le profil, avec le temps de musique et les épisodes vus.
 
 Pour un nouveau logiciel Electron :
-1. Copie `sdk/ednid-link.js` dans son dossier (ex. `src/`) et, dans le processus principal :
+1. Ajoute ses chemins dans `sdk/copies.json` puis lance `npm run sdk` : `ednid-link.js` arrive dans son dossier (ex. `src/`), `ednid-ui.js` dans sa page (voir `sdk/README.md`, ne modifie jamais ces copies). Dans le processus principal :
    ```js
    const ednidLink = require('./src/ednid-link');
    const ednid = ednidLink.bindElectron({ ipcMain, getWindow: () => win, nativeImage });
@@ -172,11 +172,12 @@ Pour un nouveau logiciel Electron :
      resume: (r) => ipcRenderer.invoke('ednid:resume', r || null),
      stat: (key, n, item) => ipcRenderer.invoke('ednid:stat', key, n, item || null),
      takeResume: () => ipcRenderer.invoke('ednid:take-resume'),
-     on: (ch, cb) => ['prefs', 'account', 'resume-open'].includes(ch) && ipcRenderer.on('ednid:' + ch, (_e, d) => cb(d)),
+     takeJoin: () => ipcRenderer.invoke('ednid:take-join'),
+     on: (ch, cb) => ['prefs', 'account', 'resume-open', 'join'].includes(ch) && ipcRenderer.on('ednid:' + ch, (_e, d) => cb(d)),
    });
    ```
-3. Dans la page, charge `sdk/ednid-ui.js` puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
-4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`).
+3. Dans la page, charge `ednid-ui.js` (copie de `sdk/`) puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
+4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`). Même principe pour « Rejoindre » chez un ami (`--ednid-join=secret`) : `ednid.takeJoin()` au démarrage, `ednid.on('join', …)` déjà ouvert.
 
 Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`, `anirate_completed` (animés passés en « Terminé » dans AniRate).
 

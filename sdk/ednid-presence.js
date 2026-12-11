@@ -19,6 +19,8 @@
 // Autre langage (Go, C#…) : envoie le même JSON en POST sur http://127.0.0.1:<port>/v1/activity
 // avec "Content-Type: application/json" et le champ "exe" = chemin complet de ton .exe ;
 // le port est dans %APPDATA%\Ednid Factory\presence.json (47615 par défaut).
+// Source unique : ednid-factory/sdk. Ne modifie pas les copies dans les logiciels :
+// corrige ici puis lance « npm run sdk » dans ednid-factory (voir sdk/README.md).
 'use strict';
 const fs = require('fs');
 const os = require('os');

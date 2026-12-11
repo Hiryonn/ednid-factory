@@ -1522,6 +1522,104 @@ function parseArgs(str) {
   return out;
 }
 
+// Démarre le .exe et attend que Windows l'ait vraiment créé (événement 'spawn').
+// Windows peut refuser : spawn lève alors « spawn UNKNOWN » (antivirus, Smart App
+// Control…), EFTYPE (fichier abîmé) ou émet EACCES/EPERM (droits, élévation).
+function spawnDetached(exe, args, env) {
+  return new Promise((resolve) => {
+    let p;
+    try {
+      p = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore', env });
+    } catch (e) {
+      return resolve({ error: e });
+    }
+    p.once('spawn', () => resolve({ proc: p }));
+    p.once('error', (e) => resolve({ error: e }));
+  });
+}
+
+// Second essai par l'Explorateur (ShellExecute) : gère la demande d'élévation (UAC)
+// et laisse Windows afficher sa propre fenêtre de blocage s'il en a une.
+function startViaShell(exe, args, env) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32' || [exe, ...args].some((a) => /["%^\r\n]/.test(a))) return resolve(false);
+    const line = `start "" /D "${path.dirname(exe)}" "${exe}"${args.map((a) => ` "${a}"`).join('')}`;
+    let p;
+    try {
+      p = spawn('cmd.exe', ['/d', '/s', '/c', `"${line}"`], { windowsHide: true, windowsVerbatimArguments: true, env });
+    } catch {
+      return resolve(false);
+    }
+    const timer = setTimeout(() => resolve(false), 15000);
+    p.on('error', () => { clearTimeout(timer); resolve(false); });
+    p.on('exit', (code) => { clearTimeout(timer); resolve(code === 0); });
+  });
+}
+
+function readCommand(cmd, args, timeout = 5000) {
+  return new Promise((resolve) => {
+    let out = '';
+    let p;
+    try {
+      p = spawn(cmd, args, { windowsHide: true });
+    } catch {
+      return resolve('');
+    }
+    const timer = setTimeout(() => { try { p.kill(); } catch {} resolve(out); }, timeout);
+    p.stdout.on('data', (d) => (out += d));
+    p.on('error', () => { clearTimeout(timer); resolve(''); });
+    p.on('exit', () => { clearTimeout(timer); resolve(out); });
+  });
+}
+
+// Message clair (en français) sur la raison probable du refus de Windows
+async function explainLaunchFailure(id, exe, err) {
+  const code = (err && err.code) || 'UNKNOWN';
+  const name = path.basename(exe);
+  const repair = state.installed[id] ? ' puis clique sur « 🔧 Réparer »' : '';
+  if (!fs.existsSync(exe)) {
+    return `${name} a disparu au moment du lancement : l'antivirus l'a sans doute mis en quarantaine. Restaure-le dans Sécurité Windows > Protection contre les virus et menaces > Historique de protection (« Autoriser sur l'appareil »)${repair}.`;
+  }
+  let header = '';
+  try {
+    const fd = fs.openSync(exe, 'r');
+    const buf = Buffer.alloc(2);
+    fs.readSync(fd, buf, 0, 2, 0);
+    fs.closeSync(fd);
+    header = buf.toString('latin1');
+  } catch (e) {
+    if (e.code === 'EBUSY' || e.code === 'EPERM' || e.code === 'EACCES') {
+      return `Windows empêche d'ouvrir ${name} : l'antivirus est probablement en train de l'analyser ou l'a bloqué. Attends quelques secondes et réessaie ; si ça recommence, autorise-le dans Sécurité Windows > Protection contre les virus et menaces > Historique de protection.`;
+    }
+  }
+  if (header !== 'MZ' || code === 'EFTYPE') {
+    return `${name} est abîmé ou incomplet (téléchargement ou extraction interrompu)${repair ? ' : clique sur « 🔧 Réparer » pour le réinstaller' : ''}.`;
+  }
+  if (code === 'EACCES' || code === 'EPERM') {
+    return `Windows refuse d'ouvrir ${name} faute de droits. Choisis un dossier d'installation dans ton dossier utilisateur (Paramètres > Dossier d'installation > Changer), puis réinstalle le logiciel.`;
+  }
+  if (process.platform === 'win32') {
+    // Contrôle intelligent des applications (Windows 11) : 1 = activé, 2 = évaluation
+    const sac = await readCommand('reg', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy', '/v', 'VerifiedAndReputablePolicyState']);
+    if (/VerifiedAndReputablePolicyState\s+REG_DWORD\s+0x1\b/i.test(sac)) {
+      return `Le « Contrôle intelligent des applications » de Windows bloque ${name} parce que ce logiciel n'a pas de signature numérique. Il se désactive dans Sécurité Windows > Contrôle des applications et du navigateur > Paramètres du Contrôle intelligent des applications (il peut être réactivé ensuite). Il n'existe pas d'exception pour un seul logiciel.`;
+    }
+  }
+  return `Windows a bloqué le lancement de ${name}, très probablement l'antivirus (Windows Defender ou un autre). Ouvre Sécurité Windows > Protection contre les virus et menaces > Historique de protection et choisis « Autoriser sur l'appareil », ou ajoute le dossier « ${path.dirname(exe)} » aux exclusions, puis réessaie. (Détail technique : ${err ? err.message : code})`;
+}
+
+// Lance le .exe ; si Windows refuse, réessaie par l'Explorateur puis explique pourquoi
+async function startExecutable(id, exe, args, env) {
+  const first = await spawnDetached(exe, args, env);
+  if (first.proc) return first;
+  const version = state.installed[id]?.version;
+  logEvent(id, { level: 'warn', type: 'launch', version, message: `Lancement direct refusé : ${first.error.message}` });
+  if (await startViaShell(exe, args, env)) return { viaShell: true };
+  const error = await explainLaunchFailure(id, exe, first.error);
+  logEvent(id, { level: 'error', type: 'launch', version, message: error });
+  return { error };
+}
+
 async function launchApp(id, extraArgs = []) {
   // Mise à jour prête et logiciel fermé : on l'installe avant de le lancer
   if (state.pendingUpdates[id]) await applyPending(id);
@@ -1554,13 +1652,23 @@ async function launchApp(id, extraArgs = []) {
   if (running.has(id) || live.has(id)) {
     // Déjà lancé : on le relance quand même. Un logiciel à instance unique
     // (Midcord) réaffiche alors sa fenêtre cachée dans la zone de notification.
-    const again = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore', env });
-    again.on('error', () => {});
-    again.unref();
+    const again = await startExecutable(id, exe, args, env);
+    if (again.error) return { ok: false, error: again.error };
+    if (again.proc) {
+      again.proc.on('error', () => {});
+      again.proc.unref();
+    }
     return { ok: true, shown: true };
   }
 
-  const proc = spawn(exe, args, { cwd: path.dirname(exe), detached: true, stdio: 'ignore', env });
+  const started = await startExecutable(id, exe, args, env);
+  if (started.error) return { ok: false, error: started.error };
+  if (started.viaShell) {
+    // Lancé par l'Explorateur : le suivi des processus compte quand même le temps
+    setTimeout(trackTick, 4000);
+    return { ok: true, queue: queueSnapshot() };
+  }
+  const proc = started.proc;
   const startedAt = Date.now();
   running.set(id, { proc, startedAt });
   send('app-status', { id, running: true });

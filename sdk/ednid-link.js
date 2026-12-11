@@ -21,6 +21,8 @@
 // Le compte n'est donné qu'aux logiciels lancés par le launcher (variable EDNID_LAUNCHER_KEY).
 // Ne garde jamais le jeton : redemande getAccount() quand il expire (il est renouvelé par le launcher).
 // Sans launcher, tout renvoie null / ne fait rien, sans jamais lever d'erreur.
+// Source unique : ednid-factory/sdk. Ne modifie pas les copies dans les logiciels :
+// corrige ici puis lance « npm run sdk » dans ednid-factory (voir sdk/README.md).
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -212,6 +214,7 @@ function setStat(key, value, options = {}) {
 // nativeImage (facultatif) : permet d'envoyer une image de « Reprendre » par son chemin (imagePath),
 // réduite à 256 px en JPEG.
 // Renvoie { handleArgv(argv) } : à appeler dans app.on('second-instance', (_e, argv) => …).
+// « Rejoindre » chez un ami : au démarrage invoke('ednid:take-join'), déjà ouvert : événement 'ednid:join'.
 function imageFromPath(nativeImage, file) {
   try {
     if (!nativeImage || !file || !fs.existsSync(file)) return '';
@@ -229,6 +232,7 @@ function imageFromPath(nativeImage, file) {
 function bindElectron({ ipcMain, getWindow, nativeImage, app: appId }) {
   const opt = appId ? { app: appId } : {};
   let pendingResume = resumeToken(process.argv);
+  let pendingJoin = joinSecret(process.argv); // « Rejoindre », « Écouter avec », « Regarder avec »… cliqué chez un ami
   const send = (ch, data) => {
     const w = getWindow && getWindow();
     if (w && !w.isDestroyed()) w.webContents.send(ch, data);
@@ -244,6 +248,11 @@ function bindElectron({ ipcMain, getWindow, nativeImage, app: appId }) {
   });
   ipcMain.handle('ednid:stat', (_e, key, amount, item) => addStat(key, amount, item ? { ...opt, item } : opt));
   ipcMain.handle('ednid:achievement', (_e, a) => unlockAchievement(a, opt));
+  ipcMain.handle('ednid:take-join', () => {
+    const s = pendingJoin;
+    pendingJoin = null;
+    return s;
+  });
   ipcMain.handle('ednid:take-resume', () => {
     const t = pendingResume;
     pendingResume = null;
@@ -266,6 +275,8 @@ function bindElectron({ ipcMain, getWindow, nativeImage, app: appId }) {
     handleArgv(argv) {
       const tok = resumeToken(argv);
       if (tok) send('ednid:resume-open', tok);
+      const join = joinSecret(argv);
+      if (join) send('ednid:join', join);
     },
   };
 }
