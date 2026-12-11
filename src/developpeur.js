@@ -3,6 +3,7 @@
 // règles d'accès des tables) : la case des Paramètres ne fait qu'afficher l'onglet.
 // - Valider les publications de l'Atelier (accepter / refuser).
 // - Ajouter ou supprimer des succès sur les logiciels et les jeux (launcher_achievements).
+// - Rapports de plantage (supabase/crashes.sql) : erreurs regroupées par message, personnes touchées par version.
 (function () {
   'use strict';
   const D = {
@@ -14,6 +15,11 @@
     error: null,
     app: '', // logiciel choisi pour les succès
     rule: 'time',
+    crashes: [], // groupes renvoyés par launcher_crash_groups
+    crashLoading: false,
+    crashError: null,
+    crashApp: '', // filtre par logiciel ('' = tous)
+    crashDays: 30,
   };
   let C = null; // contexte fourni par renderer.js
   const sb = () => (window.Social && Social.client) || null;
@@ -44,7 +50,10 @@
     }
     D.checked = true;
     if (was !== D.isDev) C.onRole(D.isDev);
-    if (D.isDev) loadSubmissions();
+    if (D.isDev) {
+      loadSubmissions();
+      loadCrashes();
+    }
     return D.isDev;
   }
 
@@ -68,6 +77,22 @@
     D.subs = (data || []).filter((g) => g.status && g.status !== 'approved');
     if (window.Social) await Social.ensureProfiles(D.subs.map((g) => g.owner)).catch(() => {});
     C.onPending(D.subs.filter((g) => g.status === 'pending').length);
+    C.rerender();
+  }
+
+  // Rapports de plantage regroupés (lecture réservée au développeur par le serveur)
+  async function loadCrashes() {
+    if (!sb() || !D.isDev) return;
+    D.crashLoading = true;
+    C.rerender();
+    const { data, error } = await sb().rpc('launcher_crash_groups', { p_days: D.crashDays });
+    D.crashLoading = false;
+    D.crashError = error
+      ? /launcher_crash|Could not find|schema cache/i.test(String(error.message || ''))
+        ? 'Les rapports de plantage ne sont pas encore activés sur le serveur (script supabase/crashes.sql à exécuter).'
+        : friendly(error)
+      : null;
+    D.crashes = data || [];
     C.rerender();
   }
 
@@ -190,6 +215,68 @@
     </div>`;
   }
 
+  const KIND_LABEL = {
+    main: 'processus principal',
+    page: 'page',
+    renderer: 'page fermée brutalement',
+    launch: 'lancement refusé',
+    exit: 'fermé avec une erreur',
+  };
+  const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+  function crashCard() {
+    const names = new Map(apps().map((a) => [a.id, a.name]));
+    names.set('ednid-factory', 'Ednid Factory (launcher)');
+    const nameOf = (id) => names.get(id) || id;
+    const appIds = [...new Set(D.crashes.map((g) => g.app_id))].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    if (D.crashApp && !appIds.includes(D.crashApp)) D.crashApp = '';
+    const list = D.crashes.filter((g) => !D.crashApp || g.app_id === D.crashApp);
+    const cmp = window.EdnidVersion ? (a, b) => EdnidVersion.compare(b.version, a.version) : () => 0;
+    const row = (g, i) => {
+      const versions = (Array.isArray(g.versions) ? g.versions : []).slice().sort(cmp);
+      return `<li class="dv-sub dv-crash">
+        <div class="dv-sub-text">
+          <div class="dv-crash-head"><b>${esc(nameOf(g.app_id))}</b>
+            <span class="muted small">${esc(KIND_LABEL[g.kind] || g.kind || '')} · ${esc(plural(Number(g.people), 'personne'))} · ${esc(Number(g.total))} fois · dernière ${esc(C.fmtDate(g.last_seen))}</span></div>
+          <code class="dv-crash-msg">${esc(g.message)}</code>
+          <div class="dv-versions">${versions
+            .map((v) => `<span class="dv-ver" title="${esc(plural(Number(v.count), 'rapport'))}">${esc(v.version ? 'v' + v.version : 'version ?')} : <b>${esc(plural(Number(v.people), 'personne'))}</b></span>`)
+            .join('')}</div>
+          ${
+            g.stack || g.os
+              ? `<details class="dv-crash-details"><summary>Pile d'appels${g.os ? ` · ${esc(g.os)}` : ''}</summary><pre>${esc(g.stack || '(aucune)')}</pre></details>`
+              : ''
+          }
+        </div>
+        <div class="dv-sub-actions"><button class="mini-btn" data-dact="crash-resolve" data-i="${i}" title="Efface ces rapports : l'erreur réapparaîtra si elle revient">Résolu</button></div>
+      </li>`;
+    };
+    return `<div class="card dv-crashes"><div class="ach-head"><h3>Rapports de plantage${list.length ? ` (${list.length})` : ''}</h3>
+        <button class="link" data-dact="crash-reload">Actualiser</button></div>
+      <div class="dv-grid">
+        <label class="field">Logiciel
+          <select id="dvCrashApp"><option value="">Tous</option>${appIds
+            .map((id) => `<option value="${esc(id)}" ${id === D.crashApp ? 'selected' : ''}>${esc(nameOf(id))}</option>`)
+            .join('')}</select></label>
+        <label class="field">Période
+          <select id="dvCrashDays">${[1, 7, 30, 90]
+            .map((d) => `<option value="${d}" ${d === D.crashDays ? 'selected' : ''}>${d === 1 ? 'Dernières 24 h' : `${d} derniers jours`}</option>`)
+            .join('')}</select></label>
+      </div>
+      ${D.crashError ? `<p class="form-error">${esc(D.crashError)}</p>` : ''}
+      ${
+        D.crashLoading && !D.crashes.length
+          ? '<p class="muted">Chargement…</p>'
+          : list.length
+          ? `<p class="muted small" style="margin-top:10px">${esc(plural(list.length, 'erreur'))} différente${list.length > 1 ? 's' : ''}, regroupées par message.</p><ul class="dv-subs">${list
+              .map((g) => row(g, D.crashes.indexOf(g)))
+              .join('')}</ul>`
+          : '<p class="muted" style="margin-top:10px">Aucun plantage sur cette période. 🎉</p>'
+      }
+      <p class="muted small">Envoyés sans compte par les PC dont la case « Rapports de plantage » est cochée (Paramètres → Confidentialité). Une personne = une installation du launcher.</p>
+    </div>`;
+  }
+
   function html() {
     if (!D.isDev) {
       return `<div class="empty">${D.checked ? 'Le mode développeur est réservé au compte de Xarrin.' : 'Vérification du compte…'}</div>`;
@@ -201,6 +288,7 @@
         ${subsCard()}
         ${achCard()}
       </div>
+      ${crashCard()}
     </div>`;
   }
 
@@ -232,6 +320,16 @@
         C.toast(act === 'approve' ? `${g.name} est accepté : visible par tous dans l'Atelier.` : `${g.name} a été refusé.`);
         if (window.Atelier) Atelier.load(true);
         return loadSubmissions();
+      }
+      case 'crash-reload':
+        return loadCrashes();
+      case 'crash-resolve': {
+        const g = D.crashes[Number(el.dataset.i)];
+        if (!g || !C.confirmInline(`Effacer les rapports de cette erreur (${g.total}) ? Elle réapparaîtra si elle revient.`)) return;
+        const { error } = await sb().from('launcher_crashes').delete().eq('app_id', g.app_id).eq('message', g.message);
+        if (error) return C.toast(friendly(error), true);
+        C.toast('Erreur marquée comme résolue.');
+        return loadCrashes();
       }
       case 'del-ach': {
         const r = D.ach.find((x) => x.id === id);
@@ -285,7 +383,12 @@
   function change(t) {
     if (t.id === 'dvApp') D.app = t.value;
     else if (t.id === 'dvRule') D.rule = t.value;
-    else return false;
+    else if (t.id === 'dvCrashApp') D.crashApp = t.value;
+    else if (t.id === 'dvCrashDays') {
+      D.crashDays = Number(t.value) || 30;
+      loadCrashes();
+      return true;
+    } else return false;
     C.rerender();
     return true;
   }
@@ -295,6 +398,7 @@
     refreshRole,
     loadAchievements,
     loadSubmissions,
+    loadCrashes,
     html,
     action,
     submit,

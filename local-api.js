@@ -13,6 +13,7 @@
 //   POST /v1/resume/clear             { exe | app }
 //   POST /v1/stat                     { exe | app, key, add | set, item? }              (succès Ednid, défis, Wrapped)
 //                                     item : ce qui est compté (« Titre — Artiste ») pour le top de l'année
+//   POST /v1/crashes/flush            un rapport de plantage attend dans <userData>/crashes (sdk/ednid-crash.js)
 // Voir sdk/ednid-link.js.
 //
 // Sécurité : écoute seulement sur 127.0.0.1, refuse les requêtes envoyées par un
@@ -200,6 +201,11 @@ function createLocalApi(opts) {
         return reply(res, 400, { ok: false, error: 'bad-json' });
       }
       if (!body || typeof body !== 'object') return reply(res, 400, { ok: false, error: 'bad-json' });
+      // Un rapport de plantage vient d'être écrit (le logiciel peut ne pas être connu du launcher)
+      if (url === '/v1/crashes/flush') {
+        if (opts.onCrashFlush) opts.onCrashFlush();
+        return reply(res, 200, { ok: true });
+      }
       const id = opts.resolveApp(body);
       if (!id) return reply(res, 404, { ok: false, error: 'unknown-app' });
       try {

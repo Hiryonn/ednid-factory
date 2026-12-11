@@ -30,5 +30,16 @@
   ],
   "ednid-presence.js": [
     "Better-Midcord-Studio/ednid-presence.js"
+  ],
+  "ednid-crash.js": [
+    "AniQuizz/src/ednid-crash.js",
+    "AniRate/src/ednid-crash.js",
+    "Ednid Anime/src/ednid-crash.js",
+    "Ednid Note/src/ednid-crash.js",
+    "Ednid Sheet/src/ednid-crash.js",
+    "Ednid Writer/src/ednid-crash.js",
+    "ednid-music/Ednid Music/src/ednid-crash.js",
+    "Ednid-Chat/ednid-crash.js",
+    "Better-Midcord-Studio/ednid-crash.js"
   ]
 }

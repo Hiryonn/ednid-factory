@@ -11,6 +11,7 @@ mais on ne modifie jamais ces copies : on corrige ici, puis on les met à jour d
 | `ednid-whatsnew.js` | page | notes de version riches et bandeau « Mise à jour installée » |
 | `historique.js` | page | annuler / rétablir fait maison (éditeurs) |
 | `ednid-presence.js` | processus principal | présence et succès seuls (logiciels non reliés au compte) |
+| `ednid-crash.js` | processus principal | rapports de plantage anonymes (erreurs du processus principal et des pages), envoyés par le launcher dans `launcher_crashes` |
 | `ednid-export.js`, `ednid-game.js` | éditeurs / jeux exportés | voir le README du launcher |
 
 ## Mettre à jour les logiciels

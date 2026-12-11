@@ -1414,7 +1414,9 @@
   }
 
   /* ------------------------------ Paramètres ------------------------------ */
-  function settingsHtml() {
+  // extraPrivacy : réglages du launcher à montrer dans la carte Confidentialité (rapports de plantage)
+  function settingsHtml(extraPrivacy = '') {
+    const privacyCard = extraPrivacy ? `<div class="card"><h3>Confidentialité</h3>${extraPrivacy}</div>` : '';
     const notifCard = `
       <div class="card"><h3>Notifications</h3>
         ${[
@@ -1429,11 +1431,11 @@
           .join('')}
         <p class="muted small">Notifications Windows, affichées quand le launcher est ouvert mais pas au premier plan.</p>
       </div>`;
-    if (S.unavailable) return notifCard;
+    if (S.unavailable) return privacyCard + notifCard;
     if (!S.me) {
       return `<div class="card"><h3>Compte</h3>
         <div class="row"><span style="flex:1">Connecte-toi avec ton compte Midcord pour retrouver tes amis et partager ta bibliothèque.</span>
-        <button class="secondary" data-sact="open-friends">Se connecter</button></div></div>${notifCard}`;
+        <button class="secondary" data-sact="open-friends">Se connecter</button></div></div>${privacyCard}${notifCard}`;
     }
     const vis = (S.myLibrary && S.myLibrary.visibility) || 'friends';
     const lp = S.myLProfile || {};
@@ -1484,6 +1486,7 @@
         ${radio('ef-vis', 'visibility', 'private', vis, 'Ma bibliothèque est privée')}
         ${community}
         <p class="muted small">Seuls le nom, la version et le temps d'utilisation de tes logiciels sont partagés, jamais l'emplacement des fichiers sur ton PC.</p>
+        ${extraPrivacy ? `<div style="margin-top:16px">${extraPrivacy}</div>` : ''}
       </div>
       ${notifCard}`;
   }

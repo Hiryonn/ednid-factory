@@ -40,6 +40,13 @@ const NEWS_URL = process.env.EDNID_NEWS_URL || 'https://raw.githubusercontent.co
 const CHALLENGES_URL = process.env.EDNID_CHALLENGES_URL || 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/challenges.json';
 
 const USER_DIR = app.getPath('userData');
+// Rapports de plantage (sdk/ednid-crash.js) : erreurs non gérées du launcher et des logiciels,
+// envoyées par crash-reports.js si la case « Rapports de plantage » est cochée (Paramètres).
+const crash = require('./sdk/ednid-crash');
+const { createCrashReporter } = require('./crash-reports');
+const CRASH_DIR = path.join(USER_DIR, 'crashes');
+let crashReporter = null;
+crash.install({ app: 'ednid-factory', electron, dir: CRASH_DIR, notify: () => crashReporter && crashReporter.flushSoon() });
 const STATE_FILE = path.join(USER_DIR, 'library.json');
 const DEFAULT_INSTALL_DIR = path.join(app.getPath('documents'), 'Ednid Factory', 'Logiciels');
 // Dossier où tes éditeurs (Fire Emblem, Pokémon…) exportent les jeux.
@@ -128,7 +135,9 @@ let state = {
     theme: 'dark', // thème commun à tous les logiciels : dark | light
     accent: '', // couleur d'accent commune (#rrggbb), vide = couleur propre à chaque logiciel
     language: 'fr', // langue commune (seul le français existe pour l'instant)
+    crashReports: true, // envoyer les rapports de plantage anonymes (Paramètres → Confidentialité)
   },
+  installId: null, // identifiant tiré au hasard, seulement pour compter les PC touchés par une erreur
   resume: {}, // widgets « Reprendre » : id -> { title, subtitle, image, resume, at }
   appStats: {}, // compteurs envoyés par les logiciels (succès Ednid) : id -> { clé -> nombre }
   appAchievements: {}, // succès envoyés par les logiciels (sdk/ednid-presence.js) : id -> { succès -> { name, description, at } }
@@ -1617,6 +1626,11 @@ async function startExecutable(id, exe, args, env) {
   if (await startViaShell(exe, args, env)) return { viaShell: true };
   const error = await explainLaunchFailure(id, exe, first.error);
   logEvent(id, { level: 'error', type: 'launch', version, message: error });
+  // Rapport de plantage : le code (« spawn UNKNOWN ») sert à regrouper, l'explication sans les dossiers
+  crash.report(
+    { message: `Lancement refusé par Windows : ${first.error.code ? `${first.error.syscall || 'spawn'} ${first.error.code}` : first.error.message}` },
+    { app: id, version: version || '', kind: 'launch', stack: error.replace(/[A-Za-z]:\\[^«»"]*?(?=[»"]|\s*\)|,|$)/g, '<dossier>') }
+  );
   return { error };
 }
 
@@ -1685,6 +1699,7 @@ async function launchApp(id, extraArgs = []) {
       const message = `Fermé avec une erreur après ${seconds < 60 ? seconds + ' s' : Math.round(seconds / 60) + ' min'} : ${maintenance.describeExitCode(code, signal)}`;
       logEvent(id, { level: 'error', type: 'crash', code: code ?? null, version: state.installed[id]?.version, message });
       send('app-crash', { id, message });
+      crash.report({ message: `Fermé avec une erreur : ${maintenance.describeExitCode(code, signal)}` }, { app: id, version: state.installed[id]?.version || '', kind: 'exit' });
     }
     // Sous Windows, le temps est compté par le suivi des processus (voir plus bas).
     if (!TRACKER_ON) {
@@ -1939,6 +1954,7 @@ function startLocalApi() {
     resolveApp: resolveAppFromBody,
     getPreferences: appearance,
     getAccount: accountForApps,
+    onCrashFlush: () => crashReporter && crashReporter.flushSoon(),
     onResume(id, item) {
       if (item) state.resume[id] = { ...item, at: new Date().toISOString() };
       else delete state.resume[id];
@@ -2564,7 +2580,7 @@ ipcMain.handle('open-external', (_e, url) => {
 });
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves', 'wishlist', 'devMode'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves', 'wishlist', 'devMode', 'crashReports'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
   // Liste de souhaits : identifiants du catalogue, sans doublon
@@ -2578,6 +2594,10 @@ ipcMain.handle('set-setting', async (_e, key, value) => {
   await saveState();
   if (key === 'autoUpdate' && value) scheduleAutoCheck();
   if (key === 'launchAtStartup') syncLoginItem();
+  if (key === 'crashReports' && crashReporter) {
+    if (value) crashReporter.flushSoon();
+    else await crashReporter.clear(); // décoché : rien de ce qui attend n'est envoyé
+  }
   return state.settings;
 });
 // Préférences d'un logiciel : autoUpdate (true / false / null = réglage général), beta
@@ -2908,6 +2928,20 @@ app.whenReady().then(async () => {
     const last = state.lastRunVersion;
     if (last && V.compare(cur, last) > 0) launcherUpdated = { from: last, to: cur };
     state.lastRunVersion = cur;
+  }
+  if (!/^[0-9a-f-]{36}$/.test(String(state.installId || ''))) state.installId = crypto.randomUUID();
+  {
+    const config = require('./src/config');
+    crashReporter = createCrashReporter({
+      dir: CRASH_DIR,
+      supabaseUrl: config.supabaseUrl,
+      anonKey: config.supabaseAnonKey,
+      installId: () => state.installId,
+      launcherVersion: app.getVersion(),
+      enabled: () => state.settings.crashReports !== false,
+    });
+    crashReporter.flushSoon(15000); // rapports écrits pendant que le launcher était fermé
+    setInterval(() => crashReporter.flush().catch(() => {}), 60 * 60 * 1000).unref();
   }
   loadGithub();
   journal = maintenance.createJournal(path.join(USER_DIR, 'journal.json'));

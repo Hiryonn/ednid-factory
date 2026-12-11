@@ -1460,6 +1460,15 @@ function renderDev() {
   setContentKeepingInputs(Dev.html());
 }
 
+// Case des rapports de plantage (sdk/ednid-crash.js, crash-reports.js), dans la carte Confidentialité
+function crashToggleHtml() {
+  const on = ui.state?.settings?.crashReports !== false;
+  return `<div class="priv-title" style="margin-top:0">Rapports de plantage</div>
+    <label class="toggle"><input type="checkbox" id="optCrashReports" ${on ? 'checked' : ''} />
+      <span>Envoyer un rapport anonyme quand un logiciel ou le launcher plante</span></label>
+    <p class="muted small">Le rapport contient seulement le nom et la version du logiciel, le message d'erreur, l'endroit du code où elle s'est produite et la version de Windows : de quoi corriger le problème sans attendre qu'on nous le signale. Jamais ton compte, ton nom ni tes fichiers (les dossiers de ton PC sont effacés du rapport avant l'envoi).</p>`;
+}
+
 function renderSettings() {
   const s = ui.state;
   $('#content').innerHTML = `
@@ -1526,7 +1535,7 @@ function renderSettings() {
             .join('')}</select></label>
         <p class="muted small">Les logiciels s'installent l'un après l'autre. Un téléchargement coupé reprend là où il s'était arrêté.</p>
       </div>
-      ${hasSocial() ? Social.settingsHtml() : ''}
+      ${hasSocial() ? Social.settingsHtml(crashToggleHtml()) : `<div class="card"><h3>Confidentialité</h3>${crashToggleHtml()}</div>`}
       ${
         hasDev() && Dev.isDev
           ? `<div class="card">
@@ -2161,6 +2170,9 @@ document.addEventListener('change', async (ev) => {
     return;
   } else if (hasDev() && ui.view === 'dev' && Dev.change(t)) {
     return;
+  } else if (t.id === 'optCrashReports') {
+    ui.state.settings = await api.setSetting('crashReports', t.checked);
+    toast(t.checked ? 'Rapports de plantage activés. Merci !' : "Rapports de plantage désactivés : plus rien n'est envoyé.");
   } else if (t.id === 'optCloudSaves') {
     ui.state.settings = await api.setSetting('cloudSaves', t.checked);
   } else if (t.id === 'optDevMode') {
