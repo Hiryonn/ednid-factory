@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-12T18:30:48Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.12.0",
+      "title": "Ednid Factory 1.12.0",
+      "text": "## Premier lancement guidé\n\n- Un **écran d'accueil en 3 étapes** pour les nouveaux : compte Midcord, choix des logiciels, thème et couleur.\n- Des **packs à cocher** : *Animés*, *Bureau* et *Entre amis*. Tout s'installe en une fois, avec **une seule barre de progression**.\n- Déjà utilisateur ? Retrouve cet écran dans *Paramètres → Launcher → Revoir*.\n\n## Rapports de plantage anonymes\n\n- Quand un logiciel ou le launcher plante, un **rapport anonyme** peut être envoyé pour corriger le problème plus vite. Jamais ton compte, ton nom ni tes fichiers.\n- Tu peux le désactiver dans *Paramètres → Confidentialité*."
+    },
+    {
       "date": "2026-12-11T23:09:00Z",
       "type": "update",
       "app": "anirate",
@@ -311,14 +319,6 @@
       "version": "1.4.0",
       "title": "Spot-On 1.4.0",
       "text": "Les morceaux écoutés sont comptés pour ton récap Ednid Wrapped (tops de l'année), et mises à jour plus légères."
-    },
-    {
-      "date": "2026-12-04T14:23:38Z",
-      "type": "update",
-      "app": "ednid-chat",
-      "version": "1.9.0",
-      "title": "Midcord 1.9.0",
-      "text": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères."
     }
   ]
 }
