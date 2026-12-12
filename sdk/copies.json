@@ -1,6 +1,7 @@
 {
   "_info": "Où « npm run sdk » recopie chaque fichier du SDK. Chemins relatifs au dossier qui contient ednid-factory (Documents\\GitHub). Ajoute une ligne ici pour brancher un nouveau logiciel.",
   "ednid-link.js": [
+    "AniDeck/src/ednid-link.js",
     "AniQuizz/src/ednid-link.js",
     "AniRate/src/ednid-link.js",
     "Ednid Anime/src/ednid-link.js",
@@ -10,6 +11,7 @@
     "ednid-music/Ednid Music/src/ednid-link.js"
   ],
   "ednid-ui.js": [
+    "AniDeck/renderer/ednid-ui.js",
     "AniQuizz/renderer/ednid-ui.js",
     "AniRate/renderer/ednid-ui.js",
     "Ednid Anime/renderer/ednid-ui.js",
@@ -32,6 +34,7 @@
     "Better-Midcord-Studio/ednid-presence.js"
   ],
   "ednid-crash.js": [
+    "AniDeck/src/ednid-crash.js",
     "AniQuizz/src/ednid-crash.js",
     "AniRate/src/ednid-crash.js",
     "Ednid Anime/src/ednid-crash.js",
