@@ -1661,6 +1661,7 @@
   window.Social = {
     init,
     chipHtml,
+    authHtml,
     friendsHtml,
     friendProfileHtml,
     feedHtml,
@@ -1676,6 +1677,12 @@
     unseenCount,
     get signedIn() {
       return !!S.me;
+    },
+    get ready() {
+      return S.ready;
+    },
+    get unavailable() {
+      return S.unavailable;
     },
     // Pour l'Atelier (renderer.js)
     get client() {

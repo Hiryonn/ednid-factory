@@ -165,6 +165,7 @@ async function refresh() {
 // ---------------------------------------------------------------------------
 const hasSocial = () => typeof window.Social !== 'undefined';
 const hasTrophees = () => typeof window.Trophees !== 'undefined';
+const hasAccueil = () => typeof window.Accueil !== 'undefined';
 
 // ---------------------------------------------------------------------------
 // Apparence commune (thème, accent) et widgets « Reprendre »
@@ -1575,6 +1576,7 @@ function renderSettings() {
             ? '<button class="secondary" data-act="update-install">Redémarrer et mettre à jour</button>'
             : '<button class="secondary" data-act="update-check">Rechercher une mise à jour</button>'}
         </div>
+        ${hasAccueil() ? '<div class="row" style="margin-top:10px"><span style="flex:1">Écran de premier lancement : compte, packs de logiciels et apparence</span><button class="secondary" data-act="onboarding">Revoir</button></div>' : ''}
       </div>
       <div class="card">
         <h3>Catalogue</h3>
@@ -1671,6 +1673,7 @@ function render() {
   else if (ui.view === 'season') renderSeason();
   else if (ui.view === 'dev') renderDev();
   else renderSettings();
+  if (hasAccueil()) Accueil.refresh();
 }
 
 // Installe (ou met à jour) : la demande rejoint la file de téléchargements
@@ -2037,6 +2040,8 @@ async function doAction(act, el) {
       return render();
     case 'update-install':
       return api.updaterInstall();
+    case 'onboarding':
+      return Accueil.open();
     case 'theme':
       return setAppearance({ theme: el.dataset.theme });
     case 'accent':
@@ -2271,6 +2276,7 @@ api.onProgress((p) => {
   else ui.progress[p.id] = { ...ui.progress[p.id], ...p };
   if (ui.view === 'library' && ui.selected === p.id) renderLibrary();
   renderQueueBox();
+  if (hasAccueil()) Accueil.onProgress(p);
 });
 if (api.onQueue) {
   api.onQueue((q) => {
@@ -2502,12 +2508,34 @@ if (hasReviews()) {
   });
 }
 
+// Premier lancement guidé (src/accueil.js)
+if (hasAccueil()) {
+  Accueil.setup({
+    esc,
+    accents: ACCENTS,
+    entries: () => (ui.state ? allEntries() : []),
+    settings: () => ui.state?.settings || {},
+    offline: () => ui.catalogOffline,
+    catalogPending: () => ui.catalogPending,
+    install: (e) => runInstall(e, { quiet: true }),
+    cancel: (id) => api.cancelInstall(id),
+    setAppearance,
+    refresh,
+    notify: notifyUser,
+    done: async () => {
+      ui.state.settings = await api.setSetting('onboardingDone', true);
+      render();
+    },
+  });
+}
+
 // Démarrage : la bibliothèque s'affiche tout de suite avec le dernier catalogue connu
 // (sans attendre le réseau), puis le catalogue en ligne est lu en arrière-plan.
 (async () => {
   applyCatalog(await api.getCatalog({ cachedOnly: true }));
   if (api.getNews) ui.news = (await api.getNews({ cachedOnly: true }).catch(() => ({ items: [] }))).items || [];
   await refresh();
+  if (hasAccueil() && ui.state.settings?.onboardingDone === false) Accueil.open();
   ui.catalogAt = 0;
   reloadCatalog({ force: true }).then(showLauncherNotes); // relit aussi les actualités (notes du launcher)
   ui.queue = ui.state.queue || [];
@@ -2610,6 +2638,7 @@ if (hasReviews()) {
         else if (ui.view === 'news') renderNews();
         else if (ui.view === 'settings') renderSettings();
         else if (ui.view === 'season') renderSeason();
+        if (hasAccueil()) Accueil.refresh();
         syncSocial();
       },
       navigate: navigateTo,

@@ -714,3 +714,79 @@ html[data-theme='light'] .offline-bar button { background: rgba(0, 0, 0, .08); }
 .dv-crash-details summary { cursor: pointer; font-size: 12px; color: var(--muted); }
 .dv-crash-details pre { margin-top: 6px; max-height: 260px; overflow: auto; font-size: 11.5px; white-space: pre-wrap; word-break: break-word; }
 .dev .achievements li { align-items: center; }
+
+/* ---------- Premier lancement guidé (src/accueil.js) ---------- */
+.onboarding { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: var(--bg); outline: none; }
+.onboarding.hidden-bar, .pack-bar.hidden-bar { display: none; }
+.ob-box { width: min(1000px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 24px 70px #0006; }
+.ob-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ob-head { display: flex; align-items: center; gap: 20px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.ob-head > img { width: 32px; height: 32px; }
+.ob-head ol { flex: 1; display: flex; justify-content: center; gap: 28px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-weight: 600; font-size: 13px; }
+.ob-head li { display: flex; align-items: center; gap: 8px; }
+.ob-head li i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); font-style: normal; font-size: 12px; }
+.ob-head li.on { color: var(--text); }
+.ob-head li.on i { background: var(--accent); color: var(--on-accent, #111); }
+.ob-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 32px; }
+.ob-body h2 { margin: 0 0 6px; font-size: 24px; }
+.ob-body > p { margin: 0 0 18px; }
+.ob-body.step-0 { text-align: center; }
+.ob-body .social-auth { min-height: 0; padding: 4px 0; text-align: left; }
+.ob-body .auth-card { background: none; border: 0; padding: 0; }
+.ob-body .auth-card > .muted { display: none; } /* déjà dit dans l'introduction */
+.ob-body .auth-switch { white-space: normal; }
+.ob-note { margin: 0 0 16px; padding: 12px 16px; border-radius: 10px; background: var(--panel-2); color: var(--muted); }
+.ob-me { display: inline-flex; align-items: center; gap: 16px; margin-top: 24px; text-align: left; background: var(--panel-2); }
+.ob-foot { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.ob-info { flex: 1; text-align: right; color: var(--muted); font-size: 13px; }
+.ob-foot .secondary { padding: 11px 18px; }
+.ob-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ob-pack { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px; }
+.ob-pack.on { border-color: var(--accent); }
+.ob-pack.wide { grid-column: 1 / -1; }
+.ob-pack.wide .ob-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ob-pack-head, .ob-app { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ob-pack-head { padding: 2px 6px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.ob-pack-head b, .ob-pack-head small, .ob-app-txt b, .ob-app-txt small { display: block; }
+.ob-pack-head small, .ob-app-txt small { color: var(--muted); font-size: 12px; }
+.ob-pack-ic { font-size: 22px; }
+.ob-pack input, .ob-app input { width: 17px; height: 17px; flex-shrink: 0; margin: 0; accent-color: var(--accent); cursor: inherit; }
+.ob-app { padding: 7px 6px; border-radius: 8px; }
+.ob-app:hover { background: var(--panel-2); }
+.ob-app.off { cursor: default; opacity: .65; }
+.ob-ic > * { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; object-fit: contain; color: #fff; font-weight: 700; }
+.ob-app-txt { flex: 1; min-width: 0; }
+.ob-app-txt small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ob-size { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.ob-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 16px; }
+.ob-theme { padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); }
+.ob-theme.on { border-color: var(--accent); }
+.ob-theme b { display: block; padding-top: 10px; }
+.ob-prev { display: flex; gap: 8px; height: 110px; padding: 10px; border-radius: 8px; background: #0f1117; }
+.ob-prev > i { width: 28%; border-radius: 6px; background: #1d2230; }
+.ob-prev > span { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.ob-prev span i { height: 14px; border-radius: 5px; background: #1d2230; }
+.ob-prev span i:first-child { flex: 1; }
+.ob-prev span i:last-child { width: 45%; background: var(--accent); }
+.ob-theme.light .ob-prev { background: #f4f5f8; }
+.ob-theme.light .ob-prev > i, .ob-theme.light .ob-prev span i:not(:last-child) { background: #d9dde6; }
+.ob-colors { display: flex; flex-wrap: wrap; gap: 10px; }
+.ob-color { display: flex; align-items: center; gap: 9px; padding: 7px 14px 7px 8px; border-radius: 999px; border: 2px solid var(--line); background: var(--bg); }
+.ob-color.on { border-color: var(--text); }
+.ob-color i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); font-style: normal; font-size: 11px; font-weight: 700; }
+.onboarding button:focus-visible, .onboarding input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toast { z-index: 70; }
+
+/* Barre unique d'une installation groupée : bas de l'accueil, puis haut du launcher */
+.pack-bar { display: flex; align-items: center; gap: 12px; padding: 10px 24px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 13px; }
+.ob-box .pack-bar { border-bottom: 0; border-top: 1px solid var(--line); }
+.pb-main { flex: 1; min-width: 0; }
+.pb-text { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.pb-track { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.pb-track i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent); transition: width .2s; }
+.pack-bar.ok .pb-track i { background: var(--play); }
+.pack-bar.error .pb-track i { background: var(--danger); }
+.pack-bar .mini-btn { background: var(--panel); }
+/* La barre groupée remplace l'indicateur de la file pendant l'installation */
+body:has(#packBar:not(.hidden-bar):not(.ok):not(.error)) #queueBox { display: none; }
+body:has(#packBar:not(.hidden-bar):not(.ok):not(.error)) #queueBox + .catalog-source { margin-left: auto; }

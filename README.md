@@ -9,6 +9,15 @@ npm install
 npm start
 ```
 
+## Premier lancement guidé
+
+Au tout premier démarrage, un écran d'accueil (`src/accueil.js`) propose trois étapes :
+1. **Compte** : se connecter avec son compte Midcord ou en créer un (facultatif).
+2. **Logiciels** : cases à cocher par packs, *Animés* (AniWatch, AniRate, AniQuizz), *Bureau* (Sheets, Writer, Notes), *Entre amis* (Midcord, Spot-On), puis les autres logiciels du catalogue. Les packs sont définis dans `PACKS`, en haut du fichier.
+3. **Apparence** : thème sombre ou clair et couleur, appliqués tout de suite.
+
+Toute la sélection s'installe en une fois avec **une seule barre de progression** (pondérée par la taille des logiciels), qui reste affichée en haut du launcher une fois l'accueil fermé, avec *Annuler* et *Réessayer*. Ceux qui utilisaient déjà le launcher ne voient pas cet écran (`settings.onboardingDone`) ; il se rouvre avec *Paramètres → Launcher → Revoir*.
+
 ## Mises à jour automatiques du launcher
 
 Le launcher vérifie tout seul (au démarrage puis toutes les heures) s'il existe une nouvelle version sur GitHub. Il la télécharge en arrière-plan, puis un bandeau bleu propose **Redémarrer maintenant**. S'il n'est pas redémarré, la mise à jour s'installe quand on le ferme.

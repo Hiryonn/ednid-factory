@@ -27,6 +27,7 @@
 
   <div id="updateBar" class="update-bar hidden-bar"></div>
   <div id="offlineBar" class="offline-bar hidden"></div>
+  <div id="packBar" class="pack-bar hidden-bar"></div>
 
   <div class="layout">
     <aside class="sidebar">
@@ -52,6 +53,12 @@
     <main id="content" class="content"></main>
   </div>
 
+  <div id="onboarding" class="onboarding hidden-bar" role="dialog" aria-modal="true" aria-label="Premier lancement" tabindex="-1">
+    <div class="ob-box">
+      <div id="obMain" class="ob-main"></div>
+      <div id="obBar" class="pack-bar hidden-bar"></div>
+    </div>
+  </div>
   <div id="toast" class="toast hidden"></div>
   <div id="lightbox" class="lightbox hidden-bar"></div>
   <div id="dialog" class="dialog hidden-bar"></div>
@@ -65,6 +72,7 @@
   <script src="developpeur.js"></script>
   <script src="avis.js"></script>
   <script src="saison.js"></script>
+  <script src="accueil.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

@@ -136,6 +136,7 @@ let state = {
     accent: '', // couleur d'accent commune (#rrggbb), vide = couleur propre à chaque logiciel
     language: 'fr', // langue commune (seul le français existe pour l'instant)
     crashReports: true, // envoyer les rapports de plantage anonymes (Paramètres → Confidentialité)
+    onboardingDone: false, // écran de premier lancement terminé ou passé (src/accueil.js)
   },
   installId: null, // identifiant tiré au hasard, seulement pour compter les PC touchés par une erreur
   resume: {}, // widgets « Reprendre » : id -> { title, subtitle, image, resume, at }
@@ -157,6 +158,8 @@ async function loadState() {
     const raw = await fsp.readFile(STATE_FILE, 'utf8');
     const saved = JSON.parse(raw);
     state = { ...state, ...saved, settings: { ...state.settings, ...(saved.settings || {}) } };
+    // Launcher déjà utilisé avant l'arrivée de l'écran de premier lancement : on ne l'affiche pas
+    if (typeof (saved.settings || {}).onboardingDone !== 'boolean') state.settings.onboardingDone = true;
     state.appPrefs = state.appPrefs || {};
     state.pendingUpdates = state.pendingUpdates || {};
     state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
@@ -2580,7 +2583,7 @@ ipcMain.handle('open-external', (_e, url) => {
 });
 
 // Préférences
-const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves', 'wishlist', 'devMode', 'crashReports'];
+const SETTINGS_KEYS = ['showUninstalled', 'autoUpdate', 'throttleWhilePlaying', 'throttleMBps', 'newsSeenAt', 'librarySort', 'libraryView', 'launchAtStartup', 'cloudSaves', 'wishlist', 'devMode', 'crashReports', 'onboardingDone'];
 ipcMain.handle('set-setting', async (_e, key, value) => {
   if (!SETTINGS_KEYS.includes(key)) return state.settings;
   // Liste de souhaits : identifiants du catalogue, sans doublon
