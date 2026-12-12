@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-12T20:08:33Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.0",
+      "title": "Nouveau : AniDeck",
+      "text": "Ouvre des paquets et collectionne plus de 12 000 personnages d'animés. Un paquet gratuit toutes les 2 heures, un album par série, et des échanges avec tes amis Midcord."
+    },
+    {
       "date": "2026-12-12T18:52:47Z",
       "type": "update",
       "app": "ednid-anime",
@@ -311,14 +319,6 @@
       "version": "1.8.1",
       "title": "Ednid Factory 1.8.1",
       "text": "Correction : les mises à jour des logiciels ne bloquent plus sur « EPERM … unlink » (restes d'une installation précédente, fichiers retenus par l'indexation Windows)."
-    },
-    {
-      "date": "2026-12-04T14:29:49Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.3.0",
-      "title": "Ednid Anime 1.3.0",
-      "text": "Épisodes en ligne : télécharge seulement les épisodes que tu veux regarder depuis un catalogue (dépôt GitHub à indiquer dans Réglages → Épisodes en ligne), puis supprime-les du PC en gardant la fiche, les miniatures et ta progression."
     }
   ]
 }
