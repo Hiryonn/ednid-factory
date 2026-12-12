@@ -2,7 +2,7 @@
 --  Ednid Factory — AniDeck : collections en ligne et échanges entre amis
 --  Supabase > SQL Editor > New query > coller ce fichier > "Run".
 --  Peut être relancé sans risque. Nécessite launcher.sql (fonction are_friends).
---  Les raretés utilisent aussi anirate.sql, anirate-persos.sql et aniquizz.sql.
+--  La liste des personnages utilise aussi aniquizz.sql (animés vus par les joueurs AniRate).
 --  Sans ce fichier, AniDeck marche en local, sans échanges.
 -- =====================================================================
 
