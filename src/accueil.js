@@ -7,7 +7,7 @@
 
   // Un logiciel absent du catalogue est ignoré ; un pack vide n'est pas affiché.
   const PACKS = [
-    { id: 'animes', icon: '🎬', name: 'Animés', text: 'Regarder, noter et deviner des animés', apps: ['ednid-anime', 'anirate', 'aniquizz'] },
+    { id: 'animes', icon: '🎬', name: 'Animés', text: 'Regarder, noter et deviner des animés', apps: ['ednid-anime', 'anirate', 'aniquizz', 'anideck'] },
     { id: 'bureau', icon: '📄', name: 'Bureau', text: 'Tableur, traitement de texte et notes', apps: ['ednid-sheets', 'ednid-writer', 'ednid-notes'] },
     { id: 'amis', icon: '💬', name: 'Entre amis', text: 'Discuter et écouter de la musique', apps: ['ednid-chat', 'ednid-music'] },
   ];

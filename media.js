@@ -1,5 +1,5 @@
 // Ednid Factory — icônes et images de fond des logiciels/jeux
-// L'icône est extraite du .exe (256 px via le Shell Windows, sinon 32 px via Electron).
+// L'icône est lue dans le .exe (256 px), sinon demandée au Shell Windows, sinon 32 px via Electron.
 // L'image de fond est générée par l'interface à partir de cette icône, puis enregistrée ici.
 const { app, nativeImage } = require('electron');
 const path = require('path');
@@ -9,8 +9,9 @@ const { spawn } = require('child_process');
 
 const MEDIA_DIR = path.join(app.getPath('userData'), 'media');
 
-// Script PowerShell : demande au Shell Windows l'icône du fichier en grande taille,
-// en conservant la transparence.
+// Script PowerShell : lit l'icône dans le .exe en grande taille, en conservant la transparence.
+// Le Shell Windows ne sert que de secours : il garde les icônes en cache par chemin, et rendait
+// donc l'ancienne icône après la mise à jour d'un logiciel.
 const PS_SCRIPT = String.raw`
 param([string]$Exe, [string]$Out, [int]$Size = 256)
 $ErrorActionPreference = 'Stop'
@@ -35,6 +36,21 @@ public static class EdnidIcon {
     [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
 
   [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  static extern uint PrivateExtractIcons(string file, int index, int cx, int cy, IntPtr[] icons, uint[] ids, uint count, uint flags);
+  [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+
+  // Icône lue dans le fichier lui-même, sans le cache de Windows
+  public static bool SaveFromExe(string file, string outPng, int size) {
+    IntPtr[] h = new IntPtr[1];
+    uint n = PrivateExtractIcons(file, 0, size, size, h, new uint[1], 1, 0);
+    if (n == 0 || n == 0xFFFFFFFF || h[0] == IntPtr.Zero) return false;
+    try {
+      using (Icon i = Icon.FromHandle(h[0]))
+      using (Bitmap b = i.ToBitmap()) b.Save(outPng, ImageFormat.Png);
+      return true;
+    } finally { DestroyIcon(h[0]); }
+  }
 
   public static void Save(string file, string outPng, int size) {
     IShellItemImageFactory factory;
@@ -57,7 +73,9 @@ public static class EdnidIcon {
   }
 }
 "@
-[EdnidIcon]::Save($Exe, $Out, $Size)
+$ok = $false
+try { $ok = [EdnidIcon]::SaveFromExe($Exe, $Out, $Size) } catch {}
+if (-not $ok) { [EdnidIcon]::Save($Exe, $Out, $Size) }
 `;
 
 function safeName(id) {
