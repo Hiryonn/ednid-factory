@@ -2090,6 +2090,7 @@ async function prepareMedia(id) {
     const icon = await media.extractIcon(id, resolveExecutable(id));
     if (icon) {
       m.icon = icon;
+      m.direct = true; // lue dans le .exe, pas dans le cache de Windows
       m.v = Date.now();
       await saveState();
     }
@@ -2098,6 +2099,15 @@ async function prepareMedia(id) {
     icon: await media.toDataUrl(m.icon),
     needsBanner: !m.banner || !fs.existsSync(m.banner),
   };
+}
+
+/** Icônes extraites avant la 1.12.1 : Windows a pu rendre celle d'une ancienne version. On les relit une fois. */
+function forgetStaleIcons() {
+  for (const m of Object.values(state.media || {})) {
+    if (!m || m.direct || !m.icon || !/-icon\.png$/.test(m.icon)) continue; // une image choisie à la main reste
+    delete m.icon;
+    if (m.banner && /-banner\.png$/.test(m.banner)) delete m.banner;
+  }
 }
 
 async function forgetMedia(id) {
@@ -2926,6 +2936,7 @@ app.whenReady().then(async () => {
   registerProtocol();
   pendingLink = parseLink(linkInArgs(process.argv));
   await loadState();
+  forgetStaleIcons();
   {
     const cur = app.getVersion();
     const last = state.lastRunVersion;
