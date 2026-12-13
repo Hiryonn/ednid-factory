@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-13T11:01:38Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.2",
+      "title": "AniDeck 1.0.2",
+      "text": "Animés tirés de jeux : la rareté suit l'importance des personnages dans le jeu (Rita, Repede et Estellise de Tales of Vesperia, Pikachu, Persona 5, Fate…). Nouvelle icône. La page d'un album ne montre plus les cartes avant l'ouverture du booster."
+    },
+    {
       "date": "2026-12-13T00:06:13Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.8.3",
       "title": "Ednid Factory 1.8.3",
       "text": "Le bouton Lancer prend ta couleur d'accent, comme le reste du launcher."
-    },
-    {
-      "date": "2026-12-04T15:41:50Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.8.2",
-      "title": "Ednid Factory 1.8.2",
-      "text": "Correction : les mises à jour des logiciels ne restent plus bloquées sur « Installation »."
     }
   ]
 }

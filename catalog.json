@@ -380,13 +380,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.0.1",
-      "date": "2026-12-13T00:06:13Z",
+      "version": "1.0.2",
+      "date": "2026-12-13T11:01:38Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.1/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.2/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters.",
-      "sha256": "0c04e44c6e6a78e0b2b8278fe585531d220550fe5178a2b8818bbab9ae594ee7",
+      "changelog": "Animés tirés de jeux : la rareté suit l'importance des personnages dans le jeu (Rita, Repede et Estellise de Tales of Vesperia, Pikachu, Persona 5, Fate…). Nouvelle icône. La page d'un album ne montre plus les cartes avant l'ouverture du booster.",
+      "sha256": "e304475f0486f9d85268cae1933fe5492cc9ed310c0e2c23b9a7ab534624d085",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -413,6 +413,11 @@
       },
       "size": "114 Mo",
       "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-13T00:06:13Z",
+          "changelog": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters."
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-12T20:08:33Z",
