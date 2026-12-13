@@ -380,13 +380,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des paquets et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un paquet gratuit de 5 cartes toutes les 2 heures, et un paquet du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres paquets : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.0.0",
-      "date": "2026-12-12T20:08:33Z",
+      "version": "1.0.1",
+      "date": "2026-12-13T00:06:13Z",
       "color": "#5aa9e6",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.0/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.1/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "Première version : paquets gratuits, 758 albums, recyclage des doublons, échanges entre amis et 12 succès.",
-      "sha256": "05fab4efa09f570c24d0efa44910c2b642715d7ec0099b170ce9366bb2ba38cc",
+      "changelog": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters.",
+      "sha256": "0c04e44c6e6a78e0b2b8278fe585531d220550fe5178a2b8818bbab9ae594ee7",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -407,7 +407,14 @@
         "storage": "350 Mo",
         "network": "Connexion Internet (images et échanges)"
       },
-      "size": "113 Mo"
+      "size": "114 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-12T20:08:33Z",
+          "changelog": "Première version : paquets gratuits, 758 albums, recyclage des doublons, échanges entre amis et 12 succès."
+        }
+      ]
     },
     {
       "id": "ednid-chat",
