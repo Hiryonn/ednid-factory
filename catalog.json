@@ -378,11 +378,11 @@
       "id": "anideck",
       "kind": "game",
       "name": "AniDeck",
-      "tagline": "Ouvre des paquets et collectionne les personnages d'animés",
-      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un paquet gratuit de 5 cartes toutes les 2 heures, et un paquet du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres paquets : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
+      "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
+      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
       "version": "1.0.1",
       "date": "2026-12-13T00:06:13Z",
-      "color": "#5aa9e6",
+      "color": "#d63a52",
       "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.1/AniDeck-win.zip",
       "executable": "AniDeck.exe",
       "changelog": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters.",
@@ -390,15 +390,19 @@
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
-          "caption": "Ouverture : cinq personnages par paquet"
+          "caption": "Boosters : gratuit, du jour ou contre des éclats"
         },
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-2.png",
-          "caption": "Collection : tes cartes, classées par rareté"
+          "caption": "Ouverture : cinq personnages par booster"
         },
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-3.png",
-          "caption": "Album : les personnages qui te manquent encore"
+          "caption": "Collection : tes cartes, classées par rareté"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-4.png",
+          "caption": "Album : son booster et les personnages qui te manquent"
         }
       ],
       "requirements": {
