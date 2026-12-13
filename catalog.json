@@ -129,14 +129,19 @@
       "name": "AniWatch",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.7.0",
-      "date": "2026-12-11T23:07:16Z",
+      "version": "1.8.0",
+      "date": "2026-12-12T18:52:47Z",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.7.0/AniWatch-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.8.0/AniWatch-win.zip",
       "executable": "AniWatch.exe",
-      "changelog": "Les saisons sont mieux reconnues (la fiche part toujours de la saison 1), les titres d'épisodes sont en français, les OAV et épisodes peuvent recevoir leurs titres depuis le catalogue, et « Choisir l'affiche » permet de prendre l'affiche d'une autre saison.",
-      "sha256": "07fc8906d86a698674f523040ae58ae6d8b81655ff9187fea37b25c91fa6fef6",
+      "changelog": "La note affichée est toujours celle des membres d'AniRate. Les fiches et les affiches des nouveaux animés s'enregistrent correctement (Index, Railgun). Les films ont leur catégorie « Films », et les miniatures d'épisodes d'une autre saison ne sont plus affichées.",
+      "sha256": "f2a0710db7cabb486a4f0ed8a6d56dd3a5f1c8a698c5da7f1ca2d7d43ed95e92",
       "history": [
+        {
+          "version": "1.7.0",
+          "date": "2026-12-11T23:07:16Z",
+          "changelog": "Les saisons sont mieux reconnues (la fiche part toujours de la saison 1), les titres d'épisodes sont en français, les OAV et épisodes peuvent recevoir leurs titres depuis le catalogue, et « Choisir l'affiche » permet de prendre l'affiche d'une autre saison."
+        },
         {
           "version": "1.6.0",
           "date": "2026-12-07T20:21:36Z",
@@ -366,6 +371,57 @@
           "version": "1.0.0",
           "date": "2026-12-05T10:30:22Z",
           "changelog": "Première version disponible dans Ednid Factory : devine l'animé à son générique, seul ou en salon avec tes amis."
+        }
+      ]
+    },
+    {
+      "id": "anideck",
+      "kind": "game",
+      "name": "AniDeck",
+      "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
+      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
+      "version": "1.0.2",
+      "date": "2026-12-13T11:01:38Z",
+      "color": "#d63a52",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.2/AniDeck-win.zip",
+      "executable": "AniDeck.exe",
+      "changelog": "Animés tirés de jeux : la rareté suit l'importance des personnages dans le jeu (Rita, Repede et Estellise de Tales of Vesperia, Pikachu, Persona 5, Fate…). Nouvelle icône. La page d'un album ne montre plus les cartes avant l'ouverture du booster.",
+      "sha256": "e304475f0486f9d85268cae1933fe5492cc9ed310c0e2c23b9a7ab534624d085",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
+          "caption": "Boosters : gratuit, du jour ou contre des éclats"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-2.png",
+          "caption": "Ouverture : cinq personnages par booster"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-3.png",
+          "caption": "Collection : tes cartes, classées par rareté"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-4.png",
+          "caption": "Album : son booster et les personnages qui te manquent"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "network": "Connexion Internet (images et échanges)"
+      },
+      "size": "114 Mo",
+      "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-13T00:06:13Z",
+          "changelog": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters."
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-12T20:08:33Z",
+          "changelog": "Première version : paquets gratuits, 758 albums, recyclage des doublons, échanges entre amis et 12 succès."
         }
       ]
     },

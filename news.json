@@ -1,6 +1,38 @@
 {
   "items": [
     {
+      "date": "2026-12-13T11:01:38Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.2",
+      "title": "AniDeck 1.0.2",
+      "text": "Animés tirés de jeux : la rareté suit l'importance des personnages dans le jeu (Rita, Repede et Estellise de Tales of Vesperia, Pikachu, Persona 5, Fate…). Nouvelle icône. La page d'un album ne montre plus les cartes avant l'ouverture du booster."
+    },
+    {
+      "date": "2026-12-13T00:06:13Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.1",
+      "title": "AniDeck 1.0.1",
+      "text": "Les paquets deviennent des boosters : de vrais sachets à déchirer, avec l'affiche de la série pour ceux d'un album. Nouvelle icône et dos de carte dessiné. Les cartes rares sont un peu plus difficiles à obtenir : Légendaire 3,8 %, Mythique 0,7 %, garantie au bout de 75 boosters."
+    },
+    {
+      "date": "2026-12-12T20:08:33Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.0",
+      "title": "Nouveau : AniDeck",
+      "text": "Ouvre des paquets et collectionne plus de 12 000 personnages d'animés. Un paquet gratuit toutes les 2 heures, un album par série, et des échanges avec tes amis Midcord."
+    },
+    {
+      "date": "2026-12-12T18:52:47Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.8.0",
+      "title": "AniWatch 1.8.0",
+      "text": "La note affichée est toujours celle des membres d'AniRate. Les fiches et les affiches des nouveaux animés s'enregistrent correctement (Index, Railgun). Les films ont leur catégorie « Films », et les miniatures d'épisodes d'une autre saison ne sont plus affichées."
+    },
+    {
       "date": "2026-12-12T18:30:48Z",
       "type": "update",
       "app": "launcher",
@@ -287,38 +319,6 @@
       "version": "1.8.3",
       "title": "Ednid Factory 1.8.3",
       "text": "Le bouton Lancer prend ta couleur d'accent, comme le reste du launcher."
-    },
-    {
-      "date": "2026-12-04T15:41:50Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.8.2",
-      "title": "Ednid Factory 1.8.2",
-      "text": "Correction : les mises à jour des logiciels ne restent plus bloquées sur « Installation »."
-    },
-    {
-      "date": "2026-12-04T15:02:24Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.8.1",
-      "title": "Ednid Factory 1.8.1",
-      "text": "Correction : les mises à jour des logiciels ne bloquent plus sur « EPERM … unlink » (restes d'une installation précédente, fichiers retenus par l'indexation Windows)."
-    },
-    {
-      "date": "2026-12-04T14:29:49Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.3.0",
-      "title": "Ednid Anime 1.3.0",
-      "text": "Épisodes en ligne : télécharge seulement les épisodes que tu veux regarder depuis un catalogue (dépôt GitHub à indiquer dans Réglages → Épisodes en ligne), puis supprime-les du PC en gardant la fiche, les miniatures et ta progression."
-    },
-    {
-      "date": "2026-12-04T14:27:13Z",
-      "type": "update",
-      "app": "ednid-music",
-      "version": "1.4.0",
-      "title": "Spot-On 1.4.0",
-      "text": "Les morceaux écoutés sont comptés pour ton récap Ednid Wrapped (tops de l'année), et mises à jour plus légères."
     }
   ]
 }
