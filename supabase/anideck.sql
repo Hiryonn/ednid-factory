@@ -63,3 +63,27 @@ end;
 $$;
 revoke all on function public.anideck_answer(uuid, text) from public, anon;
 grant execute on function public.anideck_answer(uuid, text) to authenticated;
+
+-- Classement : soi, ses amis et les joueurs dont le profil Ednid est public (réglage du launcher).
+-- Seuls le nom, l'avatar et quatre totaux sortent d'ici, jamais la collection.
+create or replace function public.anideck_ranking(season text)
+returns table (id uuid, name text, avatar text, owned int, top int, albums int, holo int)
+language sql stable security definer set search_path = public as $$
+  with n as (
+    select s.user_id,
+           case when s.save #>> '{showcase,owned}'  ~ '^[0-9]{1,6}$' then (s.save #>> '{showcase,owned}')::int  else 0 end as owned,
+           case when s.save #>> '{showcase,top}'    ~ '^[0-9]{1,6}$' then (s.save #>> '{showcase,top}')::int    else 0 end as top,
+           case when s.save #>> '{showcase,albums}' ~ '^[0-9]{1,6}$' then (s.save #>> '{showcase,albums}')::int else 0 end as albums,
+           case when s.save #>> '{showcase,holo}'   ~ '^[0-9]{1,6}$' then (s.save #>> '{showcase,holo}')::int   else 0 end as holo
+      from anideck_saves s
+     where s.save ->> 'season' = anideck_ranking.season and public.launcher_can_see(s.user_id, 'profile')
+  ), r as (
+    select n.*, row_number() over (order by n.albums desc, n.owned desc) as ra, row_number() over (order by n.top desc, n.owned desc) as rt
+      from n where n.owned > 0
+  )
+  select p.id, coalesce(nullif(p.display_name, ''), p.username)::text, p.avatar_url::text, r.owned, r.top, r.albums, r.holo
+    from r join profiles p on p.id = r.user_id
+   where r.ra <= 50 or r.rt <= 50 or r.user_id = auth.uid();
+$$;
+revoke all on function public.anideck_ranking(text) from public, anon;
+grant execute on function public.anideck_ranking(text) to authenticated;
