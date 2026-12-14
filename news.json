@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-14T22:37:35Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.12.1",
+      "title": "Ednid Factory 1.12.1",
+      "text": "Icônes des logiciels toujours à jour après une mise à jour, et AniDeck dans le pack Animés du premier lancement."
+    },
+    {
       "date": "2026-12-14T22:34:22Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.0.0",
       "title": "Nouveau : AniRate",
       "text": "Note tes animés, range-les dans tes listes (en cours, terminés, à voir, abandonnés) et découvre tes stats : jours regardés, genres préférés, favoris. Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste."
-    },
-    {
-      "date": "2026-12-04T22:08:25Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.4.0",
-      "title": "AniWatch 1.4.0",
-      "text": "Ednid Anime s'appelle maintenant AniWatch. Rien ne change pour toi : ta bibliothèque, ta progression et tes épisodes téléchargés sont conservés."
     }
   ]
 }
