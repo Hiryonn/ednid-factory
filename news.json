@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-14T22:34:22Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.0.3",
+      "title": "AniDeck 1.0.3",
+      "text": "Nouveau départ : toutes les collections repartent de zéro (succès et animés ajoutés gardés). 30 252 personnages au lieu de 12 051, 4 550 raretés revues à la main, cartes Communes et Rares en couleur, Black Rock Shooter réuni dans un seul album, invités d'autres séries retirés."
+    },
+    {
       "date": "2026-12-13T11:01:38Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.4.0",
       "title": "AniWatch 1.4.0",
       "text": "Ednid Anime s'appelle maintenant AniWatch. Rien ne change pour toi : ta bibliothèque, ta progression et tes épisodes téléchargés sont conservés."
-    },
-    {
-      "date": "2026-12-04T16:04:02Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.8.3",
-      "title": "Ednid Factory 1.8.3",
-      "text": "Le bouton Lancer prend ta couleur d'accent, comme le reste du launcher."
     }
   ]
 }
