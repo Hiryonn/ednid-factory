@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-14T23:08:19Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.1.0",
+      "title": "AniDeck 1.1.0",
+      "text": "Vitrine de 9 personnages préférés à montrer à tes amis, cartes brillantes, défis d'album avec éclats et badges, booster du jour à thème (studio, genre, saison ou décennie) et classement des joueurs."
+    },
+    {
       "date": "2026-12-14T22:37:35Z",
       "type": "update",
       "app": "launcher",
@@ -311,14 +319,6 @@
       "version": "1.1.0",
       "title": "AniRate 1.1.0",
       "text": "Notes, popularité et stats : uniquement les utilisateurs d'AniRate. Bande-annonce retirée des fiches."
-    },
-    {
-      "date": "2026-12-04T22:10:54Z",
-      "type": "new",
-      "app": "anirate",
-      "version": "1.0.0",
-      "title": "Nouveau : AniRate",
-      "text": "Note tes animés, range-les dans tes listes (en cours, terminés, à voir, abandonnés) et découvre tes stats : jours regardés, genres préférés, favoris. Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste."
     }
   ]
 }

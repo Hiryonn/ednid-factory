@@ -380,13 +380,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.0.3",
-      "date": "2026-12-14T22:34:22Z",
+      "version": "1.1.0",
+      "date": "2026-12-14T23:08:19Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.0.3/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.1.0/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "Nouveau départ : toutes les collections repartent de zéro (succès et animés ajoutés gardés). 30 252 personnages au lieu de 12 051, 4 550 raretés revues à la main, cartes Communes et Rares en couleur, Black Rock Shooter réuni dans un seul album, invités d'autres séries retirés.",
-      "sha256": "254e7760b5b3d033fe381a59e3d3de3cb97052ee9733f55e51f01fe41babeb81",
+      "changelog": "Vitrine de 9 personnages préférés à montrer à tes amis, cartes brillantes, défis d'album avec éclats et badges, booster du jour à thème (studio, genre, saison ou décennie) et classement des joueurs.",
+      "sha256": "5d86f16a1123f0bf4b29531591f8061be4028478c6300c01fa047cc272f54bec",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -413,6 +413,11 @@
       },
       "size": "114 Mo",
       "history": [
+        {
+          "version": "1.0.3",
+          "date": "2026-12-14T22:34:22Z",
+          "changelog": "Nouveau départ : toutes les collections repartent de zéro (succès et animés ajoutés gardés). 30 252 personnages au lieu de 12 051, 4 550 raretés revues à la main, cartes Communes et Rares en couleur, Black Rock Shooter réuni dans un seul album, invités d'autres séries retirés."
+        },
         {
           "version": "1.0.2",
           "date": "2026-12-13T11:01:38Z",
