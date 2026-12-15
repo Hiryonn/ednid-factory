@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-15T23:17:42Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.4.0",
+      "title": "AniDeck 1.4.0 : GameDeck",
+      "text": "## AniWatch et raretés\n\n- **AniWatch** : les animés que tu avais déjà finis comptent maintenant aussi ! Ils remplissent ta **réserve AniWatch**, à ouvrir 5 par jour. Les animés que tu finis ensuite donnent leur booster tout de suite. Chaque booster AniWatch contient **3 cartes** de l'album de l'animé.\n- **Raretés revues** sur près de 400 personnages, surtout à la hausse (111 nouveaux Mythiques).\n\n## GameDeck\n\n- **Nouveau : GameDeck**, AniDeck pour les **jeux vidéo** ! Au lancement, choisis entre AniDeck et GameDeck, et passe de l'un à l'autre à tout moment avec le bouton en haut à droite.\n- Même interface, en **jaune** : ses propres boosters, albums, quêtes, **Gamedle**, succès, vitrine, échanges et classement. Ta collection AniDeck ne change pas.\n- Au départ, **plus de 800 personnages** de jeux vidéo dans **257 séries** (Mario, Zelda, Halo, Final Fantasy, Street Fighter…), avec leur portrait et leur fiche.\n\n## Aussi\n\n- **Albums** : cherche un personnage dans tous les albums.\n- Correctif : le **booster du jour** se grise bien une fois ouvert.\n- Nouvelle icône, mi-AniDeck mi-GameDeck."
+    },
+    {
       "date": "2026-12-15T18:59:24Z",
       "type": "update",
       "app": "anideck",

@@ -378,15 +378,15 @@
       "id": "anideck",
       "kind": "game",
       "name": "AniDeck",
-      "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
-      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.3.0",
-      "date": "2026-12-15T18:59:24Z",
+      "tagline": "Collectionne les personnages d'animés et, avec GameDeck, de jeux vidéo",
+      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory, avec GameDeck pour les personnages de jeux vidéo.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
+      "version": "1.4.0",
+      "date": "2026-12-15T23:17:42Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.3.0/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.0/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "## Quêtes\n\n- Nouvel onglet **Quêtes** : quêtes du jour (des éclats), quêtes de la semaine (des boosters bonus) et la quête de la carte du mois, avec leur progression.\n\n## Cartes et albums\n\n- Les **albums thématiques** sont retirés. Les badges déjà gagnés restent dans ta vitrine.\n- Nouvelles couleurs de rareté : contour **bleu** pour les cartes Rare et **violet** pour les Épique.\n- Nouveaux albums : **Prince of Tennis** (toutes les saisons réunies), **Oban Star-Racers**, **City Hunter** (Nicky Larson), **Nadia, le secret de l'eau bleue**, **Beyblade** et **Digimon Adventure**.\n- Albums complétés avec leurs suites et leurs films : **Yu-Gi-Oh!** (toutes les séries), **Saint Seiya**, **Olive et Tom**, **Ken le Survivant**, **Slam Dunk** et **Inazuma Eleven**.",
-      "sha256": "93d4d3f51e88360571f91618fe709a39c84366536715030cc879b3e3959a73f3",
+      "changelog": "## AniWatch et raretés\n\n- **AniWatch** : les animés que tu avais déjà finis comptent maintenant aussi ! Ils remplissent ta **réserve AniWatch**, à ouvrir 5 par jour. Les animés que tu finis ensuite donnent leur booster tout de suite. Chaque booster AniWatch contient **3 cartes** de l'album de l'animé.\n- **Raretés revues** sur près de 400 personnages, surtout à la hausse (111 nouveaux Mythiques).\n\n## GameDeck\n\n- **Nouveau : GameDeck**, AniDeck pour les **jeux vidéo** ! Au lancement, choisis entre AniDeck et GameDeck, et passe de l'un à l'autre à tout moment avec le bouton en haut à droite.\n- Même interface, en **jaune** : ses propres boosters, albums, quêtes, **Gamedle**, succès, vitrine, échanges et classement. Ta collection AniDeck ne change pas.\n- Au départ, **plus de 800 personnages** de jeux vidéo dans **257 séries** (Mario, Zelda, Halo, Final Fantasy, Street Fighter…), avec leur portrait et leur fiche.\n\n## Aussi\n\n- **Albums** : cherche un personnage dans tous les albums.\n- Correctif : le **booster du jour** se grise bien une fois ouvert.\n- Nouvelle icône, mi-AniDeck mi-GameDeck.",
+      "sha256": "bc1b92f8f06ac6d583e4042fd7977810c3a341710091b692db45203cb1f72189",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -411,8 +411,13 @@
         "storage": "350 Mo",
         "network": "Connexion Internet (images et échanges)"
       },
-      "size": "114 Mo",
+      "size": "115 Mo",
       "history": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-15T18:59:24Z",
+          "changelog": "## Quêtes\n\n- Nouvel onglet **Quêtes** : quêtes du jour (des éclats), quêtes de la semaine (des boosters bonus) et la quête de la carte du mois, avec leur progression.\n\n## Cartes et albums\n\n- Les **albums thématiques** sont retirés. Les badges déjà gagnés restent dans ta vitrine.\n- Nouvelles couleurs de rareté : contour **bleu** pour les cartes Rare et **violet** pour les Épique.\n- Nouveaux albums : **Prince of Tennis** (toutes les saisons réunies), **Oban Star-Racers**, **City Hunter** (Nicky Larson), **Nadia, le secret de l'eau bleue**, **Beyblade** et **Digimon Adventure**.\n- Albums complétés avec leurs suites et leurs films : **Yu-Gi-Oh!** (toutes les séries), **Saint Seiya**, **Olive et Tom**, **Ken le Survivant**, **Slam Dunk** et **Inazuma Eleven**."
+        },
         {
           "version": "1.2.0",
           "date": "2026-12-15T16:45:38Z",
@@ -443,7 +448,8 @@
           "date": "2026-12-12T20:08:33Z",
           "changelog": "Première version : paquets gratuits, 758 albums, recyclage des doublons, échanges entre amis et 12 succès."
         }
-      ]
+      ],
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-icone.png"
     },
     {
       "id": "ednid-chat",
