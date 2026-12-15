@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-15T16:45:38Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.2.0",
+      "title": "AniDeck 1.2.0",
+      "text": "## Anidle, carte du mois et missions\n\n- **Anidle** : chaque jour, devine un personnage mystère à partir d'indices et gagne jusqu'à 100 éclats. Bonus de série si tu trouves plusieurs jours d'affilée.\n- **Booster Mise à jour** : à chaque nouvelle version, un booster de **8 cartes** avec une Épique garantie. Le premier t'attend déjà !\n- **Boosters gratuits** : un **toutes les heures**, jusqu'à **10** en réserve.\n- **Missions de la semaine** : chaque mission réussie donne un booster bonus.\n- **Carte du mois** : une carte Légendaire ou Mythique à trouver dans les boosters. La quête du mois la garantit avec une **édition spéciale** dorée, et ses doublons valent 2 fois plus d'éclats.\n- **Albums thématiques** : les méchants, les sœurs, les pilotes de mecha, les magical girls, les sportifs, idoles et musiciens.\n- **Albums réunis** : toutes les saisons de Fate, Pokémon, Mushishi, Fafner, Tanya the Evil et To Your Eternity sont maintenant dans un seul album par série.\n- **AniWatch** : chaque animé que tu finis dans AniWatch te donne un booster de son album."
+    },
+    {
       "date": "2026-12-14T23:08:19Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.2.0",
       "title": "AniRate 1.2.0",
       "text": "Titres en français (titres officiels) et résumés traduits en français, réglables dans Réglages."
-    },
-    {
-      "date": "2026-12-04T22:56:50Z",
-      "type": "update",
-      "app": "anirate",
-      "version": "1.1.0",
-      "title": "AniRate 1.1.0",
-      "text": "Notes, popularité et stats : uniquement les utilisateurs d'AniRate. Bande-annonce retirée des fiches."
     }
   ]
 }
