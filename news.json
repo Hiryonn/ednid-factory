@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-15T18:59:24Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.3.0",
+      "title": "AniDeck 1.3.0",
+      "text": "## Quêtes\n\n- Nouvel onglet **Quêtes** : quêtes du jour (des éclats), quêtes de la semaine (des boosters bonus) et la quête de la carte du mois, avec leur progression.\n\n## Cartes et albums\n\n- Les **albums thématiques** sont retirés. Les badges déjà gagnés restent dans ta vitrine.\n- Nouvelles couleurs de rareté : contour **bleu** pour les cartes Rare et **violet** pour les Épique.\n- Nouveaux albums : **Prince of Tennis** (toutes les saisons réunies), **Oban Star-Racers**, **City Hunter** (Nicky Larson), **Nadia, le secret de l'eau bleue**, **Beyblade** et **Digimon Adventure**.\n- Albums complétés avec leurs suites et leurs films : **Yu-Gi-Oh!** (toutes les séries), **Saint Seiya**, **Olive et Tom**, **Ken le Survivant**, **Slam Dunk** et **Inazuma Eleven**."
+    },
+    {
       "date": "2026-12-15T16:45:38Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.5.0",
       "title": "AniWatch 1.5.0",
       "text": "Titres des animés en français (titres officiels) et résumés traduits en français."
-    },
-    {
-      "date": "2026-12-04T23:29:36Z",
-      "type": "update",
-      "app": "anirate",
-      "version": "1.2.0",
-      "title": "AniRate 1.2.0",
-      "text": "Titres en français (titres officiels) et résumés traduits en français, réglables dans Réglages."
     }
   ]
 }

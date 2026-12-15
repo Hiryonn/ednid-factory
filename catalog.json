@@ -380,13 +380,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.2.0",
-      "date": "2026-12-15T16:45:38Z",
+      "version": "1.3.0",
+      "date": "2026-12-15T18:59:24Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.2.0/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.3.0/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "## Anidle, carte du mois et missions\n\n- **Anidle** : chaque jour, devine un personnage mystère à partir d'indices et gagne jusqu'à 100 éclats. Bonus de série si tu trouves plusieurs jours d'affilée.\n- **Booster Mise à jour** : à chaque nouvelle version, un booster de **8 cartes** avec une Épique garantie. Le premier t'attend déjà !\n- **Boosters gratuits** : un **toutes les heures**, jusqu'à **10** en réserve.\n- **Missions de la semaine** : chaque mission réussie donne un booster bonus.\n- **Carte du mois** : une carte Légendaire ou Mythique à trouver dans les boosters. La quête du mois la garantit avec une **édition spéciale** dorée, et ses doublons valent 2 fois plus d'éclats.\n- **Albums thématiques** : les méchants, les sœurs, les pilotes de mecha, les magical girls, les sportifs, idoles et musiciens.\n- **Albums réunis** : toutes les saisons de Fate, Pokémon, Mushishi, Fafner, Tanya the Evil et To Your Eternity sont maintenant dans un seul album par série.\n- **AniWatch** : chaque animé que tu finis dans AniWatch te donne un booster de son album.",
-      "sha256": "56f92a4d6942e18602a1425c565f5fee2d270656f916098811b671298d803788",
+      "changelog": "## Quêtes\n\n- Nouvel onglet **Quêtes** : quêtes du jour (des éclats), quêtes de la semaine (des boosters bonus) et la quête de la carte du mois, avec leur progression.\n\n## Cartes et albums\n\n- Les **albums thématiques** sont retirés. Les badges déjà gagnés restent dans ta vitrine.\n- Nouvelles couleurs de rareté : contour **bleu** pour les cartes Rare et **violet** pour les Épique.\n- Nouveaux albums : **Prince of Tennis** (toutes les saisons réunies), **Oban Star-Racers**, **City Hunter** (Nicky Larson), **Nadia, le secret de l'eau bleue**, **Beyblade** et **Digimon Adventure**.\n- Albums complétés avec leurs suites et leurs films : **Yu-Gi-Oh!** (toutes les séries), **Saint Seiya**, **Olive et Tom**, **Ken le Survivant**, **Slam Dunk** et **Inazuma Eleven**.",
+      "sha256": "93d4d3f51e88360571f91618fe709a39c84366536715030cc879b3e3959a73f3",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -413,6 +413,11 @@
       },
       "size": "114 Mo",
       "history": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-15T16:45:38Z",
+          "changelog": "## Anidle, carte du mois et missions\n\n- **Anidle** : chaque jour, devine un personnage mystère à partir d'indices et gagne jusqu'à 100 éclats. Bonus de série si tu trouves plusieurs jours d'affilée.\n- **Booster Mise à jour** : à chaque nouvelle version, un booster de **8 cartes** avec une Épique garantie. Le premier t'attend déjà !\n- **Boosters gratuits** : un **toutes les heures**, jusqu'à **10** en réserve.\n- **Missions de la semaine** : chaque mission réussie donne un booster bonus.\n- **Carte du mois** : une carte Légendaire ou Mythique à trouver dans les boosters. La quête du mois la garantit avec une **édition spéciale** dorée, et ses doublons valent 2 fois plus d'éclats.\n- **Albums thématiques** : les méchants, les sœurs, les pilotes de mecha, les magical girls, les sportifs, idoles et musiciens.\n- **Albums réunis** : toutes les saisons de Fate, Pokémon, Mushishi, Fafner, Tanya the Evil et To Your Eternity sont maintenant dans un seul album par série.\n- **AniWatch** : chaque animé que tu finis dans AniWatch te donne un booster de son album."
+        },
         {
           "version": "1.1.0",
           "date": "2026-12-14T23:08:19Z",
