@@ -283,6 +283,41 @@
       ]
     },
     {
+      "id": "gamerate",
+      "kind": "software",
+      "name": "GameRate",
+      "tagline": "Note tes jeux vidéo, range-les dans tes listes et découvre tes stats",
+      "description": "Le carnet de jeux vidéo d'Ednid Factory, dans le même esprit qu'AniRate.\n\n• Note chaque jeu (sur 10, sur 100 ou en étoiles) et compte tes heures\n• Statuts : en cours, terminé, fini à 100 %, à jouer, en pause, abandonné, plus tes favoris et tes propres listes\n• Fiches en français : résumé, plateformes, studio, images et autres jeux de la série\n• Découvrir et Parcourir : sorties récentes, jeux attendus, recherche par genre, plateforme, année et mode\n• Profil : heures de jeu, note moyenne, genres préférés, studios, répartition de tes notes\n• Notes moyennes : uniquement les joueurs de GameRate\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
+      "version": "1.0.0",
+      "date": "2026-12-16T21:31:48Z",
+      "color": "#33b6ff",
+      "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.0.0/GameRate-win.zip",
+      "executable": "GameRate.exe",
+      "changelog": "## GameRate 1.0.0\n\n- Note tes jeux vidéo sur 10, sur 100 ou en étoiles, et compte tes heures de jeu.\n- Range-les : en cours, terminés, finis à 100 %, à jouer, en pause, abandonnés, favoris et listes perso.\n- Découvre les sorties récentes, les jeux les plus attendus et les incontournables, ou cherche par genre, plateforme et année.\n- Fiches en français tirées de Wikipédia : résumé, développeur, musique, série ; images des wikis Fandom.\n- Ton profil : heures de jeu, genres préférés, plateformes, studios, activité.\n- Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tu vois les notes de tes amis.",
+      "sha256": "471897078b187636e2e2af86aa8a872f949240bee10cc2c49b144b058455bec8",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/gamerate-1.png",
+          "caption": "Découvrir : tes jeux en cours et les sorties récentes"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/gamerate-2.png",
+          "caption": "Fiche d'un jeu : ta note, tes heures et les images"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/gamerate-3.png",
+          "caption": "Ton profil : stats, genres préférés et favoris"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "network": "Connexion Internet (fiches de jeux)"
+      },
+      "size": "113 Mo"
+    },
+    {
       "id": "aniquizz",
       "kind": "game",
       "name": "AniQuizz",

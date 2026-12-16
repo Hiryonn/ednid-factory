@@ -72,6 +72,8 @@ Dans le projet Supabase de Midcord : **SQL Editor → New query**, colle le cont
 > Version 1.7 : exécute aussi **`supabase/avis.sql`** (même méthode, une seule fois) pour les avis de tes amis. Sans lui, la carte « Avis de tes amis » indique simplement que la base n'est pas encore à jour.
 
 > AniRate : exécute **`supabase/anirate.sql`** (même méthode, une seule fois) pour les listes d'animés en ligne (une liste par compte, visible par toi et tes amis). Sans lui, AniRate garde la liste sur le PC.
+>
+> GameRate : exécute **`supabase/gamerate.sql`** (même méthode, une seule fois) pour les listes de jeux en ligne. Sans lui, GameRate garde la liste sur le PC.
 
 > Version 1.8 : **relance** `supabase/launcher.sql` pour créer les tables `launcher_challenges` (défis et classement entre amis) et `launcher_wrapped` (récap partagé dans Midcord).
 
@@ -188,7 +190,7 @@ Pour un nouveau logiciel Electron :
 3. Dans la page, charge `ednid-ui.js` (copie de `sdk/`) puis `EdnidUI.init({ accentVars: ['--accent'], accountEl: … })`, et prévois `html[data-theme="light"] { … }` dans le CSS.
 4. Appelle `ednid.presence({ details, state })`, `ednid.resume({ title, subtitle, imagePath | image, resume: 'jeton' })` et `ednid.stat('clé', n)`. Au clic sur « Reprendre », le logiciel reçoit `--ednid-resume=jeton` (au démarrage : `ednid.takeResume()`, déjà ouvert : `ednid.on('resume-open', …)`). Même principe pour « Rejoindre » chez un ami (`--ednid-join=secret`) : `ednid.takeJoin()` au démarrage, `ednid.on('join', …)` déjà ouvert.
 
-Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`, `anirate_completed` (animés passés en « Terminé » dans AniRate).
+Compteurs connus (succès Ednid, défis de la saison) : `music_seconds`, `anime_seconds`, `anime_episodes_completed`, `anime_series_completed`, `photodraw_exports`, `anirate_completed` (animés passés en « Terminé » dans AniRate), `gamerate_completed` (jeux finis dans GameRate).
 
 Pour les tops d'Ednid Wrapped, passe aussi le nom de l'élément : `ednid.stat('music_seconds', 30, 'Titre — Artiste')` (Spot-On le fait déjà), `ednid.stat('anime_series_completed', 1, 'Nom de l'animé')`. Même chose en HTTP avec le champ `item` de `/v1/stat` (120 caractères au plus).
 
