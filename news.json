@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-16T21:36:40Z",
+      "type": "update",
+      "app": "ednid-sheets",
+      "version": "1.1.2",
+      "title": "Ednid Sheets 1.1.2",
+      "text": "Correction : le logiciel plantait au démarrage (module manquant). Rapports de plantage anonymes, envoyés par le launcher si l'option est cochée (Paramètres, Confidentialité)."
+    },
+    {
       "date": "2026-12-16T21:31:48Z",
       "type": "new",
       "app": "gamerate",
@@ -311,14 +319,6 @@
       "version": "1.9.0",
       "title": "Ednid Factory 1.9.0",
       "text": "## Succès en trophées\n- La page de chaque logiciel montre maintenant **tous ses succès**, obtenus ou non, avec ta progression (par exemple « 30 / 100 animés terminés »).\n- Les succès deviennent des **trophées bronze, argent, or et platine**. Le platine s'obtient en débloquant tous les autres succès d'un logiciel.\n- Nouveaux succès pour AniRate, AniWatch, Ednid Music et PhotoDraw, et des succès de temps d'utilisation pour tous les logiciels."
-    },
-    {
-      "date": "2026-12-05T10:29:56Z",
-      "type": "new",
-      "app": "aniquizz",
-      "version": "1.0.0",
-      "title": "Nouveau : AniQuizz",
-      "text": "Devine l'animé à son opening ou son ending, seul ou en salon avec tes amis Ednid. Les génériques viennent des animés que vous avez vus dans AniRate et AniWatch, et la difficulté dépend du nombre de joueurs qui les ont vus."
     }
   ]
 }
