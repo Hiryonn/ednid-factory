@@ -378,15 +378,15 @@
       "id": "anideck",
       "kind": "game",
       "name": "AniDeck",
-      "tagline": "Collectionne les personnages d'animés et, avec GameDeck, de jeux vidéo",
-      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory, avec GameDeck pour les personnages de jeux vidéo.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.4.0",
-      "date": "2026-12-15T23:17:42Z",
+      "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
+      "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
+      "version": "1.4.1",
+      "date": "2026-12-16T17:27:37Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.0/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.1/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "## AniWatch et raretés\n\n- **AniWatch** : les animés que tu avais déjà finis comptent maintenant aussi ! Ils remplissent ta **réserve AniWatch**, à ouvrir 5 par jour. Les animés que tu finis ensuite donnent leur booster tout de suite. Chaque booster AniWatch contient **3 cartes** de l'album de l'animé.\n- **Raretés revues** sur près de 400 personnages, surtout à la hausse (111 nouveaux Mythiques).\n\n## GameDeck\n\n- **Nouveau : GameDeck**, AniDeck pour les **jeux vidéo** ! Au lancement, choisis entre AniDeck et GameDeck, et passe de l'un à l'autre à tout moment avec le bouton en haut à droite.\n- Même interface, en **jaune** : ses propres boosters, albums, quêtes, **Gamedle**, succès, vitrine, échanges et classement. Ta collection AniDeck ne change pas.\n- Au départ, **plus de 800 personnages** de jeux vidéo dans **257 séries** (Mario, Zelda, Halo, Final Fantasy, Street Fighter…), avec leur portrait et leur fiche.\n\n## Aussi\n\n- **Albums** : cherche un personnage dans tous les albums.\n- Correctif : le **booster du jour** se grise bien une fois ouvert.\n- Nouvelle icône, mi-AniDeck mi-GameDeck.",
-      "sha256": "bc1b92f8f06ac6d583e4042fd7977810c3a341710091b692db45203cb1f72189",
+      "changelog": "## Correctifs\n\n- La **carte du mois** de décembre redevient **Guel Jeturk**, et elle ne changera plus à chaque mise à jour.\n- **GameDeck** est mis en pause le temps de choisir ses personnages et leurs images. Ta collection GameDeck est gardée et tu la retrouveras à sa réouverture.",
+      "sha256": "94fff0659df9f85569f9d7ffecd6426ba7968bdb75f0875c1f31e07f9fc24b62",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -413,6 +413,11 @@
       },
       "size": "115 Mo",
       "history": [
+        {
+          "version": "1.4.0",
+          "date": "2026-12-15T23:17:42Z",
+          "changelog": "## AniWatch et raretés\n\n- **AniWatch** : les animés que tu avais déjà finis comptent maintenant aussi ! Ils remplissent ta **réserve AniWatch**, à ouvrir 5 par jour. Les animés que tu finis ensuite donnent leur booster tout de suite. Chaque booster AniWatch contient **3 cartes** de l'album de l'animé.\n- **Raretés revues** sur près de 400 personnages, surtout à la hausse (111 nouveaux Mythiques).\n\n## GameDeck\n\n- **Nouveau : GameDeck**, AniDeck pour les **jeux vidéo** ! Au lancement, choisis entre AniDeck et GameDeck, et passe de l'un à l'autre à tout moment avec le bouton en haut à droite.\n- Même interface, en **jaune** : ses propres boosters, albums, quêtes, **Gamedle**, succès, vitrine, échanges et classement. Ta collection AniDeck ne change pas.\n- Au départ, **plus de 800 personnages** de jeux vidéo dans **257 séries** (Mario, Zelda, Halo, Final Fantasy, Street Fighter…), avec leur portrait et leur fiche.\n\n## Aussi\n\n- **Albums** : cherche un personnage dans tous les albums.\n- Correctif : le **booster du jour** se grise bien une fois ouvert.\n- Nouvelle icône, mi-AniDeck mi-GameDeck."
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-15T18:59:24Z",

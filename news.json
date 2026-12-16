@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-16T17:27:37Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.4.1",
+      "title": "AniDeck 1.4.1",
+      "text": "## Correctifs\n\n- La **carte du mois** de décembre redevient **Guel Jeturk**, et elle ne changera plus à chaque mise à jour.\n- **GameDeck** est mis en pause le temps de choisir ses personnages et leurs images. Ta collection GameDeck est gardée et tu la retrouveras à sa réouverture."
+    },
+    {
       "date": "2026-12-15T23:17:42Z",
       "type": "update",
       "app": "anideck",
