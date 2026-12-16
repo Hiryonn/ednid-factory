@@ -380,13 +380,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.4.1",
-      "date": "2026-12-16T17:27:37Z",
+      "version": "1.4.2",
+      "date": "2026-12-16T21:27:07Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.1/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.2/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "## Correctifs\n\n- La **carte du mois** de décembre redevient **Guel Jeturk**, et elle ne changera plus à chaque mise à jour.\n- **GameDeck** est mis en pause le temps de choisir ses personnages et leurs images. Ta collection GameDeck est gardée et tu la retrouveras à sa réouverture.",
-      "sha256": "94fff0659df9f85569f9d7ffecd6426ba7968bdb75f0875c1f31e07f9fc24b62",
+      "changelog": "## Réserve AniWatch\n\n- La réserve prend maintenant aussi les animés **terminés dans AniRate**, et plus seulement ceux finis dans AniWatch : un booster par album, toujours 5 par jour. La réserve repart de zéro : les boosters AniWatch déjà ouverts sont redonnés.\n\n## Anidle plus facile\n\n- Nouveaux indices : l'**animé** arrive dès le 2e indice, puis l'**image** deux fois (très floutée, puis à peine), les initiales et enfin les **lettres du nom** (« T _ _ _ o  S _ _ _ _ _ i »).\n- Choisir un nom dans la liste ou appuyer sur Entrée remplit seulement le champ : la réponse part quand tu cliques sur « Proposer » ou appuies une 2e fois sur Entrée. Fini les réponses envoyées par erreur.",
+      "sha256": "19ca4d4ca322d8cda79d12dca7adacd20a0f0b7583ccee4ae4c166491d8f4684",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -413,6 +413,11 @@
       },
       "size": "115 Mo",
       "history": [
+        {
+          "version": "1.4.1",
+          "date": "2026-12-16T17:27:37Z",
+          "changelog": "## Correctifs\n\n- La **carte du mois** de décembre redevient **Guel Jeturk**, et elle ne changera plus à chaque mise à jour.\n- **GameDeck** est mis en pause le temps de choisir ses personnages et leurs images. Ta collection GameDeck est gardée et tu la retrouveras à sa réouverture."
+        },
         {
           "version": "1.4.0",
           "date": "2026-12-15T23:17:42Z",
