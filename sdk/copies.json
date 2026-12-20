@@ -7,7 +7,8 @@
     "Ednid Note/src/ednid-link.js",
     "Ednid Sheet/src/ednid-link.js",
     "Ednid Writer/src/ednid-link.js",
-    "ednid-music/Ednid Music/src/ednid-link.js"
+    "ednid-music/Ednid Music/src/ednid-link.js",
+    "banque-pokemon/src/ednid-link.js"
   ],
   "ednid-ui.js": [
     "AniQuizz/renderer/ednid-ui.js",
@@ -17,7 +18,8 @@
     "Ednid Sheet/renderer/vendor/ednid-ui.js",
     "Ednid Writer/renderer/vendor/ednid-ui.js",
     "ednid-music/Ednid Music/renderer/ednid-ui.js",
-    "PhotoEditor/app/ednid-ui.js"
+    "PhotoEditor/app/ednid-ui.js",
+    "banque-pokemon/page/ednid-ui.js"
   ],
   "ednid-whatsnew.js": [
     "AniRate/renderer/ednid-whatsnew.js",
@@ -40,6 +42,7 @@
     "Ednid Writer/src/ednid-crash.js",
     "ednid-music/Ednid Music/src/ednid-crash.js",
     "Ednid-Chat/ednid-crash.js",
-    "Better-Midcord-Studio/ednid-crash.js"
+    "Better-Midcord-Studio/ednid-crash.js",
+    "banque-pokemon/src/ednid-crash.js"
   ]
 }
