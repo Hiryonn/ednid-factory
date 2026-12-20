@@ -2,7 +2,10 @@
 --  Ednid Factory — GameDeck : collections en ligne et échanges entre amis
 --  Supabase > SQL Editor > New query > coller ce fichier > "Run".
 --  Peut être relancé sans risque. Nécessite launcher.sql (fonction are_friends).
+<<<<<<< HEAD
 --  La liste des personnages utilise aussi aniquizz.sql (animés vus par les joueurs AniRate).
+=======
+>>>>>>> 5abc40a9ca1ea8cbc9dd62c69e0a6372bb16e599
 --  Sans ce fichier, GameDeck marche en local, sans échanges.
 -- =====================================================================
 

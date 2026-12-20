@@ -1,6 +1,46 @@
 {
   "items": [
     {
+      "date": "2026-12-16T21:36:40Z",
+      "type": "update",
+      "app": "ednid-sheets",
+      "version": "1.1.2",
+      "title": "Ednid Sheets 1.1.2",
+      "text": "Correction : le logiciel plantait au démarrage (module manquant). Rapports de plantage anonymes, envoyés par le launcher si l'option est cochée (Paramètres, Confidentialité)."
+    },
+    {
+      "date": "2026-12-16T21:31:48Z",
+      "type": "new",
+      "app": "gamerate",
+      "version": "1.0.0",
+      "title": "Nouveau : GameRate",
+      "text": "Le carnet de jeux vidéo d'Ednid Factory : note tes jeux, compte tes heures, range-les dans tes listes et découvre tes stats."
+    },
+    {
+      "date": "2026-12-16T21:27:07Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.4.2",
+      "title": "AniDeck 1.4.2",
+      "text": "## Réserve AniWatch\n\n- La réserve prend maintenant aussi les animés **terminés dans AniRate**, et plus seulement ceux finis dans AniWatch : un booster par album, toujours 5 par jour. La réserve repart de zéro : les boosters AniWatch déjà ouverts sont redonnés.\n\n## Anidle plus facile\n\n- Nouveaux indices : l'**animé** arrive dès le 2e indice, puis l'**image** deux fois (très floutée, puis à peine), les initiales et enfin les **lettres du nom** (« T _ _ _ o  S _ _ _ _ _ i »).\n- Choisir un nom dans la liste ou appuyer sur Entrée remplit seulement le champ : la réponse part quand tu cliques sur « Proposer » ou appuies une 2e fois sur Entrée. Fini les réponses envoyées par erreur."
+    },
+    {
+      "date": "2026-12-16T17:27:37Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.4.1",
+      "title": "AniDeck 1.4.1",
+      "text": "## Correctifs\n\n- La **carte du mois** de décembre redevient **Guel Jeturk**, et elle ne changera plus à chaque mise à jour.\n- **GameDeck** est mis en pause le temps de choisir ses personnages et leurs images. Ta collection GameDeck est gardée et tu la retrouveras à sa réouverture."
+    },
+    {
+      "date": "2026-12-15T23:17:42Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.4.0",
+      "title": "AniDeck 1.4.0 : GameDeck",
+      "text": "## AniWatch et raretés\n\n- **AniWatch** : les animés que tu avais déjà finis comptent maintenant aussi ! Ils remplissent ta **réserve AniWatch**, à ouvrir 5 par jour. Les animés que tu finis ensuite donnent leur booster tout de suite. Chaque booster AniWatch contient **3 cartes** de l'album de l'animé.\n- **Raretés revues** sur près de 400 personnages, surtout à la hausse (111 nouveaux Mythiques).\n\n## GameDeck\n\n- **Nouveau : GameDeck**, AniDeck pour les **jeux vidéo** ! Au lancement, choisis entre AniDeck et GameDeck, et passe de l'un à l'autre à tout moment avec le bouton en haut à droite.\n- Même interface, en **jaune** : ses propres boosters, albums, quêtes, **Gamedle**, succès, vitrine, échanges et classement. Ta collection AniDeck ne change pas.\n- Au départ, **plus de 800 personnages** de jeux vidéo dans **257 séries** (Mario, Zelda, Halo, Final Fantasy, Street Fighter…), avec leur portrait et leur fiche.\n\n## Aussi\n\n- **Albums** : cherche un personnage dans tous les albums.\n- Correctif : le **booster du jour** se grise bien une fois ouvert.\n- Nouvelle icône, mi-AniDeck mi-GameDeck."
+    },
+    {
       "date": "2026-12-15T18:59:24Z",
       "type": "update",
       "app": "anideck",
@@ -279,46 +319,6 @@
       "version": "1.9.0",
       "title": "Ednid Factory 1.9.0",
       "text": "## Succès en trophées\n- La page de chaque logiciel montre maintenant **tous ses succès**, obtenus ou non, avec ta progression (par exemple « 30 / 100 animés terminés »).\n- Les succès deviennent des **trophées bronze, argent, or et platine**. Le platine s'obtient en débloquant tous les autres succès d'un logiciel.\n- Nouveaux succès pour AniRate, AniWatch, Ednid Music et PhotoDraw, et des succès de temps d'utilisation pour tous les logiciels."
-    },
-    {
-      "date": "2026-12-05T10:29:56Z",
-      "type": "new",
-      "app": "aniquizz",
-      "version": "1.0.0",
-      "title": "Nouveau : AniQuizz",
-      "text": "Devine l'animé à son opening ou son ending, seul ou en salon avec tes amis Ednid. Les génériques viennent des animés que vous avez vus dans AniRate et AniWatch, et la difficulté dépend du nombre de joueurs qui les ont vus."
-    },
-    {
-      "date": "2026-12-05T01:13:14Z",
-      "type": "update",
-      "app": "anirate",
-      "version": "1.3.0",
-      "title": "AniRate 1.3.0",
-      "text": "Nouvel onglet Amis : profil, stats, liste et notes en commun de tes amis."
-    },
-    {
-      "date": "2026-12-05T00:56:46Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.5.1",
-      "title": "AniWatch 1.5.1",
-      "text": "Plus de titres d'animés trouvés en français."
-    },
-    {
-      "date": "2026-12-05T00:54:55Z",
-      "type": "update",
-      "app": "anirate",
-      "version": "1.2.1",
-      "title": "AniRate 1.2.1",
-      "text": "Titres, thèmes et rôles de l'équipe en français. Plus de carte AniRate dans le launcher, ni de liens en bas des fiches."
-    },
-    {
-      "date": "2026-12-04T23:34:07Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.5.0",
-      "title": "AniWatch 1.5.0",
-      "text": "Titres des animés en français (titres officiels) et résumés traduits en français."
     }
   ]
 }

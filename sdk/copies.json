@@ -3,6 +3,7 @@
   "ednid-link.js": [
     "AniQuizz/src/ednid-link.js",
     "AniRate/src/ednid-link.js",
+    "GameRate/src/ednid-link.js",
     "Ednid Anime/src/ednid-link.js",
     "Ednid Note/src/ednid-link.js",
     "Ednid Sheet/src/ednid-link.js",
@@ -13,6 +14,7 @@
   "ednid-ui.js": [
     "AniQuizz/renderer/ednid-ui.js",
     "AniRate/renderer/ednid-ui.js",
+    "GameRate/renderer/ednid-ui.js",
     "Ednid Anime/renderer/ednid-ui.js",
     "Ednid Note/renderer/vendor/ednid-ui.js",
     "Ednid Sheet/renderer/vendor/ednid-ui.js",
@@ -23,6 +25,7 @@
   ],
   "ednid-whatsnew.js": [
     "AniRate/renderer/ednid-whatsnew.js",
+    "GameRate/renderer/ednid-whatsnew.js",
     "Ednid-Chat/renderer/whatsnew.js"
   ],
   "historique.js": [
@@ -36,6 +39,7 @@
   "ednid-crash.js": [
     "AniQuizz/src/ednid-crash.js",
     "AniRate/src/ednid-crash.js",
+    "GameRate/src/ednid-crash.js",
     "Ednid Anime/src/ednid-crash.js",
     "Ednid Note/src/ednid-crash.js",
     "Ednid Sheet/src/ednid-crash.js",
