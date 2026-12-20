@@ -813,8 +813,9 @@
       },
       "history": [
         {
-          "version": "0.9.0",
-          "changelog": "Première version disponible dans Ednid Factory."
+          "version": "1.0.0",
+          "date": "2026-12-20T21:41:49Z",
+          "changelog": "Sortie de la Pokébanque."
         }
       ],
       "date": "2026-12-20T23:29:32Z",
