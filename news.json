@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-20T23:29:32Z",
+      "type": "update",
+      "app": "banque-pokemon",
+      "version": "1.0.1",
+      "title": "Banque Pokemon 1.0.1",
+      "text": "Corrections et améliorations."
+    },
+    {
       "date": "2026-12-16T21:36:40Z",
       "type": "update",
       "app": "ednid-sheets",
@@ -311,14 +319,6 @@
       "version": "1.1.0",
       "title": "AniQuizz 1.1.0",
       "text": "Générique du jour, Expédition, une réponse par licence et succès de jeu"
-    },
-    {
-      "date": "2026-12-05T11:45:34Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.9.0",
-      "title": "Ednid Factory 1.9.0",
-      "text": "## Succès en trophées\n- La page de chaque logiciel montre maintenant **tous ses succès**, obtenus ou non, avec ta progression (par exemple « 30 / 100 animés terminés »).\n- Les succès deviennent des **trophées bronze, argent, or et platine**. Le platine s'obtient en débloquant tous les autres succès d'un logiciel.\n- Nouveaux succès pour AniRate, AniWatch, Ednid Music et PhotoDraw, et des succès de temps d'utilisation pour tous les logiciels."
     }
   ]
 }

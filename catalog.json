@@ -786,12 +786,12 @@
       "name": "Banque Pokemon",
       "tagline": "La Banque de Pokémon Journey façon Pokémon Home : boîtes, Pokédex global, jeux officiels et Cadeaux Mystère",
       "description": "La Banque Pokémon de Pokémon Journey, dans l'esprit de Pokémon Home.\n\n• 20 boîtes de 30 places, glisser-déposer entre la Banque et le PC de tes parties (transfert au prochain lancement)\n• Pokédex global : espèces dans la Banque, déjà passées par la Banque ou capturées dans tes parties\n• Import depuis les jeux officiels, de Rouge / Bleu à Écarlate / Violet et Légendes Z-A, plus Colosseum et XD avec les Pokémon Obscurs (la sauvegarde officielle n'est jamais modifiée)\n• Jeu d'origine et lieu de rencontre gardés, visibles dans le résumé du Pokémon en jeu\n• Cadeaux Mystère : Pokémon reçus dans la Banque, objets à récupérer dans le jeu, cadeaux à code\n\nNécessite Pokémon Journey pour transférer des Pokémon vers une partie.",
-      "version": "0.9.0",
+      "version": "1.0.1",
       "color": "#00b09e",
-      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v0.9.0/Banque-Pokemon-win.zip",
+      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.0.1/Banque-Pokemon-win.zip",
       "executable": "Banque Pokemon.exe",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "changelog": "Première version disponible dans Ednid Factory.",
+      "sha256": "5fcf0e85d1e7c938d2a0e27fbe9871a1263a769813bb10f0e499b9b6d43c90ee",
+      "changelog": "Corrections et améliorations.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/banque-pokemon-1.jpg",
@@ -810,7 +810,15 @@
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "400 Mo"
-      }
+      },
+      "history": [
+        {
+          "version": "0.9.0",
+          "changelog": "Première version disponible dans Ednid Factory."
+        }
+      ],
+      "date": "2026-12-20T23:29:32Z",
+      "size": "119 Mo"
     }
   ],
   "upcoming": []
