@@ -23,7 +23,7 @@ const partage = require('../partage');
 
 // --- Jeu exporté par un éditeur (avec le SDK)
 process.env.APPDATA = path.join(ROOT, 'appdata');
-const GAMES = path.join(ROOT, 'documents', 'Ednid Factory', 'Jeux');
+const GAMES = require('../plateforme').defaultDirs({ home: path.join(ROOT, 'home'), documents: path.join(ROOT, 'documents') }).games;
 const gameDir = path.join(GAMES, 'Mon-Fangame');
 fs.mkdirSync(path.join(gameDir, 'data'), { recursive: true });
 const SDK = path.join(__dirname, '..', 'sdk', 'ednid-game.js');
