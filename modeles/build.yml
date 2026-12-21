@@ -194,7 +194,11 @@ jobs:
 
   # ---------- Mac : bancs d'essai sur un vrai Mac ----------
   mac-essais:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-latest, macos-15-intel] # Apple Silicon et Intel
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -210,7 +214,11 @@ jobs:
 
   # ---------- Mac : construction, ouverture ----------
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-latest, macos-15-intel] # Apple Silicon et Intel
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -243,7 +251,8 @@ jobs:
 
       - name: Ouvrir le launcher construit
         run: |
-          cp -R 'dist/mac-arm64/Ednid Factory.app' /Applications/
+          D=dist/mac; [ "$(uname -m)" = arm64 ] && D=dist/mac-arm64
+          cp -R "$D/Ednid Factory.app" /Applications/
           open -a '/Applications/Ednid Factory.app'
           F="$HOME/Library/Application Support/Ednid Factory/presence.json"
           for i in $(seq 1 40); do [ -f "$F" ] && break; sleep 1; done
@@ -256,7 +265,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Ednid-Factory-Mac
+          name: ${{ matrix.machine == 'macos-latest' && 'Ednid-Factory-Mac' || 'Essai-Mac-Intel' }}
           path: |
             dist/*.dmg
             dist/*-mac-*.zip
