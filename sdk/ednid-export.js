@@ -37,14 +37,14 @@ const os = require('os');
 function defaultGamesDir() {
   // Même dossier par défaut que le launcher. S'il a été changé dans les paramètres
   // du launcher, on le lit dans library.json.
-  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const appData = process.env.APPDATA || path.join(os.homedir(), ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : ['AppData', 'Roaming']));
   for (const folder of ['Ednid Factory', 'ednid-factory']) {
     try {
       const lib = JSON.parse(fs.readFileSync(path.join(appData, folder, 'library.json'), 'utf8'));
       if (lib.gamesDir) return lib.gamesDir;
     } catch {}
   }
-  return path.join(os.homedir(), 'Documents', 'Ednid Factory', 'Jeux');
+  return path.join(os.homedir(), ...(process.platform === 'darwin' ? [] : ['Documents']), 'Ednid Factory', 'Jeux');
 }
 
 function slug(s) {

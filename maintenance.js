@@ -84,6 +84,16 @@ function describeExitCode(code, signal) {
 // ---------------------------------------------------------------------------
 const MANIFEST = '.ednid-manifest.json';
 
+// Liens symboliques (les .app en contiennent ; aucun dans les paquets Windows) : { chemin: cible }
+async function walkLinks(dir, base = dir, out = {}) {
+  for (const ent of await fsp.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isSymbolicLink()) out[path.relative(base, full).split(path.sep).join('/')] = await fsp.readlink(full);
+    else if (ent.isDirectory()) await walkLinks(full, base, out);
+  }
+  return out;
+}
+
 async function walk(dir, base = dir, out = []) {
   for (const ent of await fsp.readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, ent.name);
@@ -117,7 +127,8 @@ async function writeManifest(dir, meta = {}, known = null) {
       files[rel] = { size: (await fsp.stat(full)).size, sha256: await hashFile(full) };
     }
   }
-  const manifest = { ...meta, createdAt: new Date().toISOString(), files };
+  const links = process.platform === 'win32' ? {} : await walkLinks(dir);
+  const manifest = { ...meta, createdAt: new Date().toISOString(), files, ...(Object.keys(links).length ? { links } : {}) };
   await fsp.writeFile(path.join(dir, MANIFEST), JSON.stringify(manifest), 'utf8');
   return manifest;
 }
@@ -151,6 +162,11 @@ async function verifyDir(dir, manifest, onProgress) {
     if (!st || !st.isFile()) missing.push(rel);
     else if (st.size !== want.size || (await hashFile(full)) !== want.sha256) changed.push(rel);
     if (onProgress) onProgress(++i, names.length);
+  }
+  for (const [rel, target] of Object.entries(manifest.links || {})) {
+    const cur = await fsp.readlink(path.join(dir, ...rel.split('/'))).catch(() => null);
+    if (cur === null) missing.push(rel);
+    else if (cur !== target) changed.push(rel);
   }
   return { ok: !missing.length && !changed.length, missing, changed, total: names.length };
 }

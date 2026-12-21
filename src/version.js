@@ -75,6 +75,7 @@
   function updateTarget(app, installed, betaOn) {
     if (!installed) return null;
     const rel = effectiveRelease(app, betaOn);
+    if (!rel.download) return null; // pas (ou plus) publié pour ce système
     if (compare(rel.version, installed.version) <= 0) return null;
     if (rel.version === installed.skippedVersion) return null; // abandonnée par un retour en arrière
     return rel;

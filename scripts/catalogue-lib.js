@@ -81,6 +81,8 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const sha256 = await sha256Of(download, asset);
   // Paquet léger (modeles/release.yml) : seulement les fichiers modifiés depuis la version précédente
   const patch = await patchOf(cur, rel, asset);
+  // Version Mac de la même Release (job « mac » de modeles/release.yml), s'il y en a une
+  const mac = await macOf(cur, rel, asset, opts.name || entry.name);
   // date ET heure de publication (affichées dans la Boutique et les Actualités)
   const date = isoSeconds(rel.published_at || rel.created_at || new Date());
   const isBeta = !!opts.beta || V.isPrerelease(version);
@@ -91,6 +93,7 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
     entry.beta = { version, download, sha256, changelog: changelog || (entry.beta && entry.beta.changelog) || '', date };
     if (opts.media && opts.media.length) entry.beta.media = opts.media;
     if (patch) entry.beta.patch = patch;
+    if (mac) entry.beta.mac = mac;
     // la version normale garde son .exe ; seule la version de test change de nom
     if (newExe) entry.beta.executable = newExe;
   } else {
@@ -113,6 +116,7 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
     else if (changelog) delete entry.media; // captures de la version précédente : restées dans history
     if (patch) entry.patch = patch;
     else delete entry.patch;
+    if (mac) entry.mac = mac; // sinon la dernière version Mac publiée reste proposée
     if (newName) entry.name = newName;
     if (newExe) entry.executable = newExe;
     if (entry.beta && V.compare(entry.beta.version, version) <= 0) delete entry.beta; // la version normale l'a rattrapée
@@ -135,6 +139,24 @@ async function patchOf(cur, rel, fullAsset) {
   const from = re.exec(p.name)[1];
   const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(p.name)}`;
   return { from, download, sha256: await sha256Of(download, p), size: fmtMo(p.size || 0) };
+}
+
+/**
+ * Paquets Mac d'une Release : <Nom>-mac-arm64.zip (Apple Silicon) et <Nom>-mac-x64.zip (Intel),
+ * qui contiennent « <Nom du logiciel>.app ». null s'il n'y en a pas.
+ */
+async function macOf(cur, rel, fullAsset, name) {
+  const base = fullAsset.name.replace(/-win\.zip$/i, '');
+  const mac = { version: rel.tag_name.replace(/^v/, ''), executable: `${name}.app` };
+  let found = false;
+  for (const arch of ['arm64', 'x64']) {
+    const a = (rel.assets || []).find((x) => x.name === `${base}-mac-${arch}.zip`);
+    if (!a) continue;
+    const download = `https://github.com/${cur.owner}/${cur.repo}/releases/download/${rel.tag_name}/${encodeURIComponent(a.name)}`;
+    mac[arch] = { download, sha256: await sha256Of(download, a), size: fmtMo(a.size || 0) };
+    found = true;
+  }
+  return found ? mac : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -200,4 +222,4 @@ function addNews(newsFile, item) {
   return n;
 }
 
-module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews, patchOf, readNotes, resetNotes, NOTES_TEMPLATE };
+module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews, patchOf, macOf, readNotes, resetNotes, NOTES_TEMPLATE };

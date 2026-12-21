@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
 const { spawn } = require('child_process');
+const P = require('./plateforme');
 
 const MEDIA_DIR = path.join(app.getPath('userData'), 'media');
 
@@ -125,9 +126,20 @@ async function extractIcon(id, exePath) {
     }
   }
 
-  // Secours : icône système (32 px sous Windows)
+  // Mac : le fichier .icns du logiciel, converti par « sips » (fourni avec macOS)
+  const icns = process.platform === 'darwin' && P.isBundle(exePath) && P.bundleIcon(exePath);
+  if (icns) {
+    const done = await new Promise((resolve) => {
+      const p = spawn('/usr/bin/sips', ['-s', 'format', 'png', '-Z', '256', icns, '--out', out], { stdio: 'ignore' });
+      p.on('error', () => resolve(false));
+      p.on('close', (code) => resolve(code === 0));
+    });
+    if (done && !looksEmpty(nativeImage.createFromPath(out))) return out;
+  }
+
+  // Secours : icône système (32 px sous Windows ; « large » n'existe pas sur Mac)
   try {
-    const img = await app.getFileIcon(exePath, { size: 'large' });
+    const img = await app.getFileIcon(exePath, { size: process.platform === 'darwin' ? 'normal' : 'large' });
     if (!img.isEmpty()) {
       await fsp.writeFile(out, img.toPNG());
       return out;

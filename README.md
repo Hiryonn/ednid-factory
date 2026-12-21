@@ -53,6 +53,17 @@ Double-clique sur `creer-installateur.bat` : l'installateur arrive dans `dist`. 
 
 > Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » car l'installateur n'est pas signé : clique sur *Informations complémentaires* → *Exécuter quand même*.
 
+## Sur Mac
+
+GitHub construit aussi le launcher pour Mac (macOS 11 ou plus récent) : `Ednid-Factory-X.Y.Z-mac-arm64.dmg` (Apple Silicon) et `-mac-x64.dmg` (Intel). Ouvre le .dmg et glisse Ednid Factory dans Applications.
+
+- **Sans compte développeur Apple** (99 $ par an), macOS bloque la première ouverture : Réglages Système → Confidentialité et sécurité → *Ouvrir quand même*. Le launcher annonce ses mises à jour, mais il faut les télécharger et les glisser dans Applications à la main.
+- **Avec un compte**, ajoute les secrets décrits en haut de `.github/workflows/build.yml` : l'app est signée et notarisée, elle s'ouvre normalement et se met à jour toute seule.
+- Les logiciels vont dans `~/Applications/Ednid Factory` et les jeux dans `~/Ednid Factory/Jeux` (pas dans Documents, qu'iCloud peut synchroniser). Leurs mises à jour restent automatiques.
+- Pas de mises à jour légères ni de raccourcis bureau sur Mac. Les jeux exportés ou partagés en `.exe` ne s'y ouvrent pas.
+
+Ce qui change d'un système à l'autre est dans `plateforme.js`. Test : `node scripts/test-mac.js` (complet sur un Mac, en partie sous Windows).
+
 ## Profils et amis
 
 Le launcher utilise **le même compte et les mêmes amis que Midcord** (même projet Supabase).
@@ -248,6 +259,10 @@ Nécessite Node.js et Git (celui de GitHub Desktop convient). Si une étape éch
 
 Pour mettre seulement le catalogue à jour depuis une Release existante : `node scripts/maj-catalogue.js <id> [vX.Y.Z]` (une version `vX.Y.Z-beta.N` va dans `beta`).
 
+### Version Mac d'un logiciel
+
+Mets `MAC: 'oui'` en haut du `release.yml` du logiciel (copié de `modeles/release.yml`, logiciels Electron seulement). GitHub publie alors aussi `<Nom>-mac-arm64.zip` (Apple Silicon) et `<Nom>-mac-x64.zip` (Intel), et `publier-logiciel.bat` remplit le champ `mac` du catalogue. Si la construction Mac échoue, la version Windows sort quand même et les Mac gardent leur version précédente. Un logiciel sans champ `mac` apparaît « Pas encore sur Mac » dans la Boutique des Mac.
+
 ### Format d'une entrée de `catalog.json`
 
 ```json
@@ -277,6 +292,14 @@ Pour mettre seulement le catalogue à jour depuis une Release existante : `node 
 
   // Facultatif : mise à jour légère (rempli par publier-logiciel)
   "patch": { "from": "0.9.0", "download": "https://…/Ednid-Paint-patch-0.9.0.zip", "sha256": "…", "size": "4 Mo" },
+
+  // Facultatif : version Mac (rempli par publier-logiciel) ; ignorée par les launchers Windows
+  "mac": {
+    "version": "1.0.0",
+    "executable": "Ednid Paint.app",
+    "arm64": { "download": "https://…/Ednid-Paint-mac-arm64.zip", "sha256": "…", "size": "110 Mo" },
+    "x64": { "download": "https://…/Ednid-Paint-mac-x64.zip", "sha256": "…", "size": "115 Mo" }
+  },
 
   // Facultatif : version de test (remplie par publier-logiciel, choix « version de test »)
   "beta": {

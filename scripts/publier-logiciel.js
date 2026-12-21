@@ -84,7 +84,9 @@ function readApp() {
   const url = git(APP_DIR, ['remote', 'get-url', 'origin']).out;
   const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/i.exec(url);
   if (!m) fail(`Le dépôt n'est pas relié à GitHub (origin = ${url || 'aucun'}).`);
-  return { name, version, source, executable, owner: m[1], repo: m[2] };
+  // Job « mac » du workflow (modeles/release.yml), activé par MAC: 'oui'
+  const mac = /^\s*MAC:\s*['"]?oui['"]?\s*$/m.test(fs.readFileSync(wf, 'utf8'));
+  return { name, version, source, executable, mac, owner: m[1], repo: m[2] };
 }
 
 function findEntry(appInfo) {
@@ -183,6 +185,31 @@ async function waitForRelease(appInfo, tag, zipName) {
   }
   process.stdout.write('\n');
   fail(`La Release n'est pas arrivée après 30 minutes. Suivi : ${actions}\nQuand elle sera prête : node "${path.join(EF_DIR, 'scripts', 'maj-catalogue.js')}" <id> ${tag}`);
+}
+
+// Zips Mac : construits après le zip Windows. S'ils n'arrivent pas, la version Windows est publiée quand même.
+async function waitForMac(appInfo, tag, zipName) {
+  const { owner, repo } = appInfo;
+  const wanted = ['arm64', 'x64'].map((a) => zipName.replace(/-win\.zip$/, `-mac-${a}.zip`));
+  process.stdout.write('  Version Mac ');
+  for (let i = 0; i < 40; i++) {
+    try {
+      const rel = await ghApi(`/repos/${owner}/${repo}/releases/tags/${tag}`);
+      if (wanted.every((w) => ((rel && rel.assets) || []).some((a) => a.name === w && a.state === 'uploaded'))) {
+        process.stdout.write(c.g(' prête\n'));
+        return true;
+      }
+      const runs = i % 3 === 2 && (await ghApi(`/repos/${owner}/${repo}/actions/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=5`));
+      const run = runs && (runs.workflow_runs || []).find((r) => r.name === 'Release');
+      if (run && run.status === 'completed' && run.conclusion !== 'success') break;
+    } catch {
+      process.stdout.write(c.y(' ?'));
+    }
+    process.stdout.write('.');
+    await sleep(30000);
+  }
+  process.stdout.write(c.y(` absente : seule la version Windows est mise à jour.\n  Suivi : https://github.com/${owner}/${repo}/actions\n`));
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -286,6 +313,7 @@ async function main() {
     // 3. Attente de la Release
     console.log(`  [3/4] Attente de la Release ${tag}`);
     await waitForRelease(appInfo, tag, zipName);
+    if (appInfo.mac) await waitForMac(appInfo, tag, zipName);
 
     // 4. Catalogue
     console.log('  [4/4] Mise à jour du catalogue…');
