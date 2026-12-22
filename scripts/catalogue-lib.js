@@ -25,9 +25,13 @@ async function ghApi(path) {
   return res.json();
 }
 
-// Release (par tag, ou la dernière) et l'asset demandé
+// Release (par tag, ou la dernière) et l'asset demandé. Une Release n'est lue qu'une fois par
+// exécution : Windows, Mac Intel et Apple Silicon sont dans la même.
+const releases = new Map();
 async function findAsset({ owner, repo, tag, asset }) {
-  const rel = await ghApi(`/repos/${owner}/${repo}/releases/${tag ? `tags/${encodeURIComponent(tag)}` : 'latest'}`);
+  const url = `/repos/${owner}/${repo}/releases/${tag ? `tags/${encodeURIComponent(tag)}` : 'latest'}`;
+  if (!releases.has(url)) releases.set(url, ghApi(url));
+  const rel = await releases.get(url);
   if (!rel) return { rel: null, asset: null };
   return { rel, asset: (rel.assets || []).find((a) => a.name === asset) || null };
 }

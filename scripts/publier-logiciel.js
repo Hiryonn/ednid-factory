@@ -146,6 +146,12 @@ function writeVersion(appInfo, next) {
 // ---------------------------------------------------------------------------
 // Attente de la Release
 // ---------------------------------------------------------------------------
+// Fichier de Release déjà téléchargeable ? Hors API : l'API est limitée à 60 lectures par heure.
+async function assetReady({ owner, repo }, tag, name) {
+  const res = await fetch(`https://github.com/${owner}/${repo}/releases/download/${tag}/${encodeURIComponent(name)}`, { method: 'HEAD', redirect: 'manual' });
+  return res.status === 302 || res.status === 200;
+}
+
 async function waitForRelease(appInfo, tag, zipName) {
   const { owner, repo } = appInfo;
   const actions = `https://github.com/${owner}/${repo}/actions`;
@@ -156,13 +162,11 @@ async function waitForRelease(appInfo, tag, zipName) {
   await sleep(45000);
   while (Date.now() - start < LIMIT) {
     try {
-      const rel = await ghApi(`/repos/${owner}/${repo}/releases/tags/${tag}`);
-      const asset = rel && (rel.assets || []).find((a) => a.name === zipName);
-      if (asset && asset.state === 'uploaded') {
+      if (await assetReady(appInfo, tag, zipName)) {
         process.stdout.write(c.g(' prêt\n'));
         return;
       }
-      if (n % 3 === 0) {
+      if (n % 10 === 9) {
         const runs = await ghApi(`/repos/${owner}/${repo}/actions/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=5`);
         const run = runs && (runs.workflow_runs || []).find((r) => r.name === 'Release');
         if (run && run.status === 'completed' && run.conclusion !== 'success') {
@@ -194,12 +198,11 @@ async function waitForMac(appInfo, tag, zipName) {
   process.stdout.write('  Version Mac ');
   for (let i = 0; i < 40; i++) {
     try {
-      const rel = await ghApi(`/repos/${owner}/${repo}/releases/tags/${tag}`);
-      if (wanted.every((w) => ((rel && rel.assets) || []).some((a) => a.name === w && a.state === 'uploaded'))) {
+      if ((await Promise.all(wanted.map((w) => assetReady(appInfo, tag, w)))).every(Boolean)) {
         process.stdout.write(c.g(' prête\n'));
         return true;
       }
-      const runs = i % 3 === 2 && (await ghApi(`/repos/${owner}/${repo}/actions/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=5`));
+      const runs = i % 10 === 9 && (await ghApi(`/repos/${owner}/${repo}/actions/runs?branch=${encodeURIComponent(tag)}&event=push&per_page=5`));
       const run = runs && (runs.workflow_runs || []).find((r) => r.name === 'Release');
       if (run && run.status === 'completed' && run.conclusion !== 'success') break;
     } catch {
@@ -326,6 +329,12 @@ async function main() {
       git(APP_DIR, ['reset', '--soft', 'HEAD~1'], { allowFail: true });
       if (notes) fs.writeFileSync(notes.file, fs.readFileSync(notes.file, 'utf8') + '\n' + notes.text.replace(/https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/v[^/]+\//g, '') + '\n');
       fail(`L'envoi sur GitHub a échoué :\n${push.err}\nRien n'a été publié ; la nouvelle version reste préparée dans tes fichiers. Vérifie ta connexion à GitHub (GitHub Desktop) et relance.`);
+    }
+
+    // Publication groupée : le catalogue est mis à jour ensuite, en une fois, par maj-catalogue-lot.js
+    if (args.includes('--sans-catalogue')) {
+      console.log(`  Envoyé : ${entry.id} ${tag}`);
+      return;
     }
 
     // 3. Attente de la Release
