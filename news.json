@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-22T22:56:46Z",
+      "type": "update",
+      "app": "ednid-music",
+      "version": "1.5.1",
+      "title": "Spot-On 1.5.1",
+      "text": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows."
+    },
+    {
       "date": "2026-12-22T20:48:15Z",
       "type": "update",
       "app": "aniquizz",
@@ -311,14 +319,6 @@
       "version": "1.1.0",
       "title": "Ednid Sheets 1.1.0",
       "text": "Nouvelle icône, plus de 100 fonctions, plusieurs feuilles, mise en forme, tri et filtres, fichiers Excel (.xlsx)"
-    },
-    {
-      "date": "2026-12-10T20:43:37Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.4.0",
-      "title": "AniQuizz 1.4.0",
-      "text": "Expédition refaite façon Nexus d'AnimeMusicQuiz : stats, capacités, objets, bonus et malus d'AMQ, fragments, ateliers et places dans l'équipe"
     }
   ]
 }
