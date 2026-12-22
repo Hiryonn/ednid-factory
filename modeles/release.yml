@@ -265,6 +265,8 @@ jobs:
           NAME="$APP_NAME"
           [ -n "$NAME" ] || NAME=$(node -p "const p=require('./package.json');p.productName||p.name")
           BASE=$(printf '%s' "$NAME" | tr -s '[:space:]' '-')
+          # node_modules envoyé depuis Windows : programmes non exécutables sur Mac
+          rm -rf node_modules
           npm install
           for ARCH in arm64 x64; do
             rm -rf dist/mac dist/mac-arm64
