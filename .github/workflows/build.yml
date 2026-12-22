@@ -192,27 +192,8 @@ jobs:
           name: Ednid-Factory-Setup
           path: dist/publication/*
 
-  # ---------- Mac : bancs d'essai sur un vrai Mac ----------
-  mac-essais:
-    strategy:
-      fail-fast: false
-      matrix:
-        machine: [macos-latest, macos-15-intel] # Apple Silicon et Intel
-    runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - run: npm install
-
-      - name: Bancs d'essai
-        run: node scripts/bancs.js
-
-  # ---------- Mac : construction, ouverture ----------
+  # ---------- Mac : bancs d'essai sur un vrai Mac, construction, ouverture ----------
+  # Une seule tâche par machine : GitHub manque souvent de Mac Apple Silicon
   mac:
     strategy:
       fail-fast: false
@@ -228,6 +209,9 @@ jobs:
           node-version: 20
 
       - run: npm install
+
+      - name: Bancs d'essai
+        run: node scripts/bancs.js
 
       - name: Certificat Apple (s'il existe)
         env:
@@ -283,7 +267,7 @@ jobs:
   # La Release est créée par le job Windows : les fichiers Mac s'y ajoutent ensuite
   mac-publication:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, mac, mac-essais]
+    needs: [build, mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
