@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-22T18:18:12Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.13.0",
+      "title": "Ednid Factory 1.13.0",
+      "text": "## Ednid Factory arrive sur Mac\n\n- Le launcher existe maintenant **en version Mac**, pour les Mac Apple Silicon et Intel (macOS 11 ou plus récent).\n- Les logiciels arrivent **un par un** : en attendant, ils affichent « Pas encore sur Mac » dans la Boutique.\n- **Première ouverture sur Mac** : macOS la bloque. Va dans Réglages Système, Confidentialité et sécurité, puis clique sur « Ouvrir quand même ».\n- Sur Mac, les mises à jour du launcher se téléchargent à la main pour l'instant.\n\nRien ne change sous Windows."
+    },
+    {
       "date": "2026-12-20T23:29:32Z",
       "type": "update",
       "app": "banque-pokemon",
@@ -311,14 +319,6 @@
       "version": "1.10.0",
       "title": "Ednid Factory 1.10.0",
       "text": "## Créateurs, Atelier ouvert aux logiciels\n\n- Chaque logiciel affiche son **créateur** (« par Hiryonn ») sur sa page, avec un lien vers son profil GitHub.\n- L'**Atelier** est maintenant visible par tout le monde et accepte les **logiciels** en plus des jeux, avec le nom de leur créateur. Filtres *Jeux* / *Logiciels*.\n- Chaque publication dans l'Atelier est **vérifiée avant d'être visible** par tous. Tu vois où en est la tienne (en attente, acceptée ou refusée, avec la raison)."
-    },
-    {
-      "date": "2026-12-05T13:41:00Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.1.0",
-      "title": "AniQuizz 1.1.0",
-      "text": "Générique du jour, Expédition, une réponse par licence et succès de jeu"
     }
   ]
 }
