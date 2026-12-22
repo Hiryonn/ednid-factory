@@ -212,6 +212,24 @@ async function waitForMac(appInfo, tag, zipName) {
   return false;
 }
 
+// Plusieurs publications en même temps : une seule à la fois écrit dans le catalogue.
+const LOCK = path.join(EF_DIR, '.git', 'ednid-catalogue.verrou');
+async function lockCatalog() {
+  for (let i = 0; ; i++) {
+    try {
+      fs.mkdirSync(LOCK);
+      process.on('exit', () => fs.rmSync(LOCK, { recursive: true, force: true }));
+      return;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      // Verrou oublié par une publication interrompue
+      if (Date.now() - fs.statSync(LOCK, { throwIfNoEntry: false })?.mtimeMs > 15 * 60000) fs.rmSync(LOCK, { recursive: true, force: true });
+      if (i === 0) console.log("  Une autre publication met à jour le catalogue, j'attends…");
+      await sleep(3000);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 async function main() {
   console.log(c.b('\n  Ednid Factory — publier une version\n'));
@@ -317,6 +335,8 @@ async function main() {
 
     // 4. Catalogue
     console.log('  [4/4] Mise à jour du catalogue…');
+    await lockCatalog();
+    git(EF_DIR, ['pull', '--ff-only', '--quiet', 'origin', 'main'], { allowFail: true });
     // Logiciel renommé : le catalogue prend le nouveau nom et le nouveau .exe avec cette version
     const { entry: upd } = await updateEntry(CATALOG, entry.id, tag, changelog, { beta: isTest, name: appInfo.name, executable: appInfo.executable });
     // Actualité dans le launcher (les versions de test restent discrètes)
