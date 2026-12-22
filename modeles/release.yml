@@ -18,6 +18,10 @@
 # Construction    : electron-builder, sauf si le dépôt contient ednid-build.ps1
 #                   (ex. PhotoDraw en Go) : ce script doit remplir dist/win-unpacked.
 #
+# Version Mac (facultative) : mets MAC: 'oui' plus bas. GitHub construit alors aussi
+# <Nom>-mac-arm64.zip (Apple Silicon) et <Nom>-mac-x64.zip (Intel), après la version Windows.
+# Logiciels electron-builder seulement. Sans compte développeur Apple, la signature est locale.
+#
 # Signature SignPath (Smart App Control) : facultative. Elle s'active seule sur les tags
 # quand le dépôt a la variable SIGNPATH_ORGANIZATION_ID et le secret SIGNPATH_API_TOKEN
 # (Settings > Secrets and variables > Actions). Projet SignPath = nom du dépôt (ex. AniQuizz),
@@ -37,6 +41,8 @@ permissions:
 env:
   # À remplir seulement si le dépôt n'a pas de package.json (ex. APP_NAME: PhotoDraw)
   APP_NAME: ''
+  # 'oui' pour publier aussi la version Mac
+  MAC: 'non'
 
 jobs:
   release:
@@ -229,3 +235,72 @@ jobs:
             dist/*-patch-*.zip
           # 1.3.0-beta.1 : pré-version (le launcher ne la propose qu'aux testeurs)
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  # ---------- Version Mac ----------
+  # Un échec ici n'empêche pas la version Windows d'être publiée.
+  mac:
+    needs: release
+    runs-on: macos-15-intel # construit les deux versions ; GitHub manque souvent de Mac Apple Silicon
+    timeout-minutes: 45
+    steps:
+      - name: Version Mac activée ?
+        id: actif
+        run: echo "mac=$MAC" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.actif.outputs.mac == 'oui'
+
+      - uses: actions/setup-node@v4
+        if: steps.actif.outputs.mac == 'oui'
+        with:
+          node-version: 20
+
+      - name: Construire, signer et compresser
+        if: steps.actif.outputs.mac == 'oui'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          NAME="$APP_NAME"
+          [ -n "$NAME" ] || NAME=$(node -p "const p=require('./package.json');p.productName||p.name")
+          BASE=$(printf '%s' "$NAME" | tr -s '[:space:]' '-')
+          npm install
+          for ARCH in arm64 x64; do
+            rm -rf dist/mac dist/mac-arm64
+            npm_config_arch=$ARCH npx electron-builder --mac dir --$ARCH --publish never
+            APP=$(find dist -maxdepth 2 -name '*.app' -type d | head -1)
+            [ "$(basename "$APP")" = "$NAME.app" ] || { echo "::error::$NAME.app absent (trouvé : $APP)"; exit 1; }
+            # Signature locale : obligatoire pour ouvrir un logiciel sur Apple Silicon
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict "$APP"
+            ditto -c -k --keepParent "$APP" "dist/$BASE-mac-$ARCH.zip"
+            shasum -a 256 "dist/$BASE-mac-$ARCH.zip"
+          done
+
+      - name: Ouvrir le logiciel construit
+        if: steps.actif.outputs.mac == 'oui'
+        run: |
+          set -euo pipefail
+          NAME="$APP_NAME"
+          [ -n "$NAME" ] || NAME=$(node -p "const p=require('./package.json');p.productName||p.name")
+          BASE=$(printf '%s' "$NAME" | tr -s '[:space:]' '-')
+          ARCH=x64; [ "$(uname -m)" = arm64 ] && ARCH=arm64
+          ditto -x -k "dist/$BASE-mac-$ARCH.zip" "$RUNNER_TEMP/essai"
+          open -n "$RUNNER_TEMP/essai/$NAME.app"
+          sleep 15
+          # Toujours ouvert après 15 s, avec au moins une page affichée
+          pgrep -f "essai/$NAME.app/Contents/MacOS/" > /dev/null || { echo "::error::$NAME se ferme au démarrage"; exit 1; }
+          pgrep -f "essai/$NAME.app/.*--type=renderer" > /dev/null || { echo "::error::$NAME n'affiche aucune fenêtre"; exit 1; }
+          pkill -f "essai/$NAME.app/Contents/" || true
+
+      - uses: actions/upload-artifact@v4
+        if: steps.actif.outputs.mac == 'oui'
+        with:
+          name: version-mac
+          path: dist/*-mac-*.zip
+
+      - name: Ajouter à la Release
+        if: steps.actif.outputs.mac == 'oui' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/*-mac-*.zip --clobber

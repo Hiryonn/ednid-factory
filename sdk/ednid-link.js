@@ -35,7 +35,7 @@ const HEARTBEAT = 30 * 1000;
 function readPort() {
   const env = Number(process.env.EDNID_API_PORT);
   if (Number.isInteger(env) && env > 0) return env;
-  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const appData = process.env.APPDATA || path.join(os.homedir(), ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : ['AppData', 'Roaming']));
   for (const folder of ['Ednid Factory', 'ednid-factory']) {
     try {
       const j = JSON.parse(fs.readFileSync(path.join(appData, folder, 'presence.json'), 'utf8'));

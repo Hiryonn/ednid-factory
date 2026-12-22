@@ -6,7 +6,13 @@
 # - Tag v1.2.3 (créé par publier-mise-a-jour.bat) : une Release est publiée et tous les
 #   launchers installés se mettent à jour automatiquement.
 #
-# Signature : elle s'active toute seule dès que la variable SIGNPATH_ORGANIZATION_ID
+# Mac (job « mac ») : .dmg et .zip pour Apple Silicon et Intel, ajoutés à la même Release.
+# Sans compte développeur Apple la signature est locale : à la première ouverture, il faut passer
+# par Réglages Système > Confidentialité et sécurité > « Ouvrir quand même », et les mises à jour
+# se téléchargent à la main. Pour une vraie signature : secrets MAC_CERTIFICAT (.p12 en base64),
+# MAC_CERTIFICAT_MOT_DE_PASSE, APPLE_ID, APPLE_MOT_DE_PASSE_APP et APPLE_TEAM_ID.
+#
+# Signature Windows : elle s'active toute seule dès que la variable SIGNPATH_ORGANIZATION_ID
 # existe (Settings > Secrets and variables > Actions > Variables) avec le secret
 # SIGNPATH_API_TOKEN. Tant qu'elle n'existe pas, la publication se fait sans signature,
 # exactement comme avant.
@@ -16,7 +22,7 @@ name: Launcher Ednid Factory
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
     tags: ['v*']
   workflow_dispatch:
 
@@ -185,3 +191,91 @@ jobs:
         with:
           name: Ednid-Factory-Setup
           path: dist/publication/*
+
+  # ---------- Mac : bancs d'essai sur un vrai Mac, construction, ouverture ----------
+  # La Release prend les fichiers du Mac Intel, qui construit les deux versions : GitHub manque
+  # souvent de Mac Apple Silicon, et l'essai sur cette machine ne doit pas bloquer la publication.
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15-intel, macos-latest] # Intel et Apple Silicon
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+
+      - name: Bancs d'essai
+        run: node scripts/bancs.js
+
+      - name: Certificat Apple (s'il existe)
+        env:
+          CERT: ${{ secrets.MAC_CERTIFICAT }}
+          CERT_PASS: ${{ secrets.MAC_CERTIFICAT_MOT_DE_PASSE }}
+          ID: ${{ secrets.APPLE_ID }}
+          ID_PASS: ${{ secrets.APPLE_MOT_DE_PASSE_APP }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CERT" ]; then echo 'Pas de certificat : signature locale.'; echo 'CSC_IDENTITY_AUTO_DISCOVERY=false' >> "$GITHUB_ENV"; exit 0; fi
+          {
+            echo "CSC_LINK=$CERT"
+            echo "CSC_KEY_PASSWORD=$CERT_PASS"
+            echo "APPLE_ID=$ID"
+            echo "APPLE_APP_SPECIFIC_PASSWORD=$ID_PASS"
+            echo "APPLE_TEAM_ID=$TEAM"
+          } >> "$GITHUB_ENV"
+
+      # La création du .dmg (hdiutil) échoue parfois sans raison : trois essais
+      - name: Construire (Apple Silicon et Intel)
+        run: |
+          for i in 1 2 3; do
+            npm run dist:mac 2>&1 | tee "$RUNNER_TEMP/construction.log"
+            [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            echo "::warning title=construction, essai $i::$(tail -25 "$RUNNER_TEMP/construction.log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            sleep 10
+          done
+          exit 1
+
+      - name: Ouvrir le launcher construit
+        run: |
+          D=dist/mac; [ "$(uname -m)" = arm64 ] && D=dist/mac-arm64
+          cp -R "$D/Ednid Factory.app" /Applications/
+          open -a '/Applications/Ednid Factory.app'
+          F="$HOME/Library/Application Support/Ednid Factory/presence.json"
+          for i in $(seq 1 40); do [ -f "$F" ] && break; sleep 1; done
+          screencapture -x dist/launcher-mac.png || true
+          [ -f "$F" ] || { echo '::error::Le launcher ne démarre pas'; exit 1; }
+          cat "$F"
+          pgrep -fl 'Ednid Factory.app/Contents/MacOS'
+          osascript -e 'quit app "Ednid Factory"' || pkill -f 'Ednid Factory.app/Contents/MacOS'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.machine == 'macos-15-intel' && 'Ednid-Factory-Mac' || 'Essai-Mac-Apple-Silicon' }}
+          path: |
+            dist/*.dmg
+            dist/*-mac-*.zip
+            dist/latest-mac.yml
+            dist/launcher-mac.png
+
+  # La Release est créée par le job Windows : les fichiers Mac s'y ajoutent ensuite
+  mac-publication:
+    # « always » : lancé même si l'essai Apple Silicon a échoué ou n'a pas trouvé de machine
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'
+    needs: [build, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ednid-Factory-Mac
+          path: mac
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" mac/*.dmg mac/*-mac-*.zip mac/latest-mac.yml --clobber --repo "$GITHUB_REPOSITORY"

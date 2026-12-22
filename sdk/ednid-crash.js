@@ -85,7 +85,7 @@ function osLabel() {
 }
 
 function appData() {
-  return process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  return process.env.APPDATA || path.join(os.homedir(), ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : ['AppData', 'Roaming']));
 }
 
 // Dossier du launcher (celui qui a presence.json), « Ednid Factory » par défaut

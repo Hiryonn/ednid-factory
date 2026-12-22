@@ -15,6 +15,7 @@
     "start": "electron .",
     "sdk": "node scripts/sync-sdk.js",
     "dist": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --arm64 --x64 --publish never",
     "release": "electron-builder --win --x64 --publish always"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "files": [
       "main.js",
       "media.js",
+      "plateforme.js",
       "maintenance.js",
       "local-api.js",
       "partage.js",
@@ -68,6 +70,27 @@
       ],
       "icon": "build/icon.ico",
       "artifactName": "Ednid-Factory-Setup-${version}.${ext}"
+    },
+    "afterPack": "scripts/signature-mac.js",
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "Ednid-Factory-${version}-mac-${arch}.${ext}",
+      "protocols": [
+        {
+          "name": "Jeux Ednid Factory",
+          "schemes": [
+            "ednidfactory"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Ednid Factory ${version}"
     },
     "nsis": {
       "oneClick": false,

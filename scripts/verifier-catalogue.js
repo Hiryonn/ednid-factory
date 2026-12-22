@@ -107,9 +107,28 @@ function checkPatch(p, version, where, line) {
   else if (version && r.tag !== `v${version}`) err(`Entrée ${where} : patch.download pointe vers ${r.tag} alors que la version est ${version}`, line);
 }
 
+// Version Mac : { version, executable: "Nom.app", arm64: { download, sha256, size }, x64: { … } }
+function checkMac(m, where, line) {
+  if (m === undefined) return;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return err(`Entrée ${where} : mac doit être un objet`, line);
+  if (!V.ANY.test(String(m.version || ''))) err(`Entrée ${where} : mac.version « ${m.version} » incorrecte`, line);
+  if (!/^[^\\/]+\.app$/.test(String(m.executable || ''))) err(`Entrée ${where} : mac.executable doit être un nom « Nom.app » (sans dossier)`, line);
+  if (!m.arm64 && !m.x64) err(`Entrée ${where} : mac doit contenir arm64 et/ou x64`, line);
+  for (const arch of ['arm64', 'x64']) {
+    const p = m[arch];
+    if (p === undefined) continue;
+    if (!p || typeof p !== 'object') { err(`Entrée ${where} : mac.${arch} doit être un objet`, line); continue; }
+    if (!/^[a-f0-9]{64}$/.test(String(p.sha256 || ''))) err(`Entrée ${where} : mac.${arch}.sha256 doit faire 64 caractères hexadécimaux`, line);
+    const r = parseReleaseUrl(p.download);
+    if (!r || r.latest || !/\.zip$/i.test(p.download)) err(`Entrée ${where} : mac.${arch}.download doit être un .zip d'une Release GitHub`, line);
+    else if (r.tag !== `v${m.version}`) err(`Entrée ${where} : mac.${arch}.download pointe vers ${r.tag} alors que mac.version est ${m.version}`, line);
+  }
+}
+
 function checkExtras(a, where, line) {
   checkMedia(a.media, `Entrée ${where}`, line);
   checkPatch(a.patch, a.version, where, line);
+  checkMac(a.mac, where, line);
   for (const k of ['tagline', 'description', 'changelog', 'size', 'diskSpace']) {
     if (a[k] !== undefined && typeof a[k] !== 'string') err(`Entrée ${where} : « ${k} » doit être un texte`, line);
   }
@@ -153,6 +172,7 @@ function checkExtras(a, where, line) {
     if (b.date !== undefined && !isDate(b.date)) err(`Entrée ${where} : beta.date incorrecte`, line);
     checkMedia(b.media, `Entrée ${where} : beta`, line);
     checkPatch(b.patch, b.version, `${where} (version de test)`, line);
+    checkMac(b.mac, `${where} (version de test)`, line);
   }
 }
 
@@ -213,6 +233,9 @@ async function checkOnline(apps) {
     // Paquets légers : même contrôle (lien qui répond, empreinte identique)
     if (a.patch && typeof a.patch === 'object') targets.push({ a, i, label: ` (mise à jour légère depuis ${a.patch.from})`, version: a.version, download: a.patch.download, sha256: a.patch.sha256 });
     if (a.beta && a.beta.patch && typeof a.beta.patch === 'object') targets.push({ a, i, label: ` (version de test, légère depuis ${a.beta.patch.from})`, version: a.beta.version, download: a.beta.patch.download, sha256: a.beta.patch.sha256 });
+    for (const [m, label] of [[a.mac, ''], [a.beta && a.beta.mac, 'version de test, ']]) {
+      for (const arch of ['arm64', 'x64']) if (m && m[arch]) targets.push({ a, i, label: ` (${label}Mac ${arch})`, version: m.version, download: m[arch].download, sha256: m[arch].sha256 });
+    }
   });
   await Promise.all(
     targets.map(async (t) => {

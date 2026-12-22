@@ -393,9 +393,10 @@ async function newestMtime(dir) {
 function resolveSaveDir(spec, gameDir, env = process.env, documents = null) {
   if (typeof spec !== 'string' || !spec.trim()) return null;
   const home = env.USERPROFILE || env.HOME || '';
+  const mac = process.platform === 'darwin' ? path.join(home, 'Library', 'Application Support') : null;
   const roots = {
-    APPDATA: env.APPDATA || path.join(home, 'AppData', 'Roaming'),
-    LOCALAPPDATA: env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'),
+    APPDATA: env.APPDATA || mac || path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: env.LOCALAPPDATA || mac || path.join(home, 'AppData', 'Local'),
     USERPROFILE: home,
     DOCUMENTS: documents || path.join(home, 'Documents'),
   };

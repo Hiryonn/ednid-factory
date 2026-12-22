@@ -38,6 +38,8 @@ const esc = (s) =>
 // Données
 // ---------------------------------------------------------------------------
 const cmpVersion = (a, b) => Ver.compare(a, b);
+const isMac = () => ui.state?.platform === 'darwin';
+const atBoot = () => (isMac() ? 'à l\'ouverture de session du Mac' : 'au démarrage de Windows');
 
 /** Fusionne catalogue, jeux exportés et ajouts manuels en une seule liste. */
 function allEntries() {
@@ -88,6 +90,7 @@ function allEntries() {
       ...x,
       kind: x.kind === 'software' ? 'software' : 'game',
       source: 'shared',
+      unavailable: s.platform === 'darwin' && /\.exe$/i.test(x.executable || ''), // programme Windows
       installed: !!inst,
       installedVersion: inst?.version,
       installedSize: inst?.installedSize || 0,
@@ -720,6 +723,7 @@ function actionButton(e) {
       ? `<button class="btn wish on" data-act="wish" title="Retirer de ta liste de souhaits">♥ Dans ta liste de souhaits</button>`
       : `<button class="btn wish" data-act="wish" title="Tu seras prévenu dès sa sortie">♡ Ajouter à ma liste de souhaits</button>`;
   }
+  if (!e.installed && e.unavailable) return `<button class="btn install" disabled title="La version Mac n'est pas encore publiée">Pas encore sur Mac</button>`;
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
   if (e.hasUpdate) return `<button class="btn update" data-act="install" ${e.pending ? 'title="Déjà téléchargée : installation immédiate"' : ''}>Mettre à jour${e.isBeta ? ' (test)' : ''}</button>`;
   if (e.needsRepair) {
@@ -936,11 +940,12 @@ function updatesCard(e) {
 function launchCard(e) {
   if (!e.installed) return '';
   const win = ui.state.platform === 'win32';
+  const boot = win || isMac();
   return `<div class="card"><h3>Lancement</h3>
     <form data-sform="launch-${esc(e.id)}" class="launch-form">
       <label class="field" for="launchArgs">Options de lancement</label>
       <div class="row"><input class="input" id="launchArgs" name="args" value="${esc(e.launchArgs)}" spellcheck="false"
-          placeholder='ex. --projet "C:\Projets\mon-jeu"' />
+          placeholder='ex. --projet "${isMac() ? '/Users/moi/mon-jeu' : 'C:\\Projets\\mon-jeu'}"' />
         <button class="mini-btn" type="button" data-act="args-file" title="Ajouter le chemin d'un fichier">📄 Fichier…</button></div>
       <p class="muted small">Ajoutées à chaque lancement, depuis le launcher ou le raccourci. Entrée pour enregistrer.</p>
     </form>
@@ -966,8 +971,8 @@ function launchCard(e) {
         : ''
     }
     <label class="toggle" style="margin-top:12px">
-      <input type="checkbox" data-pref="startup" ${e.startup ? 'checked' : ''} ${win ? '' : 'disabled'} />
-      <span>Lancer ${esc(e.name)} au démarrage de Windows</span>
+      <input type="checkbox" data-pref="startup" ${e.startup ? 'checked' : ''} ${boot ? '' : 'disabled'} />
+      <span>Lancer ${esc(e.name)} ${atBoot()}</span>
     </label>
   </div>`;
 }
@@ -1114,7 +1119,7 @@ function renderDetail(e) {
   const b = ui.blocked[e.id];
   const errorLine = b
     ? `<div class="blocked-box">
-         <span>⚠ <b>${esc(b.names.join(', '))}</b> est encore ouvert (peut-être réduit dans la zone de notification, près de l'horloge).
+         <span>⚠ <b>${esc(b.names.join(', '))}</b> est encore ouvert${isMac() ? '' : " (peut-être réduit dans la zone de notification, près de l'horloge)"}.
          Il faut le fermer pour ${{ uninstall: 'le désinstaller', repair: 'le réparer', rollback: 'revenir à la version précédente' }[b.action] || 'le mettre à jour'}.</span>
          <button class="mini-btn ok" data-act="force-${b.action}">Fermer et continuer</button>
          <button class="mini-btn" data-act="unblock">Annuler</button>
@@ -1230,7 +1235,7 @@ function tile(e) {
       ? '<span class="badge upd">Mise à jour</span>'
       : e.installed
       ? '<span class="badge ok">Installé</span>'
-      : `<span class="badge">${esc(e.size || 'Gratuit')}</span>`;
+      : `<span class="badge">${esc(e.unavailable ? 'Pas encore sur Mac' : e.size || 'Gratuit')}</span>`;
   const left = e.source === 'upcoming' ? esc(expectedText(e)) : `v${esc(e.version || '?')}`;
   const shot = !e.banner && shotsOf(e)[0];
   return `
@@ -1467,7 +1472,7 @@ function crashToggleHtml() {
   return `<div class="priv-title" style="margin-top:0">Rapports de plantage</div>
     <label class="toggle"><input type="checkbox" id="optCrashReports" ${on ? 'checked' : ''} />
       <span>Envoyer un rapport anonyme quand un logiciel ou le launcher plante</span></label>
-    <p class="muted small">Le rapport contient seulement le nom et la version du logiciel, le message d'erreur, l'endroit du code où elle s'est produite et la version de Windows : de quoi corriger le problème sans attendre qu'on nous le signale. Jamais ton compte, ton nom ni tes fichiers (les dossiers de ton PC sont effacés du rapport avant l'envoi).</p>`;
+    <p class="muted small">Le rapport contient seulement le nom et la version du logiciel, le message d'erreur, l'endroit du code où elle s'est produite et la version de ${isMac() ? 'macOS' : 'Windows'} : de quoi corriger le problème sans attendre qu'on nous le signale. Jamais ton compte, ton nom ni tes fichiers (les dossiers de ton PC sont effacés du rapport avant l'envoi).</p>`;
 }
 
 function renderSettings() {
@@ -1484,14 +1489,14 @@ function renderSettings() {
         </label>
       </div>
       ${
-        s.platform === 'win32'
+        s.platform === 'win32' || isMac()
           ? `<div class="card">
         <h3>Démarrage</h3>
         <label class="toggle">
           <input type="checkbox" id="optLaunchAtStartup" ${s.settings?.launchAtStartup ? 'checked' : ''} />
-          <span>Lancer Ednid Factory au démarrage de Windows</span>
+          <span>Lancer Ednid Factory ${atBoot()}</span>
         </label>
-        <p class="muted small">Il s'ouvre réduit dans la barre des tâches. Il démarre aussi avec Windows si un logiciel doit se lancer au démarrage (case sur la page du logiciel).</p>
+        <p class="muted small">Il s'ouvre réduit dans ${isMac() ? 'le Dock' : 'la barre des tâches'}. Il démarre aussi tout seul si un logiciel doit se lancer au démarrage (case sur la page du logiciel).</p>
       </div>`
           : ''
       }
@@ -1574,6 +1579,8 @@ function renderSettings() {
         <div class="row"><span style="flex:1">Version ${esc(s.appVersion)} — ${esc(updateText(s.update))}</span>
           ${s.update?.status === 'ready'
             ? '<button class="secondary" data-act="update-install">Redémarrer et mettre à jour</button>'
+            : s.update?.status === 'manual'
+            ? '<button class="secondary" data-act="update-install">Télécharger la mise à jour</button>'
             : '<button class="secondary" data-act="update-check">Rechercher une mise à jour</button>'}
         </div>
         ${hasAccueil() ? '<div class="row" style="margin-top:10px"><span style="flex:1">Écran de premier lancement : compte, packs de logiciels et apparence</span><button class="secondary" data-act="onboarding">Revoir</button></div>' : ''}
@@ -1597,6 +1604,7 @@ function updateText(u) {
     uptodate: 'à jour',
     downloading: `téléchargement de la version ${u.version || ''} (${u.percent || 0} %)`,
     ready: `version ${u.version} prête à être installée`,
+    manual: `la version ${u.version} est disponible : télécharge-la, puis glisse-la dans Applications pour remplacer l'ancienne`,
     error: 'impossible de vérifier les mises à jour' + (u.error ? ` (${u.error})` : ''),
   }[u.status] || '';
 }
@@ -1606,6 +1614,9 @@ function renderUpdateBar() {
   const bar = $('#updateBar');
   if (u.status === 'ready') {
     bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est prête. <button data-act="update-install">Redémarrer maintenant</button>`;
+    bar.classList.remove('hidden-bar');
+  } else if (u.status === 'manual') {
+    bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est disponible. <button data-act="update-install">Télécharger</button>`;
     bar.classList.remove('hidden-bar');
   } else if (u.status === 'downloading') {
     bar.innerHTML = `⬇️ Téléchargement de la mise à jour ${esc(u.version || '')}… ${u.percent || 0} %`;
@@ -2199,7 +2210,7 @@ document.addEventListener('change', async (ev) => {
     await api.setAppPref(ui.selected, t.dataset.pref, value);
     if (t.dataset.pref === 'startup') {
       const e = byId(ui.selected);
-      toast(value ? `${e?.name} se lancera au démarrage de Windows.` : `${e?.name} ne se lancera plus au démarrage de Windows.`);
+      toast(value ? `${e?.name} se lancera ${atBoot()}.` : `${e?.name} ne se lancera plus ${atBoot()}.`);
     }
     if (t.dataset.pref === 'beta') {
       const e = byId(ui.selected);

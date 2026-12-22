@@ -22,6 +22,7 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { pathToFileURL } = require('url');
 const media = require('./media');
+const P = require('./plateforme');
 const maintenance = require('./maintenance');
 const { createLocalApi } = require('./local-api');
 const V = require('./src/version');
@@ -48,10 +49,14 @@ const CRASH_DIR = path.join(USER_DIR, 'crashes');
 let crashReporter = null;
 crash.install({ app: 'ednid-factory', electron, dir: CRASH_DIR, notify: () => crashReporter && crashReporter.flushSoon() });
 const STATE_FILE = path.join(USER_DIR, 'library.json');
-const DEFAULT_INSTALL_DIR = path.join(app.getPath('documents'), 'Ednid Factory', 'Logiciels');
+const IS_MAC = process.platform === 'darwin';
+const DEFAULT_DIRS = P.defaultDirs({ home: app.getPath('home'), documents: app.getPath('documents') });
+const DEFAULT_INSTALL_DIR = DEFAULT_DIRS.install;
+// Processeur du Mac (même si le launcher Intel tourne par Rosetta sur Apple Silicon)
+const MAC_ARCH = app.runningUnderARM64Translation ? 'arm64' : process.arch;
 // Dossier où tes éditeurs (Fire Emblem, Pokémon…) exportent les jeux.
 // Chaque jeu = un sous-dossier contenant un fichier ednid-game.json.
-const DEFAULT_GAMES_DIR = path.join(app.getPath('documents'), 'Ednid Factory', 'Jeux');
+const DEFAULT_GAMES_DIR = DEFAULT_DIRS.games;
 const GAME_MANIFEST = 'ednid-game.json';
 // Application OAuth GitHub d'Ednid Factory (connexion « device flow », sans secret).
 // Créée sur github.com > Settings > Developer settings > OAuth Apps (« Enable Device Flow » coché).
@@ -64,7 +69,7 @@ let mainWindow = null;
 const PROTOCOL = 'ednid-factory';
 const PRESENCE_FILE = path.join(USER_DIR, 'presence.json');
 // Nécessaire pour que Windows affiche les notifications sous le nom « Ednid Factory »
-app.setAppUserModelId('com.ednidfactory.launcher');
+if (process.platform === 'win32') app.setAppUserModelId('com.ednidfactory.launcher');
 
 // Un seul launcher à la fois : un deuxième lancement réaffiche la fenêtre existante.
 // Sans ça, deux copies se marchaient dessus (nettoyage d'une installation en cours,
@@ -81,6 +86,7 @@ const startup = {
   share: partage.shareFromArgv(process.argv),
 };
 let ready = false; // état chargé
+let quitting = false; // Mac : fermer la fenêtre la cache, sauf quand on quitte vraiment
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -99,6 +105,14 @@ if (!gotLock) {
     handleLink(linkInArgs(argv)); // lien ednid-factory:// (Midcord, notification)
   });
 }
+// Mac : les liens n'arrivent pas dans la ligne de commande mais par cet événement (parfois avant « ready »)
+app.on('open-url', (ev, url) => {
+  ev.preventDefault();
+  const link = partage.shareFromArgv([url]);
+  if (!link) return handleLink(url);
+  if (ready) openShareLink(link);
+  else startup.share = link;
+});
 const running = new Map(); // id -> { proc, startedAt }
 const downloads = new Map(); // id -> AbortController
 
@@ -279,7 +293,7 @@ let catalogOnline = null; // dernier résultat : true (en ligne) / false (hors l
  */
 async function getCatalog(opts = {}) {
   const pack = (source, data, at, extra = {}) => {
-    const apps = data.apps || [];
+    const apps = P.forPlatform(data.apps || [], process.platform, MAC_ARCH); // Mac : paquets « mac » du catalogue
     return { source, apps, upcoming: upcomingOf(data, apps), at, ...extra };
   };
   let error = null;
@@ -671,8 +685,9 @@ function run(cmd, args) {
 
 async function extractZip(zipPath, destDir) {
   // tar (bsdtar) est fourni avec Windows 10/11 et sait décompresser les .zip.
-  // Secours : PowerShell sous Windows, unzip ailleurs.
+  // Secours : PowerShell sous Windows, unzip ailleurs. Mac : ditto garde les liens et les droits des .app.
   const attempts = [['tar', ['-xf', zipPath, '-C', destDir]]];
+  if (IS_MAC) attempts.unshift(['/usr/bin/ditto', ['-x', '-k', zipPath, destDir]]);
   if (process.platform === 'win32') {
     attempts.push([
       'powershell.exe',
@@ -740,6 +755,8 @@ async function removeDir(dir) {
       }
     }
   }
+  // Mac : même raison que « rd » sous Windows, Electron ne doit pas ouvrir les .asar à supprimer
+  if (IS_MAC) return run('/bin/rm', ['-rf', path.resolve(dir)]);
   return fsp.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }
 
@@ -783,6 +800,7 @@ async function renameWithRetry(from, to, tries = 12) {
 
 // Processus dont l'exécutable se trouve dans dir (ex. Midcord caché dans la zone de notification)
 function processesIn(dir) {
+  if (IS_MAC) return P.listMacProcesses().then((list) => P.processesUnder(list, path.resolve(dir)));
   if (process.platform !== 'win32' || !fs.existsSync(dir)) return Promise.resolve([]);
   const ps =
     "$d = $env:EDNID_DIR.TrimEnd('\\') + '\\'; " +
@@ -809,6 +827,7 @@ function processesIn(dir) {
 }
 
 async function stopProcesses(list) {
+  if (IS_MAC) return P.stopMacProcesses(list);
   for (const { pid } of list) {
     await new Promise((r) => {
       const p = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
@@ -834,6 +853,7 @@ async function ensureClosed(id, dir, closeRunning) {
 
 function friendlyFsError(e, label) {
   if (['EBUSY', 'ENOTEMPTY', 'EPERM', 'EACCES'].includes(e && e.code)) {
+    if (IS_MAC) return `macOS empêche de modifier les fichiers de ${label}. Ferme ${label}, vérifie que tu as le droit d'écrire dans le dossier d'installation, puis réessaie. (${e.code})`;
     return `Des fichiers de ${label} sont encore utilisés. Ferme ${label} (y compris dans la zone de notification, près de l'horloge), puis réessaie.`;
   }
   return (e && e.message) || String(e);
@@ -1211,6 +1231,12 @@ async function repairApp(appInfo, opts = {}) {
     return { ok: true, intact: true, total: check.total };
   }
   const broken = [...check.missing, ...check.changed];
+  if (IS_MAC && P.isBundle(cur.executable)) {
+    // Un .app est signé en bloc : remplacer un fichier sur place le rendrait impossible à ouvrir
+    logEvent(id, { level: 'warn', type: 'repair', version: cur.version, message: `${broken.length} fichier(s) manquant(s) ou abîmé(s) : réinstallation complète` });
+    const r = await installApp({ ...appInfo, download: cur.download, sha256: cur.sha256, version: cur.version, executable: cur.executable, patch: null, closeRunning: true });
+    return r.ok ? { ok: true, repaired: broken.length, total: check.total } : r;
+  }
   const work = path.join(state.installDir, `${id}.new-${Date.now()}`);
   let got = null;
   try {
@@ -1586,6 +1612,7 @@ function readCommand(cmd, args, timeout = 5000) {
 
 // Message clair (en français) sur la raison probable du refus de Windows
 async function explainLaunchFailure(id, exe, err) {
+  if (IS_MAC) return P.explainMacFailure(exe, err, { repairable: !!state.installed[id] });
   const code = (err && err.code) || 'UNKNOWN';
   const name = path.basename(exe);
   const repair = state.installed[id] ? ' puis clique sur « 🔧 Réparer »' : '';
@@ -1622,8 +1649,9 @@ async function explainLaunchFailure(id, exe, err) {
 
 // Lance le .exe ; si Windows refuse, réessaie par l'Explorateur puis explique pourquoi
 async function startExecutable(id, exe, args, env) {
-  const first = await spawnDetached(exe, args, env);
+  const first = IS_MAC && P.isBundle(exe) ? await P.openBundle(exe, args, env) : await spawnDetached(exe, args, env);
   if (first.proc) return first;
+  if (first.done) return { viaShell: true }; // déjà refermé (instance déjà ouverte réaffichée)
   const version = state.installed[id]?.version;
   logEvent(id, { level: 'warn', type: 'launch', version, message: `Lancement direct refusé : ${first.error.message}` });
   if (await startViaShell(exe, args, env)) return { viaShell: true };
@@ -1631,7 +1659,7 @@ async function startExecutable(id, exe, args, env) {
   logEvent(id, { level: 'error', type: 'launch', version, message: error });
   // Rapport de plantage : le code (« spawn UNKNOWN ») sert à regrouper, l'explication sans les dossiers
   crash.report(
-    { message: `Lancement refusé par Windows : ${first.error.code ? `${first.error.syscall || 'spawn'} ${first.error.code}` : first.error.message}` },
+    { message: `Lancement refusé par ${IS_MAC ? 'macOS' : 'Windows'} : ${first.error.code ? `${first.error.syscall || 'spawn'} ${first.error.code}` : first.error.message}` },
     { app: id, version: version || '', kind: 'launch', stack: error.replace(/[A-Za-z]:\\[^«»"]*?(?=[»"]|\s*\)|,|$)/g, '<dossier>') }
   );
   return { error };
@@ -1657,7 +1685,8 @@ async function launchApp(id, extraArgs = []) {
   const dataDir = gameDataDir(id);
   await fsp.mkdir(dataDir, { recursive: true }).catch(() => {});
   const saveDir = saveDirOf(id);
-  const env = { ...process.env, EDNID_GAME_ID: id, EDNID_DATA_DIR: dataDir, ...(saveDir ? { EDNID_SAVE_DIR: saveDir } : {}), ...linkEnv(id) };
+  // Mac : APPDATA n'existe pas, mais le SDK des logiciels s'en sert pour trouver le dossier du launcher
+  const env = { ...process.env, ...(IS_MAC ? { APPDATA: app.getPath('appData') } : {}), EDNID_GAME_ID: id, EDNID_DATA_DIR: dataDir, ...(saveDir ? { EDNID_SAVE_DIR: saveDir } : {}), ...linkEnv(id) };
   if (!exe) {
     return { ok: false, error: "Ce logiciel n'est pas installé." };
   }
@@ -1704,7 +1733,7 @@ async function launchApp(id, extraArgs = []) {
       send('app-crash', { id, message });
       crash.report({ message: `Fermé avec une erreur : ${maintenance.describeExitCode(code, signal)}` }, { app: id, version: state.installed[id]?.version || '', kind: 'exit' });
     }
-    // Sous Windows, le temps est compté par le suivi des processus (voir plus bas).
+    // Sous Windows et Mac, le temps est compté par le suivi des processus (voir plus bas).
     if (!TRACKER_ON) {
       const seconds = Math.round((Date.now() - startedAt) / 1000);
       const entry = statsEntry(id);
@@ -1728,18 +1757,19 @@ async function launchApp(id, extraArgs = []) {
 }
 
 // ---------------------------------------------------------------------------
-// Suivi du temps d'utilisation par les processus (Windows)
+// Suivi du temps d'utilisation par les processus (Windows et Mac)
 // ---------------------------------------------------------------------------
 // Toutes les 20 s, on regarde quels programmes des dossiers du launcher tournent
 // et on ajoute le temps écoulé. Ça marche même si le logiciel a été lancé hors du
 // launcher, s'il reste dans la zone de notification, ou si le launcher redémarre.
-const TRACKER_ON = process.platform === 'win32';
+const TRACKER_ON = process.platform === 'win32' || IS_MAC;
 const TRACK_EVERY = 20 * 1000;
 const live = new Set(); // ids des logiciels en cours d'utilisation
 let lastTick = 0;
 let ticking = false;
 
 function listProcesses() {
+  if (IS_MAC) return P.listMacProcesses().then((l) => l && l.map((p) => p.path.toLowerCase()));
   const ps =
     'Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath } | ' +
     'Select-Object -ExpandProperty ExecutablePath | ConvertTo-Json -Compress';
@@ -1768,7 +1798,8 @@ function trackedTargets() {
   for (const [id, info] of Object.entries(state.installed)) if (info.path) out.push({ id, prefix: dir(info.path) });
   for (const g of exportedGames) if (g.folder) out.push({ id: g.id, prefix: dir(g.folder) });
   for (const c of state.custom) {
-    if (c.executable) out.push({ id: c.id, exact: [path.resolve(c.executable).toLowerCase(), String(c.executable).toLowerCase()] });
+    if (c.executable && P.isBundle(c.executable)) out.push({ id: c.id, prefix: dir(c.executable) });
+    else if (c.executable) out.push({ id: c.id, exact: [path.resolve(c.executable).toLowerCase(), String(c.executable).toLowerCase()] });
   }
   return out;
 }
@@ -2126,9 +2157,33 @@ function setUpdate(patch) {
   send('updater', updateState);
 }
 
-function setupUpdater() {
+// Mac sans compte développeur Apple : macOS refuse d'installer la mise à jour tout seul.
+// On regarde si une version plus récente existe, et le bouton ouvre son téléchargement.
+const REPO_URL = 'https://github.com/Hiryonn/ednid-factory';
+async function checkManualUpdate() {
+  setUpdate({ status: 'checking', error: null });
+  try {
+    const res = await fetch(`${REPO_URL}/releases/latest/download/latest-mac.yml`, { cache: 'no-store', signal: AbortSignal.timeout(NET_TIMEOUT) });
+    if (res.status === 404) return setUpdate({ status: 'uptodate' }); // dernière version publiée sans paquet Mac
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const version = P.versionFromYml(await res.text());
+    if (!version) throw new Error('version illisible');
+    if (V.compare(version, app.getVersion()) > 0) setUpdate({ status: 'manual', version, url: P.launcherDmg(REPO_URL, version, MAC_ARCH) });
+    else setUpdate({ status: 'uptodate' });
+  } catch (e) {
+    setUpdate({ status: 'error', error: e.message });
+  }
+}
+
+async function setupUpdater() {
   if (!app.isPackaged) {
     updateState.status = 'dev'; // pas de mise à jour avec "npm start"
+    return;
+  }
+  if (IS_MAC && !(await P.signedByTeam(process.execPath))) {
+    updater = { checkForUpdates: checkManualUpdate };
+    setTimeout(checkManualUpdate, 3000);
+    setInterval(checkManualUpdate, 60 * 60 * 1000);
     return;
   }
   try {
@@ -2475,8 +2530,14 @@ async function removeShortcut(id) {
 
 // Ednid Factory démarre avec Windows si on l'a demandé, ou si un logiciel doit être lancé au démarrage
 function syncLoginItem() {
-  if (!app.isPackaged || process.platform !== 'win32' || !app.setLoginItemSettings) return;
+  if (!app.isPackaged || !(process.platform === 'win32' || IS_MAC) || !app.setLoginItemSettings) return;
   const anyApp = Object.values(state.appPrefs).some((p) => p && p.startup);
+  if (IS_MAC) {
+    // Seulement si ça change : macOS affiche une notification à chaque ajout
+    const openAtLogin = !!state.settings.launchAtStartup || anyApp;
+    if (app.getLoginItemSettings().openAtLogin !== openAtLogin) app.setLoginItemSettings({ openAtLogin });
+    return;
+  }
   app.setLoginItemSettings({
     openAtLogin: !!state.settings.launchAtStartup || anyApp,
     path: process.execPath,
@@ -2536,7 +2597,63 @@ function createWindow() {
       mainWindow.minimize();
     } else mainWindow.show();
   });
+  // Mac : la pastille rouge cache la fenêtre, le launcher reste dans le Dock (Cmd+Q pour quitter)
+  if (IS_MAC) {
+    mainWindow.on('close', (ev) => {
+      if (quitting) return;
+      ev.preventDefault();
+      mainWindow.hide();
+    });
+  }
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
+}
+
+// Mac : sans ce menu, copier, coller et Cmd+Q ne marcheraient pas (ou seraient en anglais)
+function setupMacMenu() {
+  if (!electron.Menu) return; // bancs d'essai hors Electron
+  const sep = { type: 'separator' };
+  electron.Menu.setApplicationMenu(
+    electron.Menu.buildFromTemplate([
+      {
+        label: 'Ednid Factory',
+        submenu: [
+          { role: 'about', label: 'À propos d\'Ednid Factory' }, sep,
+          { role: 'hide', label: 'Masquer Ednid Factory' }, { role: 'hideOthers', label: 'Masquer les autres' }, { role: 'unhide', label: 'Tout afficher' }, sep,
+          { role: 'quit', label: 'Quitter Ednid Factory' },
+        ],
+      },
+      {
+        label: 'Édition',
+        submenu: [
+          { role: 'undo', label: 'Annuler' }, { role: 'redo', label: 'Rétablir' }, sep,
+          { role: 'cut', label: 'Couper' }, { role: 'copy', label: 'Copier' }, { role: 'paste', label: 'Coller' }, { role: 'selectAll', label: 'Tout sélectionner' },
+        ],
+      },
+      { label: 'Présentation', submenu: [{ role: 'reload', label: 'Recharger' }, { role: 'toggleDevTools', label: 'Outils de développement' }, sep, { role: 'togglefullscreen', label: 'Plein écran' }] },
+      { role: 'windowMenu', label: 'Fenêtre', submenu: [{ role: 'minimize', label: 'Réduire' }, { role: 'zoom', label: 'Agrandir' }, { role: 'close', label: 'Fermer' }] },
+    ])
+  );
+}
+
+// Mac : ouvert depuis le .dmg ou Téléchargements, le launcher ne pourrait pas être mis à jour
+// ni démarrer avec le Mac. Renvoie true si l'app se relance depuis Applications.
+async function offerApplicationsFolder() {
+  if (!app.isPackaged || app.isInApplicationsFolder()) return false;
+  const { response } = await dialog.showMessageBox({
+    type: 'question',
+    message: 'Installer Ednid Factory dans Applications ?',
+    detail: 'Le launcher sera déplacé dans ton dossier Applications, puis rouvert.',
+    buttons: ['Installer', 'Pas maintenant'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response !== 0) return false;
+  try {
+    return app.moveToApplicationsFolder();
+  } catch (e) {
+    dialog.showErrorBox('Déplacement impossible', `Glisse Ednid Factory dans le dossier Applications à la main. (${e.message})`);
+    return false;
+  }
 }
 
 ipcMain.handle('get-catalog', async (_e, opts) => {
@@ -2847,7 +2964,11 @@ ipcMain.handle('updater-check', async () => {
   return updateState;
 });
 ipcMain.handle('updater-install', () => {
-  if (updater && updateState.status === 'ready') updater.quitAndInstall(false, true);
+  if (updateState.status === 'manual') return void shell.openExternal(updateState.url);
+  if (updater && updateState.status === 'ready') {
+    quitting = true;
+    updater.quitAndInstall(false, true);
+  }
 });
 // Une seule opération à la fois par logiciel : un double clic lançait deux
 // désinstallations / installations en parallèle qui se marchaient dessus.
@@ -2903,7 +3024,7 @@ ipcMain.handle('add-custom', async (_e, kind = 'game') => {
   const r = await dialog.showOpenDialog(mainWindow, {
     title: kind === 'game' ? 'Ajouter un jeu' : 'Ajouter un logiciel',
     properties: ['openFile'],
-    filters: [{ name: 'Programmes', extensions: ['exe', 'bat', 'cmd'] }],
+    filters: IS_MAC ? [{ name: 'Applications', extensions: ['app'] }] : [{ name: 'Programmes', extensions: ['exe', 'bat', 'cmd'] }],
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const exe = r.filePaths[0];
@@ -2933,8 +3054,13 @@ ipcMain.handle('remove-custom', async (_e, id) => {
 
 app.whenReady().then(async () => {
   if (!gotLock) return;
+  if (IS_MAC) {
+    setupMacMenu();
+    if (await offerApplicationsFolder()) return;
+    startup.boot = startup.boot || !!app.getLoginItemSettings?.().wasOpenedAtLogin;
+  }
   registerProtocol();
-  pendingLink = parseLink(linkInArgs(process.argv));
+  pendingLink = parseLink(linkInArgs(process.argv)) || pendingLink;
   await loadState();
   forgetStaleIcons();
   {
@@ -2992,6 +3118,9 @@ app.on('will-quit', () => {
   if (journal) journal.flush();
   if (localApi) localApi.stop();
 });
+
+app.on('before-quit', () => (quitting = true));
+app.on('activate', () => showWindow()); // Mac : clic sur l'icône du Dock
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

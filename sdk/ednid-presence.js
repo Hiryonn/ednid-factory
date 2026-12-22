@@ -31,7 +31,7 @@ const DEFAULT_PORT = 47615;
 const HEARTBEAT = 30 * 1000; // le launcher efface une activité sans nouvelles
 
 function readPort() {
-  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const appData = process.env.APPDATA || path.join(os.homedir(), ...(process.platform === 'darwin' ? ['Library', 'Application Support'] : ['AppData', 'Roaming']));
   for (const folder of ['Ednid Factory', 'ednid-factory']) {
     try {
       const j = JSON.parse(fs.readFileSync(path.join(appData, folder, 'presence.json'), 'utf8'));
