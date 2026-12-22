@@ -246,8 +246,16 @@ jobs:
             echo "APPLE_TEAM_ID=$TEAM"
           } >> "$GITHUB_ENV"
 
+      # La création du .dmg (hdiutil) échoue parfois sans raison : trois essais
       - name: Construire (Apple Silicon et Intel)
-        run: npm run dist:mac
+        run: |
+          for i in 1 2 3; do
+            npm run dist:mac 2>&1 | tee "$RUNNER_TEMP/construction.log"
+            [ "${PIPESTATUS[0]}" = 0 ] && exit 0
+            echo "::warning title=construction, essai $i::$(tail -25 "$RUNNER_TEMP/construction.log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            sleep 10
+          done
+          exit 1
 
       - name: Ouvrir le launcher construit
         run: |

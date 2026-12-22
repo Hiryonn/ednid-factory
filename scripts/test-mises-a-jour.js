@@ -39,6 +39,10 @@ const bar1 = mkzip('bar1', { 'Bar.exe': '#!/bin/sh\nexit 0\n', 'data.bin': big(2
 
 // Catalogue servi par le faux serveur (modifiable pendant le test)
 let catalog = { apps: [] };
+// Sur Mac, le launcher ne lit que le bloc « mac » de chaque logiciel : mêmes paquets, sans mise à jour légère
+const IS_MAC = process.platform === 'darwin';
+const macOf = ({ version, executable, download, sha256 }, exe = executable) => ({ version, executable: exe, arm64: { download, sha256 }, x64: { download, sha256 } });
+const servedCatalog = () => (IS_MAC ? { apps: catalog.apps.map((a) => ({ ...a, mac: macOf(a), ...(a.beta ? { beta: { ...a.beta, mac: macOf(a.beta, a.executable) } } : {}) })) } : catalog);
 const news = { items: [{ date: '2026-11-01', type: 'update', app: 'foo', title: 'Foo 2.0.0', text: 'Nouveau' }, { date: 'pas une date', title: 'ignorée' }, { date: '2026-11-20', type: 'zzz', title: 'Annonce', link: 'javascript:alert(1)' }] };
 let cutOnce = new Set(); // fichiers dont la première réponse est coupée à mi-chemin
 const rangeSeen = [];
@@ -48,7 +52,7 @@ const srv = http.createServer((q, r) => {
   const name = path.basename(q.url.split('?')[0]);
   served.push(name);
   if (catalogDown && /\.json$/.test(name)) { r.statusCode = 503; return r.end(); }
-  if (name === 'catalog.json') return r.end(JSON.stringify(catalog));
+  if (name === 'catalog.json') return r.end(JSON.stringify(servedCatalog()));
   if (name === 'news.json') return r.end(JSON.stringify(news));
   const f = path.join(ROOT, name);
   if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
@@ -279,7 +283,8 @@ srv.listen(0, async () => {
   served.length = 0;
   await handlers['auto-update-check']();
   ok(await until(async () => (await get()).installed.pat.version === '2.0.0'), 'mise à jour automatique légère installée');
-  ok(served.includes(patchZip.name) && !served.includes(pat2.name), 'arrière-plan : seul le paquet léger est téléchargé');
+  if (IS_MAC) ok(!served.includes(patchZip.name) && served.includes(pat2.name), 'arrière-plan : paquet complet sur Mac');
+  else ok(served.includes(patchZip.name) && !served.includes(pat2.name), 'arrière-plan : seul le paquet léger est téléchargé');
 
   // --- Hors ligne : dernier catalogue reçu, avec sa date
   let cat = await handlers['get-catalog'](null, {});
