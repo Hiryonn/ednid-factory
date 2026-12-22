@@ -240,7 +240,7 @@ jobs:
   # Un échec ici n'empêche pas la version Windows d'être publiée.
   mac:
     needs: release
-    runs-on: macos-latest
+    runs-on: macos-15-intel # construit les deux versions ; GitHub manque souvent de Mac Apple Silicon
     timeout-minutes: 45
     steps:
       - name: Version Mac activée ?
@@ -276,6 +276,22 @@ jobs:
             ditto -c -k --keepParent "$APP" "dist/$BASE-mac-$ARCH.zip"
             shasum -a 256 "dist/$BASE-mac-$ARCH.zip"
           done
+
+      - name: Ouvrir le logiciel construit
+        if: steps.actif.outputs.mac == 'oui'
+        run: |
+          set -euo pipefail
+          NAME="$APP_NAME"
+          [ -n "$NAME" ] || NAME=$(node -p "const p=require('./package.json');p.productName||p.name")
+          BASE=$(printf '%s' "$NAME" | tr -s '[:space:]' '-')
+          ARCH=x64; [ "$(uname -m)" = arm64 ] && ARCH=arm64
+          ditto -x -k "dist/$BASE-mac-$ARCH.zip" "$RUNNER_TEMP/essai"
+          open -n "$RUNNER_TEMP/essai/$NAME.app"
+          sleep 15
+          # Toujours ouvert après 15 s, avec au moins une page affichée
+          pgrep -f "essai/$NAME.app/Contents/MacOS/" > /dev/null || { echo "::error::$NAME se ferme au démarrage"; exit 1; }
+          pgrep -f "essai/$NAME.app/.*--type=renderer" > /dev/null || { echo "::error::$NAME n'affiche aucune fenêtre"; exit 1; }
+          pkill -f "essai/$NAME.app/Contents/" || true
 
       - uses: actions/upload-artifact@v4
         if: steps.actif.outputs.mac == 'oui'

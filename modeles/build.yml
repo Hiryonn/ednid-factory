@@ -193,12 +193,13 @@ jobs:
           path: dist/publication/*
 
   # ---------- Mac : bancs d'essai sur un vrai Mac, construction, ouverture ----------
-  # Une seule tâche par machine : GitHub manque souvent de Mac Apple Silicon
+  # La Release prend les fichiers du Mac Intel, qui construit les deux versions : GitHub manque
+  # souvent de Mac Apple Silicon, et l'essai sur cette machine ne doit pas bloquer la publication.
   mac:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-latest, macos-15-intel] # Apple Silicon et Intel
+        machine: [macos-15-intel, macos-latest] # Intel et Apple Silicon
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     steps:
@@ -257,7 +258,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.machine == 'macos-latest' && 'Ednid-Factory-Mac' || 'Essai-Mac-Intel' }}
+          name: ${{ matrix.machine == 'macos-15-intel' && 'Ednid-Factory-Mac' || 'Essai-Mac-Apple-Silicon' }}
           path: |
             dist/*.dmg
             dist/*-mac-*.zip
@@ -266,7 +267,8 @@ jobs:
 
   # La Release est créée par le job Windows : les fichiers Mac s'y ajoutent ensuite
   mac-publication:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # « always » : lancé même si l'essai Apple Silicon a échoué ou n'a pas trouvé de machine
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'
     needs: [build, mac]
     runs-on: ubuntu-latest
     steps:
