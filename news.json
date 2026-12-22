@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-22T18:47:52Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.9.0",
+      "title": "AniWatch 1.9.0",
+      "text": "AniWatch arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows."
+    },
+    {
       "date": "2026-12-22T18:36:47Z",
       "type": "update",
       "app": "anideck",
@@ -311,14 +319,6 @@
       "version": "1.2.1",
       "title": "AniQuizz 1.2.1",
       "text": "Ajouts de ressources graphique pour hibiki"
-    },
-    {
-      "date": "2026-12-05T15:25:45Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.2.0",
-      "title": "AniQuizz 1.2.0",
-      "text": "Garde-robe : Hibiki, ses tenues et coloris à acheter avec les notes gagnées en jouant"
     }
   ]
 }

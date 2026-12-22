@@ -129,14 +129,19 @@
       "name": "AniWatch",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.8.0",
-      "date": "2026-12-12T18:52:47Z",
+      "version": "1.9.0",
+      "date": "2026-12-22T18:47:52Z",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.8.0/AniWatch-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-win.zip",
       "executable": "AniWatch.exe",
-      "changelog": "La note affichée est toujours celle des membres d'AniRate. Les fiches et les affiches des nouveaux animés s'enregistrent correctement (Index, Railgun). Les films ont leur catégorie « Films », et les miniatures d'épisodes d'une autre saison ne sont plus affichées.",
-      "sha256": "f2a0710db7cabb486a4f0ed8a6d56dd3a5f1c8a698c5da7f1ca2d7d43ed95e92",
+      "changelog": "AniWatch arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "57caa672f35b844f07e1ee5176511fad0be90585a15136417f1428454b368c5f",
       "history": [
+        {
+          "version": "1.8.0",
+          "date": "2026-12-12T18:52:47Z",
+          "changelog": "La note affichée est toujours celle des membres d'AniRate. Les fiches et les affiches des nouveaux animés s'enregistrent correctement (Index, Railgun). Les films ont leur catégorie « Films », et les miniatures d'épisodes d'une autre saison ne sont plus affichées."
+        },
         {
           "version": "1.7.0",
           "date": "2026-12-11T23:07:16Z",
@@ -218,6 +223,20 @@
         "ram": "4 Go",
         "storage": "350 Mo, plus la place de tes épisodes",
         "network": "Facultatif (affiches et synopsis via AniList)"
+      },
+      "mac": {
+        "version": "1.9.0",
+        "executable": "AniWatch.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-mac-arm64.zip",
+          "sha256": "1af64830850122818b47d108bda92c6d6dc5109c4b0442b8961a6c7a1a82b7ae",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-mac-x64.zip",
+          "sha256": "cc20a4eba1fd28187758a355dca6ca0cee3860a35810eab04bdb53e515aeaa51",
+          "size": "100 Mo"
+        }
       }
     },
     {
