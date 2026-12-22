@@ -245,13 +245,13 @@
       "name": "AniRate",
       "tagline": "Note tes animés, range-les dans tes listes et découvre tes stats",
       "description": "Le carnet d'animés d'Ednid Factory, qui va avec AniWatch.\n\n• Note chaque animé (sur 10, sur 100 ou en étoiles) et suis tes épisodes vus\n• Statuts : en cours, terminé, à voir, en pause, abandonné, je revois, plus tes favoris et tes propres listes\n• Fiches complètes : résumé, personnages et voix, équipe, animés liés, recommandations, bande-annonce\n• Découvrir et Parcourir : tendances, saison en cours, recherche par genre, année et format\n• Profil : jours regardés, note moyenne, genres préférés, favoris, répartition de tes notes, activité\n• Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
-      "version": "1.4.0",
-      "date": "2026-12-11T23:09:00Z",
+      "version": "1.5.0",
+      "date": "2026-12-22T20:42:01Z",
       "color": "#ff5c8a",
-      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.4.0/AniRate-win.zip",
+      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-win.zip",
       "executable": "AniRate.exe",
-      "changelog": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir ».",
-      "sha256": "69a503458c485cdb86a9c42ddfb8bfcf0ffba4e59eb081a73091cc24494281ad",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "56f1c7ae055aa21aeecaa1cdc855f98b957b3b2b260855e33f92e16e9ef6cd26",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anirate-1.png",
@@ -274,6 +274,11 @@
       },
       "size": "113 Mo",
       "history": [
+        {
+          "version": "1.4.0",
+          "date": "2026-12-11T23:09:00Z",
+          "changelog": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir »."
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-05T01:13:14Z",
@@ -299,7 +304,21 @@
           "date": "2026-12-04T22:09:35Z",
           "changelog": "Première version disponible dans Ednid Factory : note tes animés, range-les dans tes listes et découvre tes stats. Relié à AniWatch."
         }
-      ]
+      ],
+      "mac": {
+        "version": "1.5.0",
+        "executable": "AniRate.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-mac-arm64.zip",
+          "sha256": "21fb10e53b6baedd990561db42ee61fb250d8170e857a3bb748731883712582c",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-mac-x64.zip",
+          "sha256": "25840cd13cd16dab2acfd80d2e1574e88bc97757add3b37b2eda345f9fc9c054",
+          "size": "100 Mo"
+        }
+      }
     },
     {
       "id": "gamerate",
@@ -307,13 +326,13 @@
       "name": "GameRate",
       "tagline": "Note tes jeux vidéo, range-les dans tes listes et découvre tes stats",
       "description": "Le carnet de jeux vidéo d'Ednid Factory, dans le même esprit qu'AniRate.\n\n• Note chaque jeu (sur 10, sur 100 ou en étoiles) et compte tes heures\n• Statuts : en cours, terminé, fini à 100 %, à jouer, en pause, abandonné, plus tes favoris et tes propres listes\n• Fiches en français : résumé, plateformes, studio, images et autres jeux de la série\n• Découvrir et Parcourir : sorties récentes, jeux attendus, recherche par genre, plateforme, année et mode\n• Profil : heures de jeu, note moyenne, genres préférés, studios, répartition de tes notes\n• Notes moyennes : uniquement les joueurs de GameRate\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
-      "version": "1.0.0",
-      "date": "2026-12-16T21:31:48Z",
+      "version": "1.1.0",
+      "date": "2026-12-22T20:42:30Z",
       "color": "#33b6ff",
-      "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.0.0/GameRate-win.zip",
+      "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.1.0/GameRate-win.zip",
       "executable": "GameRate.exe",
-      "changelog": "## GameRate 1.0.0\n\n- Note tes jeux vidéo sur 10, sur 100 ou en étoiles, et compte tes heures de jeu.\n- Range-les : en cours, terminés, finis à 100 %, à jouer, en pause, abandonnés, favoris et listes perso.\n- Découvre les sorties récentes, les jeux les plus attendus et les incontournables, ou cherche par genre, plateforme et année.\n- Fiches en français tirées de Wikipédia : résumé, développeur, musique, série ; images des wikis Fandom.\n- Ton profil : heures de jeu, genres préférés, plateformes, studios, activité.\n- Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tu vois les notes de tes amis.",
-      "sha256": "471897078b187636e2e2af86aa8a872f949240bee10cc2c49b144b058455bec8",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "16cf4566d591e82a0500d7c99e4c06cfba0de17b877aaf3a7f90e3aec94c69e2",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/gamerate-1.png",
@@ -334,7 +353,28 @@
         "storage": "350 Mo",
         "network": "Connexion Internet (fiches de jeux)"
       },
-      "size": "113 Mo"
+      "size": "113 Mo",
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-16T21:31:48Z",
+          "changelog": "## GameRate 1.0.0\n\n- Note tes jeux vidéo sur 10, sur 100 ou en étoiles, et compte tes heures de jeu.\n- Range-les : en cours, terminés, finis à 100 %, à jouer, en pause, abandonnés, favoris et listes perso.\n- Découvre les sorties récentes, les jeux les plus attendus et les incontournables, ou cherche par genre, plateforme et année.\n- Fiches en français tirées de Wikipédia : résumé, développeur, musique, série ; images des wikis Fandom.\n- Ton profil : heures de jeu, genres préférés, plateformes, studios, activité.\n- Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tu vois les notes de tes amis."
+        }
+      ],
+      "mac": {
+        "version": "1.1.0",
+        "executable": "GameRate.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.1.0/GameRate-mac-arm64.zip",
+          "sha256": "e98bf4840c2dcc30214e6f83841f490ce8f3e5c4b772b80277e3b71563152c76",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.1.0/GameRate-mac-x64.zip",
+          "sha256": "20804d02aa9dc052b6eed97352b6bb34fc3a38992636c98db244166f850973da",
+          "size": "100 Mo"
+        }
+      }
     },
     {
       "id": "aniquizz",
@@ -342,13 +382,13 @@
       "name": "AniQuizz",
       "tagline": "Devine l'animé à son opening ou son ending, seul ou avec tes amis",
       "description": "Le quiz musical d'animés d'Ednid Factory.\n\n• Un extrait d'opening ou d'ending, quelques secondes pour trouver l'animé (autocomplétion en français, romaji et anglais)\n• Partie solo ou salon avec tes amis Ednid : un code à 6 caractères, ou « Rejoindre » sur leur activité dans le launcher\n• Les génériques viennent des animés que vous avez vus (ta liste AniRate et ton historique AniWatch), avec une part de découverte réglable\n• Difficulté selon le nombre de joueurs qui ont vu l'animé : facile, moyen, difficile ou mélangée\n• Manches, durée des extraits, openings et/ou endings : tout se règle\n• Extraits lus en ligne depuis AnimeThemes.moe, rien n'est téléchargé",
-      "version": "1.6.1",
-      "date": "2026-12-11T20:25:16Z",
+      "version": "1.7.0",
+      "date": "2026-12-22T20:48:15Z",
       "color": "#8b5cf6",
-      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.6.1/AniQuizz-win.zip",
+      "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.7.0/AniQuizz-win.zip",
       "executable": "AniQuizz.exe",
-      "changelog": "Expédition : temps pour répondre selon la difficulté (Facile 30 s, Moyen 25 s, Difficile 20 s)",
-      "sha256": "6085a2ace74b5f06e50cdc15d72df34fcfc9422eff65323aaced7a78b00e3a68",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "ad6f94c7740bbd6015982b2acb459d1993bf9edba55ee18c2cb8bfb93e7b9512",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/aniquizz-1.png",
@@ -371,6 +411,11 @@
       },
       "size": "139 Mo",
       "history": [
+        {
+          "version": "1.6.1",
+          "date": "2026-12-11T20:25:16Z",
+          "changelog": "Expédition : temps pour répondre selon la difficulté (Facile 30 s, Moyen 25 s, Difficile 20 s)"
+        },
         {
           "version": "1.6.0",
           "date": "2026-12-11T15:49:52Z",
@@ -426,7 +471,21 @@
           "date": "2026-12-05T10:30:22Z",
           "changelog": "Première version disponible dans Ednid Factory : devine l'animé à son générique, seul ou en salon avec tes amis."
         }
-      ]
+      ],
+      "mac": {
+        "version": "1.7.0",
+        "executable": "AniQuizz.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.7.0/AniQuizz-mac-arm64.zip",
+          "sha256": "f61b116150a2582467207f6404e2dcb9628570f798a54ceca5c55d0b337085f0",
+          "size": "119 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.7.0/AniQuizz-mac-x64.zip",
+          "sha256": "54f8eedd95de4fbc31a5bf4979a1c60ae7164165ab8303cc0f04de21592bd5db",
+          "size": "125 Mo"
+        }
+      }
     },
     {
       "id": "anideck",
@@ -540,14 +599,19 @@
       "name": "Midcord",
       "tagline": "Messagerie façon Discord : serveurs, vocal, vidéo et partage d'écran",
       "description": "Messagerie pour discuter avec tes amis dans la suite Ednid Factory.\n\n• Serveurs avec catégories, salons textuels, vocaux et privés, rôles et permissions\n• Modération : expulser, bannir, exclure temporairement, invitations temporaires\n• Réactions, messages épinglés, recherche\n• Messages en temps réel : mise en forme, mentions @, réponses, modification, « est en train d'écrire »\n• Images, vidéos et fichiers jusqu'à 50 Mo (glisser-déposer ou coller)\n• Amis et messages privés, appels privés avec sonnerie\n• Vocal avec détection de la voix, sourdine, volume par personne, suppression du bruit\n• Caméra et partage d'écran (écran ou fenêtre, avec le son du PC)\n• Profils : bannière, bio, pronoms, pseudo par serveur\n• Notifications, badges non lus, statut En ligne / Absent / Ne pas déranger\n• Fils, sondages, évènements, messages vocaux, soundboard et appui pour parler\n• Dossiers de serveurs, webhooks GitHub et bot de serveur\n• Mode jeu : Midcord se fait discret quand tu joues\n• Nameplates et cadres d'avatar animés\n• Tes propres cadres et nameplates, créés avec l'appli Better Midcord",
-      "version": "1.9.0",
-      "date": "2026-12-04T14:23:38Z",
+      "version": "1.10.0",
+      "date": "2026-12-22T20:42:50Z",
       "color": "#7c5cff",
-      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.9.0/Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.10.0/Midcord-win.zip",
       "executable": "Midcord.exe",
-      "changelog": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères.",
-      "sha256": "e9f5eda30bf9bc76f17bd967d0842101b07ec8ed0e198b4eacdfaf5b9315f3df",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "25d897c62bfbf164ee0374111a63500e8f2cf5b8ee4cb76764d451d4efd6f028",
       "history": [
+        {
+          "version": "1.9.0",
+          "date": "2026-12-04T14:23:38Z",
+          "changelog": "Nouveautés affichées au premier lancement d'une nouvelle version (mise en forme et captures), carte « Ednid Wrapped » pour les récaps partagés depuis le launcher, et mises à jour plus légères."
+        },
         {
           "version": "1.8.2",
           "date": "2026-12-02T18:14:37Z",
@@ -680,6 +744,20 @@
         "storage": "350 Mo",
         "network": "Connexion Internet",
         "other": "Micro et casque pour le vocal ; webcam facultative"
+      },
+      "mac": {
+        "version": "1.10.0",
+        "executable": "Midcord.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.10.0/Midcord-mac-arm64.zip",
+          "sha256": "9329d024f8fa55365f73cd4684d8c0d59cee11899e2fa67a1370cb03e56df2d8",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.10.0/Midcord-mac-x64.zip",
+          "sha256": "078d672cffeea239c2aaad6d5df93731dc2da8805aa5f614513418dce4c28b2e",
+          "size": "100 Mo"
+        }
       }
     },
     {
@@ -688,14 +766,19 @@
       "name": "Better Midcord",
       "tagline": "Crée tes cadres d'avatar, nameplates et thèmes pour Midcord",
       "description": "L'atelier de personnalisation de Midcord.\n\n• Cadres d'avatar et nameplates : éditeur de calques (anneaux, formes, émojis, particules, images), animations, lueur et dégradés\n• 32 modèles à remixer, ou importe ta propre image (GIF animé compris)\n• Aperçu en direct comme dans Midcord : profil, messages, liste des membres, messages privés\n• Thèmes Better Midcord : couleurs, police, arrondis, image de fond, CSS perso, installés dans Midcord en un clic\n• Fichiers .mcframe et .mcplate à échanger avec tes amis, à importer dans Midcord (Mon profil → Personnalisation)",
-      "version": "1.0.1",
-      "date": "2026-12-01T19:59:33Z",
+      "version": "1.1.0",
+      "date": "2026-12-22T20:42:23Z",
       "color": "#a35cff",
-      "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.0.1/Better-Midcord-win.zip",
+      "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.1.0/Better-Midcord-win.zip",
       "executable": "Better Midcord.exe",
-      "changelog": "Better Midcord Studio s'appelle maintenant Better Midcord. Tes projets en cours sont gardés.",
-      "sha256": "022648a057d3baf61b18d99cdb0c94015f60c5030ccbd3eed9cc54406c7d75b0",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "b1c6c9420110c19cd9fc0130dadb0dd9a61c6f7da2224fae2b6af971a3ca5117",
       "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-01T19:59:33Z",
+          "changelog": "Better Midcord Studio s'appelle maintenant Better Midcord. Tes projets en cours sont gardés."
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-01T19:36:53Z",
@@ -722,6 +805,20 @@
         "ram": "4 Go",
         "storage": "350 Mo",
         "other": "Midcord pour utiliser tes créations"
+      },
+      "mac": {
+        "version": "1.1.0",
+        "executable": "Better Midcord.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.1.0/Better-Midcord-mac-arm64.zip",
+          "sha256": "aa3d520b3ce34b21797ac81bd6ff3b41fadd54b7b9454992b1bd5c683f38999b",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.1.0/Better-Midcord-mac-x64.zip",
+          "sha256": "e293de3a45bd7fb1aba0eca246edd955324fd9ccc6650b3c5ab3f98aca59c4fd",
+          "size": "100 Mo"
+        }
       }
     },
     {
@@ -730,21 +827,26 @@
       "name": "Ednid Sheets",
       "tagline": "Tableur dans l'esprit d'Excel : plus de 100 fonctions, feuilles, mise en forme, tri, filtres, fichiers Excel",
       "description": "Le tableur d'Ednid Factory.\n\n• Plus de 100 fonctions en français (SOMME.SI, RECHERCHEV, RECHERCHEX, INDEX, EQUIV, SI.CONDITIONS, TEXTE, dates…), noms anglais acceptés, aide pendant la frappe et bouton ƒx\n• Plusieurs feuilles par classeur, références entre feuilles (Feuil2!A1)\n• Mise en forme : gras, italique, souligné, couleurs, bordures, formats de nombre (monétaire, pourcentage, dates, heures…)\n• Recopie avec la poignée (séries, dates, formules), insertion et suppression de lignes et colonnes, volets figés\n• Tri, filtres par colonne, rechercher et remplacer, annuler et rétablir\n• Ouvre et enregistre les fichiers Excel (.xlsx), classeurs .esheet, CSV, export PDF\n• Reprends ton dernier classeur depuis le launcher",
-      "version": "1.1.2",
+      "version": "1.2.0",
       "color": "#21a366",
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-sheets-icone.png",
-      "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.1.2/Ednid-Sheets-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.2.0/Ednid-Sheets-win.zip",
       "executable": "Ednid Sheets.exe",
-      "sha256": "6acec77aaad014972b1b55a448aa95fff8b521da35c961d076a2472abd6c70a1",
-      "changelog": "Correction : le logiciel plantait au démarrage (module manquant). Rapports de plantage anonymes, envoyés par le launcher si l'option est cochée (Paramètres, Confidentialité).",
+      "sha256": "e50a24a2fab3ddb9c75fcc2ec9ffba059b4ab0e81e8371e7103019b26f9adb03",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-16T21:36:40Z",
+      "date": "2026-12-22T20:41:46Z",
       "size": "120 Mo",
       "history": [
+        {
+          "version": "1.1.2",
+          "date": "2026-12-16T21:36:40Z",
+          "changelog": "Correction : le logiciel plantait au démarrage (module manquant). Rapports de plantage anonymes, envoyés par le launcher si l'option est cochée (Paramètres, Confidentialité)."
+        },
         {
           "version": "1.1.1",
           "date": "2026-12-10T21:13:03Z",
@@ -760,7 +862,21 @@
           "date": "2026-12-09T17:26:09Z",
           "changelog": "Première version disponible dans Ednid Factory : formules avec plages, bouton Σ, classeurs .esheet, import et export CSV."
         }
-      ]
+      ],
+      "mac": {
+        "version": "1.2.0",
+        "executable": "Ednid Sheets.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.2.0/Ednid-Sheets-mac-arm64.zip",
+          "sha256": "98d1b387a4c686e7d3a716280ca68251b3efc9a3e7aec3725e763356c5fc405e",
+          "size": "101 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.2.0/Ednid-Sheets-mac-x64.zip",
+          "sha256": "cd743add2fd7a483f987530f72b743e173ab6aa54459d9a98483b50b02334062",
+          "size": "107 Mo"
+        }
+      }
     },
     {
       "id": "ednid-writer",
@@ -768,27 +884,46 @@
       "name": "Ednid Writer",
       "tagline": "Traitement de texte dans l'esprit de Word : tableaux, images, mise en page, fichiers Word (.docx)",
       "description": "Le traitement de texte d'Ednid Factory.\n\n• Mise en forme : police, tailles en points, gras, italique, souligné, couleurs, interligne, retraits, exposant et indice\n• Titres, listes, citations, volet Plan, table des matières\n• Tableaux et images (fichier ou capture collée), redimensionnables\n• Mise en page : A4, A5 ou Lettre, portrait ou paysage, marges, en-tête, pied de page, numéros de page\n• Ouvre et exporte les fichiers Word (.docx), export PDF, HTML et texte, impression\n• Rechercher et remplacer, correcteur orthographique, annuler et rétablir (Ctrl+Z / Ctrl+Y)\n• Reprends ton dernier document depuis le launcher",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "color": "#2b579a",
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-writer-icone.png",
-      "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.1.0/Ednid-Writer-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.2.0/Ednid-Writer-win.zip",
       "executable": "Ednid Writer.exe",
-      "sha256": "8d530ff460c21fd7b3452e17a056d7c1eaa837aacff7c4ae39d2a45caefe7490",
-      "changelog": "- Ctrl+Z / Ctrl+Y fonctionnent enfin : annulation mot par mot, y compris pour les tableaux, images, tailles et interlignes.\n- Tableaux : insertion, Tab pour passer d'une cellule à l'autre, clic droit pour ajouter ou supprimer lignes et colonnes, ligne d'en-tête, couleur de fond.\n- Images : insertion depuis un fichier ou en collant une capture d'écran, redimensionnement à la souris, alignement.\n- Mise en page : format A4, A5 ou Lettre, portrait ou paysage, marges, en-tête, pied de page et numéros de page.\n- Word : ouvrir un fichier .docx et exporter en .docx. Imprimer directement (Ctrl+P).\n- Rechercher et remplacer (Ctrl+F, Ctrl+H), volet Plan des titres, zoom (Ctrl+molette).\n- Tailles en points (8 à 72), interligne, retraits, exposant et indice, changement de casse, reproduire la mise en forme.\n- Saut de page (Ctrl+Entrée), table des matières, date du jour, caractères spéciaux, liens modifiables (Ctrl+K).\n- Correcteur orthographique en français avec suggestions au clic droit.\n- Coller garde la mise en forme (Ctrl+Maj+V pour le texte seul).\n- Nouvelle icône.",
+      "sha256": "8e37eefbf77a06626c1b7b99ca070bf9ab23556b5211ac44b665c73af013c091",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-10T22:03:47Z",
+      "date": "2026-12-22T20:42:03Z",
       "size": "119 Mo",
       "history": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-10T22:03:47Z",
+          "changelog": "- Ctrl+Z / Ctrl+Y fonctionnent enfin : annulation mot par mot, y compris pour les tableaux, images, tailles et interlignes.\n- Tableaux : insertion, Tab pour passer d'une cellule à l'autre, clic droit pour ajouter ou supprimer lignes et colonnes, ligne d'en-tête, couleur de fond.\n- Images : insertion depuis un fichier ou en collant une capture d'écran, redimensionnement à la souris, alignement.\n- Mise en page : format A4, A5 ou Lettre, portrait ou paysage, marges, en-tête, pied de page et numéros de page.\n- Word : ouvrir un fichier .docx et exporter en .docx. Imprimer directement (Ctrl+P).\n- Rechercher et remplacer (Ctrl+F, Ctrl+H), volet Plan des titres, zoom (Ctrl+molette).\n- Tailles en points (8 à 72), interligne, retraits, exposant et indice, changement de casse, reproduire la mise en forme.\n- Saut de page (Ctrl+Entrée), table des matières, date du jour, caractères spéciaux, liens modifiables (Ctrl+K).\n- Correcteur orthographique en français avec suggestions au clic droit.\n- Coller garde la mise en forme (Ctrl+Maj+V pour le texte seul).\n- Nouvelle icône."
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-09T17:26:11Z",
           "changelog": "Première version disponible dans Ednid Factory : mise en forme, titres, listes, documents .ewd, export PDF, HTML et texte."
         }
-      ]
+      ],
+      "mac": {
+        "version": "1.2.0",
+        "executable": "Ednid Writer.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.2.0/Ednid-Writer-mac-arm64.zip",
+          "sha256": "a591bedaccf1a0b2f19094909f4a54fa15dc55df60c2e7ed70ae9c73230fe99f",
+          "size": "100 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.2.0/Ednid-Writer-mac-x64.zip",
+          "sha256": "40b4413bd22fbf8d5d391b5d32085f05539d06ba3349dd112f27e0dc3fa140b4",
+          "size": "106 Mo"
+        }
+      }
     },
     {
       "id": "ednid-notes",
@@ -796,27 +931,46 @@
       "name": "Ednid Notes",
       "tagline": "Carnet de notes Markdown dans l'esprit d'OneNote et Obsidian : carnets, #tags, recherche",
       "description": "Le carnet de notes d'Ednid Factory.\n\n• Carnets et pages, sauvegarde automatique\n• Markdown : titres, gras, italique, barré, listes, cases à cocher, citations, code, liens\n• Aperçu sécurisé : aucun script n'est exécuté\n• #tags repris dans une liste cliquable, recherche qui ignore les accents\n• Import et export de fichiers .md\n• Reprends ta dernière page depuis le launcher",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "color": "#7719aa",
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-notes-icone.png",
-      "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.0.1/Ednid-Notes-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.1.0/Ednid-Notes-win.zip",
       "executable": "Ednid Notes.exe",
-      "sha256": "35ddbf1b726c3324cfdb1dbedcdc2236ebbb976dd7ef1ed2cf45b14533fb62e1",
-      "changelog": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page.",
+      "sha256": "b8625d4f08ce15489b0b5b2ae10e8241e9de058909bbd19d07762eb92d82f85f",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
       "requirements": {
         "os": "Windows 10 ou 11 (64 bits)",
         "ram": "4 Go",
         "storage": "350 Mo"
       },
-      "date": "2026-12-10T21:14:55Z",
+      "date": "2026-12-22T20:42:38Z",
       "size": "113 Mo",
       "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-10T21:14:55Z",
+          "changelog": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page."
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-09T17:26:02Z",
           "changelog": "Première version disponible dans Ednid Factory : carnets, pages Markdown, #tags, recherche, import et export .md."
         }
-      ]
+      ],
+      "mac": {
+        "version": "1.1.0",
+        "executable": "Ednid Notes.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.1.0/Ednid-Notes-mac-arm64.zip",
+          "sha256": "d1e8d1ef9a498d0486b3ad04891be2be6574de301d6a4abc6efec37d3c39fd29",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.1.0/Ednid-Notes-mac-x64.zip",
+          "sha256": "ea65dbd1a05889b554f12854314902720e60c8f41047de1def35767a6ec1d718",
+          "size": "100 Mo"
+        }
+      }
     },
     {
       "id": "banque-pokemon",
@@ -824,12 +978,12 @@
       "name": "Banque Pokemon",
       "tagline": "La Banque de Pokémon Journey façon Pokémon Home : boîtes, Pokédex global, jeux officiels et Cadeaux Mystère",
       "description": "La Banque Pokémon de Pokémon Journey, dans l'esprit de Pokémon Home.\n\n• 20 boîtes de 30 places, glisser-déposer entre la Banque et le PC de tes parties (transfert au prochain lancement)\n• Pokédex global : espèces dans la Banque, déjà passées par la Banque ou capturées dans tes parties\n• Import depuis les jeux officiels, de Rouge / Bleu à Écarlate / Violet et Légendes Z-A, plus Colosseum et XD avec les Pokémon Obscurs (la sauvegarde officielle n'est jamais modifiée)\n• Jeu d'origine et lieu de rencontre gardés, visibles dans le résumé du Pokémon en jeu\n• Cadeaux Mystère : Pokémon reçus dans la Banque, objets à récupérer dans le jeu, cadeaux à code\n\nNécessite Pokémon Journey pour transférer des Pokémon vers une partie.",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "color": "#00b09e",
-      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.0.1/Banque-Pokemon-win.zip",
+      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.1.0/Banque-Pokemon-win.zip",
       "executable": "Banque Pokemon.exe",
-      "sha256": "5fcf0e85d1e7c938d2a0e27fbe9871a1263a769813bb10f0e499b9b6d43c90ee",
-      "changelog": "Corrections et améliorations.",
+      "sha256": "a4d2abb37b0fb449cd98d55ac6ec26ca152ceb63bb35dbd9ccbd9ee48856f1e9",
+      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/banque-pokemon-1.jpg",
@@ -851,13 +1005,32 @@
       },
       "history": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-20T23:29:32Z",
+          "changelog": "Corrections et améliorations."
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-20T21:41:49Z",
           "changelog": "Sortie de la Pokébanque."
         }
       ],
-      "date": "2026-12-20T23:29:32Z",
-      "size": "119 Mo"
+      "date": "2026-12-22T20:43:22Z",
+      "size": "119 Mo",
+      "mac": {
+        "version": "1.1.0",
+        "executable": "Banque Pokemon.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.1.0/Banque-Pokemon-mac-arm64.zip",
+          "sha256": "4535dd713f98df9937a71700471ab5aa9887323eda8f1c80bb512df3a59b099c",
+          "size": "101 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.1.0/Banque-Pokemon-mac-x64.zip",
+          "sha256": "502d18ba3cdfad4f43631109ded65908cb7681ca834cf7f1ee78de31524e8720",
+          "size": "106 Mo"
+        }
+      }
     }
   ],
   "upcoming": []
