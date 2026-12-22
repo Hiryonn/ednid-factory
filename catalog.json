@@ -415,13 +415,13 @@
       "name": "AniDeck",
       "tagline": "Ouvre des boosters et collectionne les personnages d'animés",
       "description": "Le jeu de cartes de personnages d'animés d'Ednid Factory.\n\n• Un booster gratuit de 5 cartes toutes les 2 heures, et un booster du jour sur un genre\n• Plus de 12 000 personnages, en 5 raretés selon leur importance dans leur série : de Commune à Mythique\n• Un album par série à compléter, et tu peux ajouter d'autres animés par la recherche\n• La fiche en français de chaque personnage que tu obtiens\n• Les doublons se recyclent en éclats pour ouvrir d'autres boosters : rien à acheter avec de l'argent\n• Échanges et cadeaux avec tes amis Midcord : tout le monde peut avoir la même carte",
-      "version": "1.4.2",
-      "date": "2026-12-16T21:27:07Z",
+      "version": "1.5.0",
+      "date": "2026-12-22T18:36:47Z",
       "color": "#d63a52",
-      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.4.2/AniDeck-win.zip",
+      "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.5.0/AniDeck-win.zip",
       "executable": "AniDeck.exe",
-      "changelog": "## Réserve AniWatch\n\n- La réserve prend maintenant aussi les animés **terminés dans AniRate**, et plus seulement ceux finis dans AniWatch : un booster par album, toujours 5 par jour. La réserve repart de zéro : les boosters AniWatch déjà ouverts sont redonnés.\n\n## Anidle plus facile\n\n- Nouveaux indices : l'**animé** arrive dès le 2e indice, puis l'**image** deux fois (très floutée, puis à peine), les initiales et enfin les **lettres du nom** (« T _ _ _ o  S _ _ _ _ _ i »).\n- Choisir un nom dans la liste ou appuyer sur Entrée remplit seulement le champ : la réponse part quand tu cliques sur « Proposer » ou appuies une 2e fois sur Entrée. Fini les réponses envoyées par erreur.",
-      "sha256": "19ca4d4ca322d8cda79d12dca7adacd20a0f0b7583ccee4ae4c166491d8f4684",
+      "changelog": "AniDeck arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
+      "sha256": "61af5ee6209cda1d46013e5240f0c688789abc525a2486b7c0276eea9ed59766",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-1.png",
@@ -448,6 +448,11 @@
       },
       "size": "115 Mo",
       "history": [
+        {
+          "version": "1.4.2",
+          "date": "2026-12-16T21:27:07Z",
+          "changelog": "## Réserve AniWatch\n\n- La réserve prend maintenant aussi les animés **terminés dans AniRate**, et plus seulement ceux finis dans AniWatch : un booster par album, toujours 5 par jour. La réserve repart de zéro : les boosters AniWatch déjà ouverts sont redonnés.\n\n## Anidle plus facile\n\n- Nouveaux indices : l'**animé** arrive dès le 2e indice, puis l'**image** deux fois (très floutée, puis à peine), les initiales et enfin les **lettres du nom** (« T _ _ _ o  S _ _ _ _ _ i »).\n- Choisir un nom dans la liste ou appuyer sur Entrée remplit seulement le champ : la réponse part quand tu cliques sur « Proposer » ou appuies une 2e fois sur Entrée. Fini les réponses envoyées par erreur."
+        },
         {
           "version": "1.4.1",
           "date": "2026-12-16T17:27:37Z",
@@ -494,7 +499,21 @@
           "changelog": "Première version : paquets gratuits, 758 albums, recyclage des doublons, échanges entre amis et 12 succès."
         }
       ],
-      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-icone.png"
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anideck-icone.png",
+      "mac": {
+        "version": "1.5.0",
+        "executable": "AniDeck.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.5.0/AniDeck-mac-arm64.zip",
+          "sha256": "905fdd379ec3c854e7826d121f62b9043dcb423c621c7385cf413d31376bf7f1",
+          "size": "95 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.5.0/AniDeck-mac-x64.zip",
+          "sha256": "91f561e486c088921150ec67be94f569a6f9476d0d77feaac709f1d835102220",
+          "size": "101 Mo"
+        }
+      }
     },
     {
       "id": "ednid-chat",

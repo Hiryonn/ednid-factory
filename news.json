@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-22T18:36:47Z",
+      "type": "update",
+      "app": "anideck",
+      "version": "1.5.0",
+      "title": "AniDeck 1.5.0",
+      "text": "AniDeck arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows."
+    },
+    {
       "date": "2026-12-22T18:18:12Z",
       "type": "update",
       "app": "launcher",
@@ -311,14 +319,6 @@
       "version": "1.2.0",
       "title": "AniQuizz 1.2.0",
       "text": "Garde-robe : Hibiki, ses tenues et coloris à acheter avec les notes gagnées en jouant"
-    },
-    {
-      "date": "2026-12-05T15:01:34Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.10.0",
-      "title": "Ednid Factory 1.10.0",
-      "text": "## Créateurs, Atelier ouvert aux logiciels\n\n- Chaque logiciel affiche son **créateur** (« par Hiryonn ») sur sa page, avec un lien vers son profil GitHub.\n- L'**Atelier** est maintenant visible par tout le monde et accepte les **logiciels** en plus des jeux, avec le nom de leur créateur. Filtres *Jeux* / *Logiciels*.\n- Chaque publication dans l'Atelier est **vérifiée avant d'être visible** par tous. Tu vois où en est la tienne (en attente, acceptée ou refusée, avec la raison)."
     }
   ]
 }
