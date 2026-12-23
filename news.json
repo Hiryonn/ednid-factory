@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-23T16:19:04Z",
+      "type": "update",
+      "app": "banque-pokemon",
+      "version": "1.3.0",
+      "title": "Banque Pokemon 1.3.0",
+      "text": "Interface façon Pokémon HOME"
+    },
+    {
       "date": "2026-12-23T15:58:16Z",
       "type": "update",
       "app": "banque-pokemon",
@@ -311,14 +319,6 @@
       "version": "1.0.1",
       "title": "Ednid Notes 1.0.1",
       "text": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page."
-    },
-    {
-      "date": "2026-12-10T21:13:03Z",
-      "type": "update",
-      "app": "ednid-sheets",
-      "version": "1.1.1",
-      "title": "Ednid Sheets 1.1.1",
-      "text": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z fonctionnent pendant la saisie dans une cellule (un mot à la fois) et quand le focus est sur une liste de la barre d'outils."
     }
   ]
 }
