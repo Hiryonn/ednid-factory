@@ -1,0 +1,56 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Même numéro de version que le launcher PC (package.json) : 1.14.2 -> code 11402
+def versionLauncher = new JsonSlurper().parse(new File(rootDir, '../package.json')).version
+def (majeur, mineur, correctif) = versionLauncher.tokenize('.-').take(3)*.toInteger()
+
+// Signature : Android n'accepte une mise à jour que si elle est signée avec la MÊME clé.
+// EDNID_CLE (chemin du fichier .p12) et EDNID_CLE_MOT_DE_PASSE. Jamais dans le dépôt, qui est public.
+def cle = System.getenv('EDNID_CLE')
+
+android {
+    namespace 'com.ednidfactory.launcher'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ednidfactory.launcher'
+        minSdk 26
+        targetSdk 35
+        versionCode majeur * 10000 + mineur * 100 + correctif
+        versionName versionLauncher
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    signingConfigs {
+        ednid {
+            if (cle) {
+                storeFile file(cle)
+                storeType 'PKCS12'
+                storePassword System.getenv('EDNID_CLE_MOT_DE_PASSE')
+                keyAlias 'ednid'
+                keyPassword System.getenv('EDNID_CLE_MOT_DE_PASSE')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig cle ? signingConfigs.ednid : null
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// L'interface est copiée de src/ à chaque construction
+tasks.register('interfaceWeb', Exec) {
+    workingDir new File(rootDir, '..')
+    commandLine 'node', 'scripts/android-web.js'
+}
+preBuild.dependsOn 'interfaceWeb'

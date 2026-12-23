@@ -1,0 +1,126 @@
+/* Ednid Factory sur Android : mise en page du téléphone, chargée après src/styles.css.
+   Les onglets passent en bas de l'écran, la liste de gauche laisse la place à la grille. */
+:root { --nav-h: 62px; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: Roboto, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, .tile, .tab, label { touch-action: manipulation; }
+button, .tab, .tile, .brand, .chip { -webkit-user-select: none; user-select: none; }
+/* Pas de survol sur un écran tactile : l'effet resterait affiché après l'appui */
+.tile:hover, .resume-card:hover { transform: none; border-color: var(--line); }
+.tile:active, .mini-btn:active, .btn:active { filter: brightness(1.15); }
+.resume-x { opacity: 1; }
+
+/* Barre du haut : logo, téléchargement en cours, compte, réglages */
+.topbar { height: 54px; padding: 0 58px 0 14px; gap: 10px; background: var(--panel); }
+.brand { font-size: 16px; white-space: nowrap; }
+.logo { width: 28px; height: 28px; }
+.catalog-source, .queue-box { display: none; }
+.account { margin-left: auto; min-width: 0; }
+.account-chip { padding: 4px; background: none; }
+.account-chip span:last-child { display: none; }
+.account-btn { white-space: nowrap; }
+
+/* Onglets en bas */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: var(--nav-h); gap: 0; background: var(--panel); border-top: 1px solid var(--line); }
+.tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; border-radius: 0; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.tab.active { background: none; color: var(--accent); }
+.tab::before { content: ""; width: 23px; height: 23px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.tab-badge, .tab-badge.dot { position: absolute; top: 6px; left: calc(50% + 7px); margin: 0; }
+.tab[data-view='library'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z'/%3E%3C/svg%3E"); }
+.tab[data-view='store'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7a5 5 0 0 1 10 0h3l1 14H3L4 7zm2 0h6a3 3 0 0 0-6 0z'/%3E%3C/svg%3E"); }
+.tab[data-view='friends'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M1 20c0-4 4-6 8-6s8 2 8 6z'/%3E%3Cpath d='M15.5 4.3a4 4 0 0 1 0 7.4 6 6 0 0 0 0-7.4zM18 13.6c3 .8 5 2.700 5 6.400h-4c0-2.600-.4-4.700-2-6.300z'/%3E%3C/svg%3E"); }
+.tab[data-view='season'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v2h4v3a5 5 0 0 1-4.600 5A5 5 0 0 1 13 15.900V18h4v3H7v-3h4v-2.100A5 5 0 0 1 7.600 13 5 5 0 0 1 3 8V5h4zM5 7v1a3 3 0 0 0 2 2.800V7zm14 0h-2v3.800A3 3 0 0 0 19 8z'/%3E%3C/svg%3E"); }
+.tab[data-view='news'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 4h15v14a2 2 0 0 0 3 0V8h1v11a2.500 2.500 0 0 1-2.500 2H5a2 2 0 0 1-2-2zm3 3v5h5V7zm7 0v2h3V7zm0 3v2h3v-2zm-7 4v2h10v-2z'/%3E%3C/svg%3E"); }
+.tab[data-view='settings'] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M10 2h4l.6 2.700 1.900.8 2.300-1.500 2.800 2.800-1.500 2.300.8 1.900L23 11.600v.8L20.900 13l-.8 1.900 1.500 2.300-2.800 2.800-2.300-1.500-1.900.8L14 22h-4l-.6-2.700-1.900-.8-2.300 1.500-2.800-2.800 1.500-2.300-.8-1.900L1 12.400v-.8l2.100-.6.8-1.900-1.500-2.300 2.800-2.800 2.300 1.500 1.900-.8zm2 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'/%3E%3C/svg%3E"); }
+.tab[data-view='atelier'], .tab[data-view='dev'] { display: none; }
+/* Paramètres : roue en haut à droite */
+.tab[data-view='settings'] { position: fixed; top: 0; right: 4px; width: 48px; height: 54px; font-size: 0; gap: 0; }
+
+/* Contenu */
+.layout { flex-direction: column; padding-bottom: var(--nav-h); }
+.content { min-height: 0; -webkit-overflow-scrolling: touch; }
+.sidebar { display: none; }
+body[data-view='library'][data-home='oui'] .sidebar { display: flex; width: auto; padding: 10px 14px 0; border: 0; background: none; gap: 8px; }
+.library-list, .sidebar-actions, .view-toggle { display: none; }
+.lib-tools { grid-template-columns: 1fr 1fr; }
+.lib-tools #collectionSel { grid-column: auto; }
+/* 16 px : en dessous, Android agrandit la page quand on touche le champ */
+.search, .input, textarea, select, .field select, .settings select, .lib-tools select { font-size: 16px !important; }
+.search, .lib-tools select { min-height: 42px; }
+.chip { padding: 8px 14px; font-size: 13px; }
+.mini-btn, .secondary, .icon-btn { min-height: 40px; padding: 8px 14px; font-size: 13px; }
+.link { padding: 6px 0; font-size: 13px; }
+
+.store, .settings, .social { padding: 16px 14px 24px; }
+.store h2 { font-size: 21px; }
+.store-head { flex-direction: column; gap: 10px; }
+.store-head > .store-tools { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+.section-title { margin: 22px 0 10px; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
+.tile { padding: 0; display: flex; flex-direction: column; align-items: stretch; }
+.tile .cover, .lib-card .cover { height: 96px; flex: none; }
+.tile .badge { white-space: nowrap; font-size: 11px; }
+.tile .cover .ico.big { width: 60px; height: 60px; }
+.tile .body { padding: 10px 11px 12px; }
+.tile .tl { min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .foot { flex-wrap: wrap; gap: 6px; }
+
+/* Page d'un logiciel */
+.hero { height: auto; min-height: 210px; padding: 56px 16px 16px; }
+.hero h1 { font-size: 26px; }
+.hero-icon { margin-right: 14px; }
+.hero-icon .ico { width: 68px; height: 68px; }
+.hero > .hero-back { position: absolute; top: 12px; left: 12px; min-height: 38px; }
+.action-bar { flex-wrap: wrap; gap: 12px; margin: 0 14px; padding: 14px; }
+.action-bar > .btn { flex: 1 1 100%; }
+.action-bar > .btn.cancel { flex: 1 1 auto; }
+.action-bar > .stat:first-of-type { display: none; } /* temps d'utilisation : non mesuré sur Android */
+.btn { min-width: 0; }
+.extra-btns { margin-left: 0; flex-wrap: wrap; }
+.details, .details-2, .at-head, .dv-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.details { padding: 14px 14px 28px; }
+.details > div { gap: 14px !important; min-width: 0; }
+.card { padding: 15px; }
+.blocked-box, .pending-box, .upcoming-box, .shared-box { margin: 12px 14px 0; }
+.shots { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 72%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.shot { scroll-snap-align: start; }
+.lightbox { padding: 16px; }
+.lb-nav { top: auto; bottom: 10px; transform: none; }
+.achievements, .news, .zs-grid, .resume-row, .resume-row.single { grid-template-columns: minmax(0, 1fr); }
+
+/* Actualités, amis, saison */
+.news-filters { overflow-x: auto; }
+.news-filters .chip { flex: none; }
+.news-page .news-item { gap: 10px; padding: 12px; }
+.news-head { flex-wrap: wrap; }
+.me-card, .settings .row, .friend-row { flex-wrap: wrap; }
+.friend-actions { flex-wrap: wrap; }
+.zs-wrapped-teaser { flex-direction: column; align-items: flex-start; }
+.zs-wrapped-teaser .btn { margin-left: 0; }
+.wr-card { padding: 20px 16px; }
+.wr-label { width: 110px; }
+.wr-val { width: auto; min-width: 52px; }
+.wr-big span { font-size: 32px; }
+.social-auth { padding: 16px 14px; }
+.ob-body .social-auth { padding: 4px 0; }
+.auth-card { width: 100%; }
+
+/* Fenêtres et messages */
+.toast { left: 14px; right: 14px; bottom: calc(var(--nav-h) + 14px); max-width: none; z-index: 70; }
+.ewn-bar { left: 14px !important; right: 14px !important; bottom: calc(var(--nav-h) + 14px); max-width: none !important; }
+.dialog { padding: 14px; }
+.modal { width: calc(100vw - 28px); }
+.offline-bar { padding: 8px 14px; }
+.update-bar { padding: 8px 14px; }
+
+/* Premier lancement */
+.onboarding { padding: 0; }
+.ob-box { height: 100%; border: 0; border-radius: 0; }
+.ob-head { padding: 10px 14px; gap: 10px; }
+.ob-head ol { gap: 8px; }
+.ob-head li:not(.on) { font-size: 0; gap: 0; }
+.ob-body { padding: 18px 16px; }
+.ob-body h2 { font-size: 21px; }
+.ob-packs, .ob-pack.wide .ob-apps { grid-template-columns: minmax(0, 1fr); }
+.ob-app { min-height: 46px; }
+.ob-foot { padding: 12px 14px; }

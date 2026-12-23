@@ -39,6 +39,8 @@ const esc = (s) =>
 // ---------------------------------------------------------------------------
 const cmpVersion = (a, b) => Ver.compare(a, b);
 const isMac = () => ui.state?.platform === 'darwin';
+const isAndroid = () => ui.state?.platform === 'android'; // interface servie par android/ (voir android/web/pont.js)
+const notYetHere = () => (isAndroid() ? 'Pas encore sur Android' : 'Pas encore sur Mac');
 const atBoot = () => (isMac() ? 'à l\'ouverture de session du Mac' : 'au démarrage de Windows');
 
 /** Fusionne catalogue, jeux exportés et ajouts manuels en une seule liste. */
@@ -90,7 +92,7 @@ function allEntries() {
       ...x,
       kind: x.kind === 'software' ? 'software' : 'game',
       source: 'shared',
-      unavailable: s.platform === 'darwin' && /\.exe$/i.test(x.executable || ''), // programme Windows
+      unavailable: ['darwin', 'android'].includes(s.platform) && /\.exe$/i.test(x.executable || ''), // programme Windows
       installed: !!inst,
       installedVersion: inst?.version,
       installedSize: inst?.installedSize || 0,
@@ -206,7 +208,7 @@ function appearanceCard() {
   const s = ui.state.settings || {};
   const theme = s.theme === 'light' ? 'light' : 'dark';
   return `<div class="card">
-      <h3>Apparence (launcher et logiciels Ednid)</h3>
+      <h3>Apparence${isAndroid() ? '' : ' (launcher et logiciels Ednid)'}</h3>
       <div class="row" style="gap:8px">
         <button class="chip ${theme === 'dark' ? 'active' : ''}" data-act="theme" data-theme="dark">🌙 Sombre</button>
         <button class="chip ${theme === 'light' ? 'active' : ''}" data-act="theme" data-theme="light">☀️ Clair</button>
@@ -221,7 +223,7 @@ function appearanceCard() {
       <label class="field" style="margin-top:12px">Langue
         <select id="optLanguage" disabled title="Seul le français est disponible pour l'instant"><option value="fr" selected>Français (seule langue disponible pour l'instant)</option></select>
       </label>
-      <p class="muted small">Le thème et l'accent s'appliquent tout de suite à Spot-On, AniWatch et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon). Le choix de la langue arrivera avec la traduction anglaise.</p>
+      <p class="muted small">Le thème et l'accent ${isAndroid() ? "s'appliquent à Ednid Factory sur ce téléphone." : "s'appliquent tout de suite à Spot-On, AniWatch et PhotoDraw quand ils sont lancés depuis le launcher (et à leur prochain démarrage sinon)."} Le choix de la langue arrivera avec la traduction anglaise.</p>
     </div>`;
 }
 
@@ -674,7 +676,7 @@ function renderLibraryGrid() {
       ${
         groups.length
           ? groups.map(([label, items]) => `<div class="section-title">${label} (${items.length})</div><div class="grid">${items.map(libTile).join('')}</div>`).join('')
-          : `<div class="empty" style="height:auto;padding:60px 0">${ui.collection ? 'Rien dans cette collection pour l\'instant : ajoute des logiciels depuis leur page (carte « Collections »).' : 'Ta bibliothèque est vide.'}</div>`
+          : `<div class="empty" style="height:auto;padding:60px 0">${ui.collection ? 'Rien dans cette collection pour l\'instant : ajoute des logiciels depuis leur page (carte « Collections »).' : 'Ta bibliothèque est vide.'}${!ui.collection && isAndroid() ? '<button class="btn install" data-goto-store style="margin-top:18px">Parcourir la Boutique</button>' : ''}</div>`
       }
     </div>`;
 }
@@ -723,7 +725,7 @@ function actionButton(e) {
       ? `<button class="btn wish on" data-act="wish" title="Retirer de ta liste de souhaits">♥ Dans ta liste de souhaits</button>`
       : `<button class="btn wish" data-act="wish" title="Tu seras prévenu dès sa sortie">♡ Ajouter à ma liste de souhaits</button>`;
   }
-  if (!e.installed && e.unavailable) return `<button class="btn install" disabled title="La version Mac n'est pas encore publiée">Pas encore sur Mac</button>`;
+  if (!e.installed && e.unavailable) return `<button class="btn install" disabled title="La version ${isAndroid() ? 'Android' : 'Mac'} n'est pas encore publiée">${notYetHere()}</button>`;
   if (!e.installed) return `<button class="btn install" data-act="install">Installer</button>`;
   if (e.hasUpdate) return `<button class="btn update" data-act="install" ${e.pending ? 'title="Déjà téléchargée : installation immédiate"' : ''}>Mettre à jour${e.isBeta ? ' (test)' : ''}</button>`;
   if (e.needsRepair) {
@@ -739,7 +741,8 @@ function fmtDateTime(iso) {
 }
 function maintenanceCard(e) {
   const entries = (ui.state.journal || {})[e.id] || [];
-  const managed = e.installed && (e.source === 'catalog' || e.source === 'shared');
+  // Android vérifie et répare lui-même les applications installées
+  const managed = !isAndroid() && e.installed && (e.source === 'catalog' || e.source === 'shared');
   if (!managed && !entries.length) return '';
   const btns = [];
   if (managed) {
@@ -904,7 +907,7 @@ function requirementsCard(e) {
 
 // Carte « Mises à jour » : automatiques ou non, versions de test
 function updatesCard(e) {
-  if (e.source !== 'catalog') return '';
+  if (e.source !== 'catalog' || isAndroid()) return '';
   const general = ui.state.settings?.autoUpdate !== false ? 'activées' : 'désactivées';
   const sel = e.autoPref === true ? 'on' : e.autoPref === false ? 'off' : '';
   const stable = ui.catalog.find((a) => a.id === e.id);
@@ -938,7 +941,7 @@ function updatesCard(e) {
 
 // Carte « Lancement » : options, fichier à ouvrir, raccourci bureau, démarrage de Windows
 function launchCard(e) {
-  if (!e.installed) return '';
+  if (!e.installed || isAndroid()) return '';
   const win = ui.state.platform === 'win32';
   const boot = win || isMac();
   return `<div class="card"><h3>Lancement</h3>
@@ -1132,7 +1135,7 @@ function renderDetail(e) {
   if (e.installed) {
     extraBtns.push(`<button class="icon-btn fav-btn ${e.favorite ? 'on' : ''}" data-act="favorite" title="${e.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${e.favorite ? '★' : '☆'}</button>`);
   }
-  if (e.installed && ['catalog', 'exported', 'shared'].includes(e.source)) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
+  if (!isAndroid() && e.installed && ['catalog', 'exported', 'shared'].includes(e.source)) extraBtns.push(`<button class="icon-btn" data-act="folder">📁 Dossier</button>`);
   if (e.installed && (e.source === 'catalog' || e.source === 'shared')) extraBtns.push(`<button class="icon-btn danger" data-act="uninstall">Désinstaller</button>`);
   if (e.source === 'shared') extraBtns.push(`<button class="icon-btn" data-act="copy-share">🔗 Lien</button>`);
   if (e.source === 'shared' && !e.installed) extraBtns.push(`<button class="icon-btn danger" data-act="remove-shared">Retirer</button>`);
@@ -1235,7 +1238,7 @@ function tile(e) {
       ? '<span class="badge upd">Mise à jour</span>'
       : e.installed
       ? '<span class="badge ok">Installé</span>'
-      : `<span class="badge">${esc(e.unavailable ? 'Pas encore sur Mac' : e.size || 'Gratuit')}</span>`;
+      : `<span class="badge">${esc(e.unavailable ? notYetHere() : e.size || 'Gratuit')}</span>`;
   const left = e.source === 'upcoming' ? esc(expectedText(e)) : `v${esc(e.version || '?')}`;
   const shot = !e.banner && shotsOf(e)[0];
   return `
@@ -1347,7 +1350,7 @@ function newsItemHtml(n, since) {
   const open = ui.newsOpen === `${n.appId || n.kind}@${n.version}@${n.date}`;
   const actions = [];
   if (e) {
-    const act = !e.installed ? 'Installer' : e.hasUpdate && n.version === e.version ? 'Mettre à jour' : 'Voir';
+    const act = e.unavailable ? 'Voir' : !e.installed ? 'Installer' : e.hasUpdate && n.version === e.version ? 'Mettre à jour' : 'Voir';
     actions.push(`<button class="mini-btn ${act === 'Voir' ? '' : 'ok'}" data-goto="${esc(e.id)}">${act} ${act === 'Voir' ? esc(e.name) : ''}</button>`);
   }
   if (n.details) actions.push(`<button class="link" data-act="news-details" data-key="${esc(`${n.appId || n.kind}@${n.version}@${n.date}`)}">${open ? 'Masquer les détails' : 'Détails'}</button>`);
@@ -1468,6 +1471,7 @@ function renderDev() {
 
 // Case des rapports de plantage (sdk/ednid-crash.js, crash-reports.js), dans la carte Confidentialité
 function crashToggleHtml() {
+  if (isAndroid()) return ''; // pas de rapport de plantage sur Android pour l'instant
   const on = ui.state?.settings?.crashReports !== false;
   return `<div class="priv-title" style="margin-top:0">Rapports de plantage</div>
     <label class="toggle"><input type="checkbox" id="optCrashReports" ${on ? 'checked' : ''} />
@@ -1500,7 +1504,7 @@ function renderSettings() {
       </div>`
           : ''
       }
-      <div class="card">
+      ${isAndroid() ? '' : `<div class="card">
         <h3>Jeux : partage et sauvegardes</h3>
         <div class="row"><span style="flex:1">${
           s.github?.login
@@ -1540,8 +1544,8 @@ function renderSettings() {
             .map((v) => `<option value="${v}" ${Number(s.settings?.throttleMBps || 2) === v ? 'selected' : ''}>${String(v).replace('.', ',')} Mo/s</option>`)
             .join('')}</select></label>
         <p class="muted small">Les logiciels s'installent l'un après l'autre. Un téléchargement coupé reprend là où il s'était arrêté.</p>
-      </div>
-      ${hasSocial() ? Social.settingsHtml(crashToggleHtml()) : `<div class="card"><h3>Confidentialité</h3>${crashToggleHtml()}</div>`}
+      </div>`}
+      ${hasSocial() ? Social.settingsHtml(crashToggleHtml()) : isAndroid() ? '' : `<div class="card"><h3>Confidentialité</h3>${crashToggleHtml()}</div>`}
       ${
         hasDev() && Dev.isDev
           ? `<div class="card">
@@ -1554,7 +1558,7 @@ function renderSettings() {
       </div>`
           : ''
       }
-      <div class="card">
+      ${isAndroid() ? '' : `<div class="card">
         <h3>Dossier d'installation des logiciels</h3>
         <div class="row"><code>${esc(s.installDir)}</code><button class="secondary" data-act="installdir">Changer</button></div>
       </div>
@@ -1573,14 +1577,14 @@ function renderSettings() {
   "cover": "cover.png",
   "banner": "banner.png"
 }</pre>
-      </div>
+      </div>`}
       <div class="card">
         <h3>Launcher</h3>
         <div class="row"><span style="flex:1">Version ${esc(s.appVersion)} — ${esc(updateText(s.update))}</span>
           ${s.update?.status === 'ready'
             ? '<button class="secondary" data-act="update-install">Redémarrer et mettre à jour</button>'
             : s.update?.status === 'manual'
-            ? '<button class="secondary" data-act="update-install">Télécharger la mise à jour</button>'
+            ? `<button class="secondary" data-act="update-install">${isAndroid() ? 'Installer' : 'Télécharger'} la mise à jour</button>`
             : '<button class="secondary" data-act="update-check">Rechercher une mise à jour</button>'}
         </div>
         ${hasAccueil() ? '<div class="row" style="margin-top:10px"><span style="flex:1">Écran de premier lancement : compte, packs de logiciels et apparence</span><button class="secondary" data-act="onboarding">Revoir</button></div>' : ''}
@@ -1604,7 +1608,7 @@ function updateText(u) {
     uptodate: 'à jour',
     downloading: `téléchargement de la version ${u.version || ''} (${u.percent || 0} %)`,
     ready: `version ${u.version} prête à être installée`,
-    manual: `la version ${u.version} est disponible : télécharge-la, puis glisse-la dans Applications pour remplacer l'ancienne`,
+    manual: isAndroid() ? `la version ${u.version} est disponible` : `la version ${u.version} est disponible : télécharge-la, puis glisse-la dans Applications pour remplacer l'ancienne`,
     error: 'impossible de vérifier les mises à jour' + (u.error ? ` (${u.error})` : ''),
   }[u.status] || '';
 }
@@ -1616,7 +1620,7 @@ function renderUpdateBar() {
     bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est prête. <button data-act="update-install">Redémarrer maintenant</button>`;
     bar.classList.remove('hidden-bar');
   } else if (u.status === 'manual') {
-    bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est disponible. <button data-act="update-install">Télécharger</button>`;
+    bar.innerHTML = `✨ La version <b>${esc(u.version)}</b> d'Ednid Factory est disponible. <button data-act="update-install">${isAndroid() ? 'Installer' : 'Télécharger'}</button>`;
     bar.classList.remove('hidden-bar');
   } else if (u.status === 'downloading') {
     bar.innerHTML = `⬇️ Téléchargement de la mise à jour ${esc(u.version || '')}… ${u.percent || 0} %`;
@@ -1685,6 +1689,9 @@ function render() {
   else if (ui.view === 'dev') renderDev();
   else renderSettings();
   if (hasAccueil()) Accueil.refresh();
+  // Mise en page du téléphone (android/web/mobile.css)
+  document.body.dataset.view = ui.view;
+  document.body.dataset.home = isGrid() && ui.libraryHome ? 'oui' : 'non';
 }
 
 // Installe (ou met à jour) : la demande rejoint la file de téléchargements
@@ -2262,6 +2269,7 @@ document.addEventListener('keydown', (ev) => {
 $('#search').addEventListener('input', (ev) => {
   ui.search = ev.target.value;
   renderSidebar();
+  if (isAndroid() && ui.view === 'library') renderLibrary(); // pas de liste sur le côté : la grille est filtrée
 });
 
 $('#addGame').addEventListener('click', async () => {

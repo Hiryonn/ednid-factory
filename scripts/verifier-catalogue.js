@@ -125,7 +125,20 @@ function checkMac(m, where, line) {
   }
 }
 
+// Version Android : { version, package: "com.ednidfactory.nom", download: "….apk", sha256, size }
+function checkAndroid(m, where, line) {
+  if (m === undefined) return;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return err(`Entrée ${where} : android doit être un objet`, line);
+  if (!V.ANY.test(String(m.version || ''))) err(`Entrée ${where} : android.version « ${m.version} » incorrecte`, line);
+  if (!/^com\.ednidfactory\.[a-z][a-z0-9_]*$/.test(String(m.package || ''))) err(`Entrée ${where} : android.package doit être « com.ednidfactory.nom »`, line);
+  if (!/^[a-f0-9]{64}$/.test(String(m.sha256 || ''))) err(`Entrée ${where} : android.sha256 doit faire 64 caractères hexadécimaux`, line);
+  const r = parseReleaseUrl(m.download);
+  if (!r || r.latest || !/\.apk$/i.test(m.download)) err(`Entrée ${where} : android.download doit être un .apk d'une Release GitHub`, line);
+  else if (r.tag !== `v${m.version}`) err(`Entrée ${where} : android.download pointe vers ${r.tag} alors que android.version est ${m.version}`, line);
+}
+
 function checkExtras(a, where, line) {
+  checkAndroid(a.android, where, line);
   checkMedia(a.media, `Entrée ${where}`, line);
   checkPatch(a.patch, a.version, where, line);
   checkMac(a.mac, where, line);

@@ -406,7 +406,7 @@
 
   async function logout() {
     if (S.launcherCh) await S.launcherCh.untrack().catch(() => {});
-    if (!S.communityError && S.me) {
+    if (!S.communityError && S.me && !window.EDNID_ANDROID) {
       await S.sb.from('launcher_activity').upsert({ user_id: S.me.id, apps: [], updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     }
     await S.sb.auth.signOut();
@@ -537,6 +537,8 @@
   // On n'envoie que des informations sans risque : jamais de chemin de fichier.
   function syncLibrary(entries) {
     if (!S.me || !S.myLibrary || S.libraryError) return;
+    // Une seule bibliothèque par compte sur le serveur : le téléphone effacerait celle du PC
+    if (window.EDNID_ANDROID) return;
     const apps = entries
       .filter((e) => e.installed && privacyOf(e.id) !== 'hidden')
       .map((e) => ({
@@ -608,6 +610,7 @@
   function publishActivity(heartbeat = false) {
     S.published = visibleApps();
     if (!S.me || S.communityError || !S.myLProfile) return;
+    if (window.EDNID_ANDROID) return; // n'efface pas ce que le PC est en train de faire
     const key = JSON.stringify(S.published);
     if (!heartbeat && key === S.lastActivity) return;
     clearTimeout(S.activityTimer);
@@ -951,6 +954,7 @@
 
   function syncProfile(entries, achievements, extra) {
     if (!S.me || S.communityError || !S.myLProfile) return;
+    if (window.EDNID_ANDROID) return; // même raison : temps et succès du profil viennent du PC
     const { stats, fresh } = computeProfile(entries, achievements, extra);
     for (const b of fresh) postEvent({ type: 'achievement', id: null, name: 'Ednid Factory', kind: 'software', data: { key: b.key, title: b.name, description: b.desc, tier: b.tier } });
     const json = JSON.stringify(stats);
@@ -1429,7 +1433,7 @@
             ([k, label]) => `<label class="toggle"><input type="checkbox" data-schange="notif" data-kind="${k}" ${settings.notif[k] ? 'checked' : ''} /><span>${label}</span></label>`
           )
           .join('')}
-        <p class="muted small">Notifications Windows, affichées quand le launcher est ouvert mais pas au premier plan.</p>
+        <p class="muted small">${window.EDNID_ANDROID ? 'Notifications Android, affichées tant que le launcher reste ouvert en arrière-plan.' : 'Notifications Windows, affichées quand le launcher est ouvert mais pas au premier plan.'}</p>
       </div>`;
     if (S.unavailable) return privacyCard + notifCard;
     if (!S.me) {

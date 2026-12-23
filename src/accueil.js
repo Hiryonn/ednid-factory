@@ -203,7 +203,7 @@
     const { esc } = hooks;
     const it = items.get(e.id);
     const can = choosable(e) && !hooks.offline();
-    const info = e.installed ? 'Déjà installé' : pending(e.id) ? 'En cours…' : it && it.state === 'error' ? 'À réessayer' : e.unavailable ? 'Pas encore sur Mac' : e.size || '';
+    const info = e.installed ? 'Déjà installé' : pending(e.id) ? 'En cours…' : it && it.state === 'error' ? 'À réessayer' : e.unavailable ? (window.EDNID_ANDROID ? 'Pas encore sur Android' : 'Pas encore sur Mac') : e.size || '';
     const icon = e.iconImage
       ? `<img src="${esc(e.iconImage)}" alt="" />`
       : `<span style="background:${/^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color : '#334155'}">${esc((e.name.replace(/^Ednid /, '') || '?')[0])}</span>`;

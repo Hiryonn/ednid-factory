@@ -180,6 +180,7 @@
     const u = me();
     const s = season();
     if (!client || !u || !s || Z.boardError) return;
+    if (window.EDNID_ANDROID) return; // les compteurs sont sur le PC : ne pas remettre l'avancement à zéro
     if (!force && Date.now() - Z.pushAt < 2 * 60 * 1000) return;
     Z.pushAt = Date.now();
     const rows = [];
@@ -413,6 +414,7 @@
     const client = sb();
     const u = me();
     if (!client || !u) return C.toast('Connecte-toi (onglet Amis) pour partager ton récap dans Midcord.', true);
+    if (window.EDNID_ANDROID) return C.toast('Partage ton récap depuis ton PC : c\'est là que ton temps est compté.', true);
     Z.sharing = true;
     C.rerender();
     try {
