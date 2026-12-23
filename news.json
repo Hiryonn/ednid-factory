@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-23T18:30:28Z",
+      "type": "update",
+      "app": "banque-pokemon",
+      "version": "1.4.1",
+      "title": "Banque Pokemon 1.4.1",
+      "text": "Noms français des capacités récentes, Pikachu du cadeau de bienvenue avec ses capacités."
+    },
+    {
       "date": "2026-12-23T17:55:14Z",
       "type": "update",
       "app": "banque-pokemon",
@@ -311,14 +319,6 @@
       "version": "1.1.0",
       "title": "Ednid Writer 1.1.0",
       "text": "Ctrl+Z réparé, tableaux, images, mise en page, fichiers Word (.docx), impression, correcteur orthographique et nouvelle icône"
-    },
-    {
-      "date": "2026-12-10T21:50:57Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.5.0",
-      "title": "AniQuizz 1.5.0",
-      "text": "Expédition : carte façon donjon du Nexus d'AMQ (cases en losange, chemins au hasard, zones de genre) et 10 événements d'AMQ ; contour orange sur l'ennemi visé"
     }
   ]
 }

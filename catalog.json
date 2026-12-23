@@ -1003,12 +1003,12 @@
       "name": "Banque Pokemon",
       "tagline": "La Banque de Pokémon Journey façon Pokémon Home : boîtes, Pokédex global, jeux officiels et Cadeaux Mystère",
       "description": "La Banque Pokémon de Pokémon Journey, dans l'esprit de Pokémon Home.\n\n• 20 boîtes de 30 places, glisser-déposer entre la Banque et le PC de tes parties (transfert au prochain lancement)\n• Pokédex global : espèces dans la Banque, déjà passées par la Banque ou capturées dans tes parties\n• Import depuis les jeux officiels, de Rouge / Bleu à Écarlate / Violet et Légendes Z-A, plus Colosseum et XD avec les Pokémon Obscurs (la sauvegarde officielle n'est jamais modifiée)\n• Jeu d'origine et lieu de rencontre gardés, visibles dans le résumé du Pokémon en jeu\n• Cadeaux Mystère : Pokémon reçus dans la Banque, objets à récupérer dans le jeu, cadeaux à code\n\nNécessite Pokémon Journey pour transférer des Pokémon vers une partie.",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "color": "#00b09e",
-      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-win.zip",
+      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-win.zip",
       "executable": "Banque Pokemon.exe",
-      "sha256": "7e7a041f92deaaa98ac50b02a1d46b29b545196f2a09ccbd56b9400a3e4fd902",
-      "changelog": "Sprites de face et cris dans le Pokédex, bouton Menu pour revenir à l'écran de départ, import depuis l'écran de départ.",
+      "sha256": "b8f310aa0e458a029f9b70496fd54698de9b567853bc440861fe22b020b13525",
+      "changelog": "Noms français des capacités récentes, Pikachu du cadeau de bienvenue avec ses capacités.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/banque-pokemon-1.jpg",
@@ -1029,6 +1029,11 @@
         "storage": "400 Mo"
       },
       "history": [
+        {
+          "version": "1.4.0",
+          "date": "2026-12-23T17:55:14Z",
+          "changelog": "Sprites de face et cris dans le Pokédex, bouton Menu pour revenir à l'écran de départ, import depuis l'écran de départ."
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-23T16:19:04Z",
@@ -1055,21 +1060,27 @@
           "changelog": "Sortie de la Pokébanque."
         }
       ],
-      "date": "2026-12-23T17:55:14Z",
+      "date": "2026-12-23T18:30:28Z",
       "size": "141 Mo",
       "mac": {
-        "version": "1.4.0",
+        "version": "1.4.1",
         "executable": "Banque Pokemon.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-mac-arm64.zip",
-          "sha256": "91688489c1a5b4c6919e2890038fe01cec2effb845b5acd8faa26a3b002565e9",
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-mac-arm64.zip",
+          "sha256": "79a8145d872533a57340b6b5a0b6f8c48429c25e3fe318cc063ad6fe8b55382d",
           "size": "123 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-mac-x64.zip",
-          "sha256": "1549fa75b6af15e6f66cd3b4942fb93071c402cf8e967715b2f328a9119d73cc",
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-mac-x64.zip",
+          "sha256": "f949f022c452e8a9e11952be5a868d09a3172bac6c45d40e37a713dd6723d256",
           "size": "129 Mo"
         }
+      },
+      "patch": {
+        "from": "1.4.0",
+        "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-patch-1.4.0.zip",
+        "sha256": "a9f9da9dabeaaf8681914c9da1450e173ecc02b2af515552ceb127f8cccd7334",
+        "size": "82 Mo"
       }
     }
   ],
