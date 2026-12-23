@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-23T17:55:14Z",
+      "type": "update",
+      "app": "banque-pokemon",
+      "version": "1.4.0",
+      "title": "Banque Pokemon 1.4.0",
+      "text": "Sprites de face et cris dans le Pokédex, bouton Menu pour revenir à l'écran de départ, import depuis l'écran de départ."
+    },
+    {
       "date": "2026-12-23T16:19:04Z",
       "type": "update",
       "app": "banque-pokemon",
@@ -311,14 +319,6 @@
       "version": "1.5.0",
       "title": "AniQuizz 1.5.0",
       "text": "Expédition : carte façon donjon du Nexus d'AMQ (cases en losange, chemins au hasard, zones de genre) et 10 événements d'AMQ ; contour orange sur l'ennemi visé"
-    },
-    {
-      "date": "2026-12-10T21:14:55Z",
-      "type": "update",
-      "app": "ednid-notes",
-      "version": "1.0.1",
-      "title": "Ednid Notes 1.0.1",
-      "text": "Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z annulent et rétablissent mot par mot, avec un historique par page, et Ctrl+N pendant la saisie affiche bien la nouvelle page."
     }
   ]
 }

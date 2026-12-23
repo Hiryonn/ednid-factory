@@ -1003,12 +1003,12 @@
       "name": "Banque Pokemon",
       "tagline": "La Banque de Pokémon Journey façon Pokémon Home : boîtes, Pokédex global, jeux officiels et Cadeaux Mystère",
       "description": "La Banque Pokémon de Pokémon Journey, dans l'esprit de Pokémon Home.\n\n• 20 boîtes de 30 places, glisser-déposer entre la Banque et le PC de tes parties (transfert au prochain lancement)\n• Pokédex global : espèces dans la Banque, déjà passées par la Banque ou capturées dans tes parties\n• Import depuis les jeux officiels, de Rouge / Bleu à Écarlate / Violet et Légendes Z-A, plus Colosseum et XD avec les Pokémon Obscurs (la sauvegarde officielle n'est jamais modifiée)\n• Jeu d'origine et lieu de rencontre gardés, visibles dans le résumé du Pokémon en jeu\n• Cadeaux Mystère : Pokémon reçus dans la Banque, objets à récupérer dans le jeu, cadeaux à code\n\nNécessite Pokémon Journey pour transférer des Pokémon vers une partie.",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "color": "#00b09e",
-      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.3.0/Banque-Pokemon-win.zip",
+      "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-win.zip",
       "executable": "Banque Pokemon.exe",
-      "sha256": "7677f939b49f01fa00ce7f69c41abc98a7766a1e50a4d4c0ddd05a5a756e0d8e",
-      "changelog": "Interface façon Pokémon HOME",
+      "sha256": "7e7a041f92deaaa98ac50b02a1d46b29b545196f2a09ccbd56b9400a3e4fd902",
+      "changelog": "Sprites de face et cris dans le Pokédex, bouton Menu pour revenir à l'écran de départ, import depuis l'écran de départ.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/banque-pokemon-1.jpg",
@@ -1030,6 +1030,11 @@
       },
       "history": [
         {
+          "version": "1.3.0",
+          "date": "2026-12-23T16:19:04Z",
+          "changelog": "Interface façon Pokémon HOME"
+        },
+        {
           "version": "1.2.0",
           "date": "2026-12-23T15:58:16Z",
           "changelog": "Nouvel onglet Sac : objets de tes parties et du PC des objets, avec leur description. Les Pokémon fusionnés s'affichent. Import des sauvegardes du hack Pokémon Boundless Black 2 (1025 espèces, 40 boîtes)."
@@ -1050,20 +1055,20 @@
           "changelog": "Sortie de la Pokébanque."
         }
       ],
-      "date": "2026-12-23T16:19:04Z",
-      "size": "119 Mo",
+      "date": "2026-12-23T17:55:14Z",
+      "size": "141 Mo",
       "mac": {
-        "version": "1.3.0",
+        "version": "1.4.0",
         "executable": "Banque Pokemon.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.3.0/Banque-Pokemon-mac-arm64.zip",
-          "sha256": "10bd9f6241c1357f16bfa4be4f459945ddf2475f14f5777586390b7023b3a7f9",
-          "size": "101 Mo"
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-mac-arm64.zip",
+          "sha256": "91688489c1a5b4c6919e2890038fe01cec2effb845b5acd8faa26a3b002565e9",
+          "size": "123 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.3.0/Banque-Pokemon-mac-x64.zip",
-          "sha256": "5adfe919d2c25d811d0070f373b4a1266af663322bad28f772ac469d7929490b",
-          "size": "107 Mo"
+          "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.0/Banque-Pokemon-mac-x64.zip",
+          "sha256": "1549fa75b6af15e6f66cd3b4942fb93071c402cf8e967715b2f328a9119d73cc",
+          "size": "129 Mo"
         }
       }
     }
