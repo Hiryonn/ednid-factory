@@ -1,0 +1,5 @@
+/* Commun à tous les logiciels Ednid sur Android */
+* { -webkit-tap-highlight-color: transparent; }
+html.android { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html.android button, html.android a, html.android [role="button"] { touch-action: manipulation; }
+html.android ::-webkit-scrollbar { width: 0; height: 0; }

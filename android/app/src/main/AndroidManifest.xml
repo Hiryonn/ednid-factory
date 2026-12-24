@@ -43,6 +43,11 @@
                 <data android:scheme="ednid-factory" />
             </intent-filter>
         </activity>
+        <!-- Compte et thème pour les logiciels Ednid ; la signature de l'appelant est vérifiée dans le code -->
+        <provider
+            android:name=".LienLogiciels"
+            android:authorities="com.ednidfactory.launcher.lien"
+            android:exported="true" />
         <receiver android:name=".RetourInstallation" android:exported="false" />
     </application>
 </manifest>

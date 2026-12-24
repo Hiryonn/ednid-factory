@@ -12,6 +12,7 @@
 
   const RAW = 'https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/';
   const NET_TIMEOUT = 8000;
+  const AUTH_KEY = 'ednid-factory-auth'; // comme dans social.js
   const V = () => window.EdnidVersion;
 
   // ---------------------------------------------------------------------------
@@ -532,8 +533,22 @@
       await save();
       return { ok: true, done: state.challengesDone[id] };
     },
-    accountProfile: async () => ({ ok: true }),
-    cloudSession: async () => ({ ok: true }),
+    // Pour les logiciels Ednid installés (LienLogiciels.java) : le compte connecté ici
+    async accountProfile(p) {
+      await writeJson('profil', p && p.id ? { id: p.id, username: String(p.username || ''), displayName: String(p.displayName || p.username || ''), avatarUrl: /^https:\/\//.test(String(p.avatarUrl || '')) ? p.avatarUrl : null } : {});
+      return { ok: true };
+    },
+    async cloudSession(c) {
+      if (c) await writeJson('serveur', { url: c.url, anonKey: c.anonKey });
+      return { ok: true };
+    },
+    // Session gardée dans un fichier plutôt que dans la page : LienLogiciels.java peut la renouveler
+    // quand un logiciel la demande et que le launcher est fermé
+    authStorage: {
+      getItem: (key) => (key === AUTH_KEY ? natif('lire', { nom: 'session' }).then((t) => t || null, () => null) : localStorage.getItem(key)),
+      setItem: (key, value) => (key === AUTH_KEY ? natif('ecrire', { nom: 'session', texte: value }) : localStorage.setItem(key, value)),
+      removeItem: (key) => (key === AUTH_KEY ? natif('ecrire', { nom: 'session', texte: '' }) : localStorage.removeItem(key)),
+    },
     cloudSync: onPc,
     resumeOpen: onPc,
     resumeRemove: nothing,

@@ -1,0 +1,62 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Dossier préparé par scripts/android-app.js : assets/, res/ et app.json (nom, version, package…)
+def dossier = file(project.property('ednid'))
+def logiciel = new JsonSlurper().parse(new File(dossier, 'app.json'))
+def (majeur, mineur, correctif) = logiciel.version.tokenize('.-').take(3)*.toInteger()
+def cle = System.getenv('EDNID_CLE') // voir android/app/build.gradle (launcher)
+
+layout.buildDirectory = new File(dossier, 'gradle/app')
+
+// Permissions propres au logiciel (micro, caméra…)
+def manifeste = new File(dossier, 'gradle/AndroidManifest.xml')
+manifeste.parentFile.mkdirs()
+manifeste.text = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' +
+        logiciel.permissions.collect { "<uses-permission android:name=\"android.permission.${it}\" />" }.join('') + '</manifest>'
+
+android {
+    namespace 'com.ednidfactory.coque'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId logiciel.package
+        minSdk 26
+        targetSdk 35
+        versionCode majeur * 10000 + mineur * 100 + correctif
+        versionName logiciel.version
+        manifestPlaceholders = [nom: logiciel.nom, orientation: logiciel.paysage ? 'sensorLandscape' : 'unspecified']
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    sourceSets {
+        main.assets.srcDirs = [new File(dossier, 'assets')]
+        main.res.srcDirs = ['src/main/res', new File(dossier, 'res')]
+        release.manifest.srcFile manifeste
+        debug.manifest.srcFile manifeste
+    }
+    signingConfigs {
+        ednid {
+            if (cle) {
+                storeFile file(cle)
+                storeType 'PKCS12'
+                storePassword System.getenv('EDNID_CLE_MOT_DE_PASSE')
+                keyAlias 'ednid'
+                keyPassword System.getenv('EDNID_CLE_MOT_DE_PASSE')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig cle ? signingConfigs.ednid : null
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

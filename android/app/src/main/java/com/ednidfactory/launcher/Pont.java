@@ -179,7 +179,11 @@ final class Pont {
             case "ecrire": {
                 File f = fichierEtat(a.getString("nom"));
                 byte[] t = a.getString("texte").getBytes(StandardCharsets.UTF_8);
-                enFond(fichiers, id, () -> ecrire(f, t));
+                enFond(fichiers, id, () -> {
+                    synchronized (LienLogiciels.SESSION) {
+                        return ecrire(f, t);
+                    }
+                });
                 break;
             }
             case "ecrireImage": {
@@ -250,7 +254,7 @@ final class Pont {
     }
 
     /** Écrit à côté puis remplace : une coupure ne laisse pas un fichier à moitié écrit. */
-    private static Object ecrire(File f, byte[] contenu) throws IOException {
+    static Object ecrire(File f, byte[] contenu) throws IOException {
         File tmp = new File(f.getPath() + ".tmp");
         try (FileOutputStream o = new FileOutputStream(tmp)) {
             o.write(contenu);

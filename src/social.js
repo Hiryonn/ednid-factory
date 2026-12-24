@@ -122,7 +122,7 @@
       return;
     }
     S.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ednid-factory-auth' },
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ednid-factory-auth', ...(window.EDNID_ANDROID ? { storage: window.ednid.authStorage } : {}) },
     });
     S.sb.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
