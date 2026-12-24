@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T15:34:13Z",
+      "type": "update",
+      "app": "virtual-gba-ds",
+      "version": "1.0.1",
+      "title": "Virtual GBA / DS 1.0.1",
+      "text": "- Les gros jeux DS (512 Mo) s'ouvrent : ils s'arrêtaient avec le message « Aborted ».\n- Message d'erreur en français quand un jeu ne peut pas être lu."
+    },
+    {
       "date": "2026-12-24T14:32:46Z",
       "type": "new",
       "app": "virtual-gba-ds",
@@ -310,14 +318,6 @@
       "version": "1.11.0",
       "title": "Ednid Factory 1.11.0",
       "text": "## Lancement plus fiable et préparation de la signature\n\n- Quand Windows bloque l'ouverture d'un logiciel, le launcher **réessaie automatiquement**. Si le blocage continue, un **message clair** explique pourquoi (antivirus, *Contrôle intelligent des applications*…) et quoi faire.\n- Les onglets **Atelier** et **Développeur** sont maintenant réservés au **mode développeur**, pour une interface plus simple au quotidien.\n- Ednid Factory passe sous **licence MIT** et se prépare à la **signature du code**, pour que Windows le reconnaisse comme un logiciel de confiance."
-    },
-    {
-      "date": "2026-12-11T20:25:16Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.6.1",
-      "title": "AniQuizz 1.6.1",
-      "text": "Expédition : temps pour répondre selon la difficulté (Facile 30 s, Moyen 25 s, Difficile 20 s)"
     }
   ]
 }

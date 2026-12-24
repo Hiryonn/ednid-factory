@@ -443,7 +443,7 @@
       "description": "L'émulateur d'Ednid Factory.\n\n• Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS\n• Reprise automatique là où tu t'es arrêté, et 4 sauvegardes rapides par jeu\n• Sauvegardes .sav à importer ou exporter\n• Clavier, manette ou boutons à l'écran, touches au choix\n• Vitesse accélérée, captures d'écran et écrans DS disposés comme tu veux\n\nAucun jeu n'est fourni : ajoute les copies de tes propres cartouches.",
       "color": "#8b6cff",
       "executable": "Virtual GBA DS.exe",
-      "changelog": "Première version : jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS, sur Windows, Mac et Android.",
+      "changelog": "- Les gros jeux DS (512 Mo) s'ouvrent : ils s'arrêtaient avec le message « Aborted ».\n- Message d'erreur en français quand un jeu ne peut pas être lu.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-1.png",
@@ -464,32 +464,39 @@
         "storage": "350 Mo"
       },
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-icone.png",
-      "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-win.zip",
-      "version": "1.0.0",
-      "sha256": "6cf872725c5b5331591fb26c47c3ce5394fdea2941019cb3b41a99e37ad366c5",
-      "date": "2026-12-24T14:27:16Z",
+      "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-win.zip",
+      "version": "1.0.1",
+      "sha256": "4e504d943f7da6218d64f9d3556d83fa4b4b535aafbd84c012e8ebb52f2801ec",
+      "date": "2026-12-24T15:28:37Z",
       "size": "114 Mo",
       "mac": {
-        "version": "1.0.0",
+        "version": "1.0.1",
         "executable": "Virtual GBA DS.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-mac-arm64.zip",
-          "sha256": "7c2cf418defe05f711fa8a2e0bc439ffdfad00d294dd7feb0c1dc4f703b1bd50",
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-mac-arm64.zip",
+          "sha256": "1c1fc7d293897ac374baf0028178d3097b37640d25bcc59862f4bb1346ea34b6",
           "size": "95 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-mac-x64.zip",
-          "sha256": "ef4d38d2befe6a709b8e015ce63a6685b62f041d3a325cbf734bd1d1486441d4",
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-mac-x64.zip",
+          "sha256": "199d52fb4743012334b3a71f562f625be8c72b88b4f4e687523ab76786e238a2",
           "size": "101 Mo"
         }
       },
       "android": {
-        "version": "1.0.0",
+        "version": "1.0.1",
         "package": "com.ednidfactory.virtualgbads",
-        "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-1.0.0.apk",
-        "sha256": "5d0203c255d6b28eb819b457d730bda2d006d2ca24b2fc0127c16ac9a73c3667",
+        "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-1.0.1.apk",
+        "sha256": "039a4c1f311054d32e43b601a12d9c554ed41b147d1667cf280d38713a482eb3",
         "size": "1 Mo"
-      }
+      },
+      "history": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-24T14:27:16Z",
+          "changelog": "Première version : jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS, sur Windows, Mac et Android."
+        }
+      ]
     },
     {
       "id": "aniquizz",
