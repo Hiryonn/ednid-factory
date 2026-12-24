@@ -555,7 +555,8 @@
     },
     {
       "id": "pokemon-randomizer",
-      "kind": "software",
+      "kind": "game",
+      "timeTrophies": true,
       "name": "Pokémon Randomizer",
       "tagline": "Mélange tes jeux Pokémon pour les redécouvrir",
       "description": "Crée une copie mélangée de ton jeu Pokémon.\n\n• De Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises\n• Pokémon sauvages, Dresseurs, départs, évolutions, capacités, objets…\n• Trois modes tout prêts et plus de cent options\n• Une solution pour savoir où trouver chaque Pokémon\n• Un code à partager pour jouer la même partie qu'un ami\n• Romhacks acceptées, à titre expérimental : les réglages qui ne conviennent pas sont retirés\n\nAucun jeu n'est fourni : utilise la copie de ta propre cartouche. À jouer ensuite dans Virtual GBA / DS.",
