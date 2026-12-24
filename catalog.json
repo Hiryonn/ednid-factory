@@ -554,6 +554,55 @@
       }
     },
     {
+      "id": "pokemon-randomizer",
+      "kind": "software",
+      "name": "Pokémon Randomizer",
+      "tagline": "Mélange tes jeux Pokémon pour les redécouvrir",
+      "description": "Crée une copie mélangée de ton jeu Pokémon.\n\n• De Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises\n• Pokémon sauvages, Dresseurs, départs, évolutions, capacités, objets…\n• Trois modes tout prêts et plus de cent options\n• Une solution pour savoir où trouver chaque Pokémon\n• Un code à partager pour jouer la même partie qu'un ami\n• Romhacks acceptées, à titre expérimental : les réglages qui ne conviennent pas sont retirés\n\nAucun jeu n'est fourni : utilise la copie de ta propre cartouche. À jouer ensuite dans Virtual GBA / DS.",
+      "color": "#ef4a50",
+      "executable": "Pokemon Randomizer.exe",
+      "changelog": "Première version.\n\n- Jeux de Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises.\n- Trois modes tout prêts (Découverte, Classique, Chaos) et plus de cent options.\n- Solution de chaque partie, et code à partager pour jouer la même partie.\n- Romhacks : prise en charge **expérimentale**. Les réglages que la romhack ne permet pas sont retirés. Une romhack peut encore planter plus loin dans l'aventure : garde ton fichier d'origine et plusieurs sauvegardes.\n- Essayé avec HeartGold (France) et une romhack de Noir 2, jusqu'au début de la partie. Les autres jeux n'ont pas encore été essayés.",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/pokemon-randomizer-1.png",
+          "caption": "Choisis ce que tu mélanges"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/pokemon-randomizer-2.png",
+          "caption": "Tes Pokémon de départ"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/pokemon-randomizer-3.png",
+          "caption": "Les Dresseurs et leurs équipes"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "400 Mo"
+      },
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/pokemon-randomizer-icone.png",
+      "download": "https://github.com/Hiryonn/Pokemon-Randomizer/releases/download/v1.0.0/Pokemon-Randomizer-win.zip",
+      "version": "1.0.0",
+      "sha256": "4ed362c6439bf9177d90744086664edd5304611cd38384c24e2721ae4745a1ed",
+      "date": "2026-12-24T23:07:33Z",
+      "size": "146 Mo",
+      "mac": {
+        "version": "1.0.0",
+        "executable": "Pokemon Randomizer.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Pokemon-Randomizer/releases/download/v1.0.0/Pokemon-Randomizer-mac-arm64.zip",
+          "sha256": "d6b997f588dedc6bb47ca3f2d29f42dd24591e229f5d19c7451b56de5a8dd2ad",
+          "size": "126 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Pokemon-Randomizer/releases/download/v1.0.0/Pokemon-Randomizer-mac-x64.zip",
+          "sha256": "c442b9de748c6a94b414e843c6a7d905c21f819c082d43450a546c58302db0d7",
+          "size": "133 Mo"
+        }
+      }
+    },
+    {
       "id": "aniquizz",
       "kind": "game",
       "name": "AniQuizz",

@@ -6,6 +6,7 @@
     "GameRate/src/ednid-link.js",
     "Virtual-GBA-DS/src/ednid-link.js",
     "Ednid-Roms/src/ednid-link.js",
+    "Pokemon-Randomizer/src/ednid-link.js",
     "Ednid Anime/src/ednid-link.js",
     "Ednid Note/src/ednid-link.js",
     "Ednid Sheet/src/ednid-link.js",
@@ -19,6 +20,7 @@
     "GameRate/renderer/ednid-ui.js",
     "Virtual-GBA-DS/renderer/ednid-ui.js",
     "Ednid-Roms/renderer/ednid-ui.js",
+    "Pokemon-Randomizer/renderer/ednid-ui.js",
     "Ednid Anime/renderer/ednid-ui.js",
     "Ednid Note/renderer/vendor/ednid-ui.js",
     "Ednid Sheet/renderer/vendor/ednid-ui.js",
@@ -32,6 +34,7 @@
     "GameRate/renderer/ednid-whatsnew.js",
     "Virtual-GBA-DS/renderer/ednid-whatsnew.js",
     "Ednid-Roms/renderer/ednid-whatsnew.js",
+    "Pokemon-Randomizer/renderer/ednid-whatsnew.js",
     "Ednid-Chat/renderer/whatsnew.js"
   ],
   "historique.js": [
@@ -48,6 +51,7 @@
     "GameRate/src/ednid-crash.js",
     "Virtual-GBA-DS/src/ednid-crash.js",
     "Ednid-Roms/src/ednid-crash.js",
+    "Pokemon-Randomizer/src/ednid-crash.js",
     "Ednid Anime/src/ednid-crash.js",
     "Ednid Note/src/ednid-crash.js",
     "Ednid Sheet/src/ednid-crash.js",
