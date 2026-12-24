@@ -154,7 +154,8 @@
     if (!e || !e.id || !s) return [];
     const out = [];
     const stats = (s.appStats || {})[e.id] || {};
-    if (e.kind === 'game' || e.source === 'exported' || e.source === 'shared') {
+    // « timeTrophies » (catalogue) : rangé dans les jeux, mais avec les trophées des logiciels
+    if ((e.kind === 'game' && !(e.source === 'catalog' && e.timeTrophies)) || e.source === 'exported' || e.source === 'shared') {
       // Jeux (et logiciels de l'Atelier ou reçus par lien) : succès de leur ednid-game.json
       const got = (s.achievements || {})[e.id] || {};
       for (const a of e.achievementDefs || []) {

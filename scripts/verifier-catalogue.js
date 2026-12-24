@@ -63,6 +63,7 @@ function checkEntry(a, i, seenIds, seenNames) {
       if (seenNames.has(n)) warn(`Nom « ${a.name} » utilisé deux fois`, line);
       seenNames.set(n, i + 1);
     }
+    if (a.timeTrophies !== undefined && typeof a.timeTrophies !== 'boolean') err(`Entrée ${where} : timeTrophies doit être true ou false`, line);
     if (a.kind && !KINDS.includes(a.kind)) err(`Entrée ${where} : kind doit être ${KINDS.join(' ou ')} (trouvé « ${a.kind} »)`, line);
     if (typeof a.version === 'string' && !SEMVER.test(a.version)) err(`Entrée ${where} : version « ${a.version} » incorrecte (format attendu : 1.2.3)`, line);
     if (typeof a.sha256 === 'string' && !/^[a-f0-9]{64}$/.test(a.sha256)) err(`Entrée ${where} : sha256 doit faire 64 caractères hexadécimaux en minuscules`, line);

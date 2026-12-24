@@ -70,6 +70,7 @@ Télécharge `Ednid-Factory-X.Y.Z.apk` dans la dernière Release avec ton télé
 
 - Le launcher est dans `android/app`, la base commune des logiciels dans `android/coque`, et ce qui est propre à chaque logiciel dans le dossier `android/` de son dépôt.
 - Construire un logiciel : `node scripts/android-app.js <dossier du logiciel>`. Le launcher et tous les logiciels doivent être signés avec la même clé (jamais dans un dépôt).
+- Champ `timeTrophies` du catalogue (`true`, facultatif) : pour un logiciel rangé dans les jeux (`"kind": "game"`) qui n'a pas ses propres succès ; il garde les trophées de temps d'utilisation.
 - Champ `android` du catalogue : version, `package`, lien du `.apk`, `sha256` et taille. Sans lui, le logiciel apparaît « Pas encore sur Android ». `android.json` annonce les mises à jour du launcher.
 - Pas de temps de jeu, de succès ni de mise à jour en arrière-plan sur Android.
 
