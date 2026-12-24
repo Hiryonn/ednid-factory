@@ -499,6 +499,56 @@
       ]
     },
     {
+      "id": "ednid-roms",
+      "kind": "software",
+      "name": "Ednid Roms",
+      "tagline": "Range tes ROM GB, GBC, GBA et DS, et installe des jeux libres en un clic",
+      "description": "La galerie de ROM d'Ednid Factory, à côté de Virtual GBA / DS.\n\n• Glisse tes jeux dans la fenêtre : ils sont copiés et rangés par console\n• Favoris, recherche, tri et images\n• Temps de jeu et dernière image lus dans Virtual GBA / DS\n• Tes jeux apparaissent dans l'émulateur dès que tu y ajoutes le dossier de la galerie, une seule fois\n• « Jeux à installer » : des jeux libres, ou partagés avec l'accord de leur auteur, en un clic\n\nAucun jeu du commerce ni BIOS n'est fourni : ajoute les copies de tes propres cartouches.",
+      "color": "#12a5b8",
+      "executable": "Ednid Roms.exe",
+      "changelog": "Première version.",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-roms-1.png",
+          "caption": "Ta galerie (jeux libres d’exemple)"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-roms-2.png",
+          "caption": "Les jeux à installer (exemples)"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-roms-3.png",
+          "caption": "La fiche d’un jeu"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo",
+        "network": "Connexion Internet (jeux à installer)"
+      },
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/ednid-roms-icone.png",
+      "download": "https://github.com/Hiryonn/Ednid-Roms/releases/download/v1.0.0/Ednid-Roms-win.zip",
+      "version": "1.0.0",
+      "sha256": "8d2aab738f3d5fefb6b9492afca30bfc346937285d0fe8650681ff6c79629a9c",
+      "date": "2026-12-24T21:50:30Z",
+      "size": "113 Mo",
+      "mac": {
+        "version": "1.0.0",
+        "executable": "Ednid Roms.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Ednid-Roms/releases/download/v1.0.0/Ednid-Roms-mac-arm64.zip",
+          "sha256": "4ac4384040c82b1b4f70efec1e3734f410f9fd204af5bd504720df30da295a28",
+          "size": "94 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Ednid-Roms/releases/download/v1.0.0/Ednid-Roms-mac-x64.zip",
+          "sha256": "eab6e71b4a6143b17dba6390200337d8b9eb38c425b83b434dd0e39b02659f0d",
+          "size": "100 Mo"
+        }
+      }
+    },
+    {
       "id": "aniquizz",
       "kind": "game",
       "name": "AniQuizz",

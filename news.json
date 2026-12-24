@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T21:54:31Z",
+      "type": "new",
+      "app": "ednid-roms",
+      "version": "1.0.0",
+      "title": "Nouveau : Ednid Roms",
+      "text": "La galerie de ROM d'Ednid Factory, sur PC et Mac : glisse tes jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS, ils sont rangés par console et apparaissent dans Virtual GBA / DS. Aucun jeu du commerce n'est fourni."
+    },
+    {
       "date": "2026-12-24T15:39:49Z",
       "type": "update",
       "app": "launcher",
@@ -310,14 +318,6 @@
       "version": "1.4.0",
       "title": "AniRate 1.4.0",
       "text": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir »."
-    },
-    {
-      "date": "2026-12-11T23:07:16Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.7.0",
-      "title": "AniWatch 1.7.0",
-      "text": "Les saisons sont mieux reconnues (la fiche part toujours de la saison 1), les titres d'épisodes sont en français, les OAV et épisodes peuvent recevoir leurs titres depuis le catalogue, et « Choisir l'affiche » permet de prendre l'affiche d'une autre saison."
     }
   ]
 }
