@@ -436,7 +436,7 @@
     },
     {
       "id": "virtual-gba-ds",
-      "kind": "software",
+      "kind": "game",
       "name": "Virtual GBA / DS",
       "tagline": "Joue à tes jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS",
       "description": "L'émulateur d'Ednid Factory.\n\n• Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS\n• Reprise automatique là où tu t'es arrêté, et 4 sauvegardes rapides par jeu\n• Sauvegardes .sav à importer ou exporter\n• Clavier, manette ou boutons à l'écran, touches au choix\n• Vitesse accélérée, captures d'écran et écrans DS disposés comme tu veux\n\nAucun jeu n'est fourni : ajoute les copies de tes propres cartouches.",
@@ -1137,7 +1137,7 @@
     },
     {
       "id": "banque-pokemon",
-      "kind": "software",
+      "kind": "game",
       "name": "Banque Pokemon",
       "tagline": "La Banque de Pokémon Journey façon Pokémon Home : boîtes, Pokédex global, jeux officiels et Cadeaux Mystère",
       "description": "La Banque Pokémon de Pokémon Journey, dans l'esprit de Pokémon Home.\n\n• 20 boîtes de 30 places, glisser-déposer entre la Banque et le PC de tes parties (transfert au prochain lancement)\n• Pokédex global : espèces dans la Banque, déjà passées par la Banque ou capturées dans tes parties\n• Import depuis les jeux officiels, de Rouge / Bleu à Écarlate / Violet et Légendes Z-A, plus Colosseum et XD avec les Pokémon Obscurs (la sauvegarde officielle n'est jamais modifiée)\n• Jeu d'origine et lieu de rencontre gardés, visibles dans le résumé du Pokémon en jeu\n• Cadeaux Mystère : Pokémon reçus dans la Banque, objets à récupérer dans le jeu, cadeaux à code\n\nNécessite Pokémon Journey pour transférer des Pokémon vers une partie.",
