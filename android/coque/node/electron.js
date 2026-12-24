@@ -299,7 +299,11 @@ const shell = {
   openExternal: async (url) => void (await natif('ouvrirLien', { url: String(url) })),
   openPath: async (p) => natif('ouvrirFichier', { p: String(p) }).then(() => '', (e) => e.message),
   showItemInFolder: (p) => void natif('ouvrirFichier', { p: String(p) }).catch(quiet),
-  trashItem: async (p) => require('./fs.js').unlinkSync(p),
+  trashItem: async (p) => {
+    // Les dossiers choisis par l'utilisateur sont ouverts en lecture seule (Dossiers.java)
+    if (String(p).startsWith('/documents/')) throw new Error("supprime-le depuis l'application Fichiers du téléphone");
+    require('./fs.js').unlinkSync(p);
+  },
 };
 
 /* ------------------------------- Images, texte ------------------------------- */
