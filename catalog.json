@@ -350,16 +350,16 @@
         }
       ],
       "mac": {
-        "version": "1.5.0",
+        "version": "1.6.0",
         "executable": "AniRate.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-mac-arm64.zip",
-          "sha256": "21fb10e53b6baedd990561db42ee61fb250d8170e857a3bb748731883712582c",
+          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.6.0/AniRate-mac-arm64.zip",
+          "sha256": "b3a69b6f52a3bb6604040c002b4e6203bcc06469a3db058fc9019ec7156be836",
           "size": "94 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-mac-x64.zip",
-          "sha256": "25840cd13cd16dab2acfd80d2e1574e88bc97757add3b37b2eda345f9fc9c054",
+          "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.6.0/AniRate-mac-x64.zip",
+          "sha256": "0701dfeb58b980229d2b25e76f96ea85733f98882b9b1b0301cb82375e4e2c89",
           "size": "100 Mo"
         }
       },
