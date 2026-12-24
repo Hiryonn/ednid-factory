@@ -173,7 +173,10 @@ async function main() {
 
   // --- APK ----------------------------------------------------------------------------
   const extraArgs = process.env.EDNID_GRADLE_ARGS ? process.env.EDNID_GRADLE_ARGS.split(' ') : [];
-  const r = spawnSync('gradle', ['-q', ...extraArgs, `-Pednid=${OUT}`, 'assembleRelease'], { cwd: COQUE, stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = spawnSync('gradle', ['-q', ...extraArgs, `-Pednid=${OUT}`, 'assembleRelease'], {
+    cwd: COQUE, stdio: 'inherit', shell: process.platform === 'win32',
+    env: process.platform === 'linux' ? { ...process.env, LC_ALL: 'C.UTF-8' } : process.env, // noms de fichiers avec accents
+  });
   if (r.status !== 0) process.exit(r.status || 1);
   const signed = path.join(OUT, 'gradle', 'app', 'outputs', 'apk', 'release', 'app-release.apk');
   if (!fs.existsSync(signed)) throw new Error('APK non signé : renseigne EDNID_CLE et EDNID_CLE_MOT_DE_PASSE.');
