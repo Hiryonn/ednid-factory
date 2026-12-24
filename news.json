@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T14:32:46Z",
+      "type": "new",
+      "app": "virtual-gba-ds",
+      "version": "1.0.0",
+      "title": "Nouveau : Virtual GBA / DS",
+      "text": "L'émulateur d'Ednid Factory : joue à tes jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS sur PC, Mac et Android. Aucun jeu n'est fourni, ajoute les copies de tes propres cartouches."
+    },
+    {
       "date": "2026-12-24T14:21:20Z",
       "type": "update",
       "app": "anirate",
@@ -310,14 +318,6 @@
       "version": "1.6.1",
       "title": "AniQuizz 1.6.1",
       "text": "Expédition : temps pour répondre selon la difficulté (Facile 30 s, Moyen 25 s, Difficile 20 s)"
-    },
-    {
-      "date": "2026-12-11T15:49:52Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.6.0",
-      "title": "AniQuizz 1.6.0",
-      "text": "Expédition : la tour du Nexus (difficultés Facile, Moyen, Difficile, étages à débloquer avec leurs règles, mode Infini) ; les ennemis annoncent leur cible ; réponses des joueurs au-dessus de leur perso ; suggestions des autres joueurs en room"
     }
   ]
 }

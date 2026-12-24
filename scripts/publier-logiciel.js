@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const readline = require('readline/promises');
-const { ghApi, parseReleaseUrl, updateEntry, addNews, readNotes, resetNotes } = require('./catalogue-lib');
+const { nomFichier, ghApi, parseReleaseUrl, updateEntry, addNews, readNotes, resetNotes } = require('./catalogue-lib');
 const V = require('../src/version');
 
 const EF_DIR = path.join(__dirname, '..');
@@ -245,7 +245,7 @@ async function main() {
   const zipName = `${appInfo.name.replace(/\s+/g, '-')}-win.zip`;
   console.log(`  Logiciel  : ${c.b(appInfo.name)} (${appInfo.owner}/${appInfo.repo})`);
   console.log(`  Version   : ${appInfo.version}  ·  catalogue : ${entry.version} (id « ${entry.id} »)\n`);
-  if (entry.name !== appInfo.name) console.log(c.y(`  Nouveau nom : « ${entry.name} » devient « ${appInfo.name} » dans le catalogue (id inchangé).\n`));
+  if (nomFichier(entry.name) !== appInfo.name) console.log(c.y(`  Nouveau nom : « ${entry.name} » devient « ${appInfo.name} » dans le catalogue (id inchangé).\n`));
 
   // Les deux dépôts doivent être sur main et à jour
   for (const [dir, label] of [[APP_DIR, appInfo.name], [EF_DIR, 'ednid-factory']]) {

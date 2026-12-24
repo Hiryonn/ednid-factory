@@ -57,6 +57,9 @@ async function sha256Of(url, assetInfo) {
 /** « 2026-12-02T17:42:10Z » : date et heure, sans les millisecondes. */
 const isoSeconds = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
+/** Nom tel qu'il est écrit dans les fichiers : « Virtual GBA / DS » -> « Virtual GBA DS ». */
+const nomFichier = (nom) => String(nom || '').replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim();
+
 async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   const fs = require('fs');
   const data = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
@@ -67,10 +70,10 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
 
   // Logiciel renommé (ex. Ednid Anime -> AniWatch) : nom et .exe suivent le nouveau paquet.
   // opts.name / opts.executable viennent du package.json du logiciel (publier-logiciel.js).
-  const newName = opts.name && opts.name !== entry.name ? opts.name : null;
+  const newName = opts.name && opts.name !== nomFichier(entry.name) ? opts.name : null;
   const newExe = opts.executable && opts.executable !== entry.executable ? opts.executable : null;
   // Fichier à chercher : <Nom>-win.zip (modèle release.yml), sinon le nom actuel
-  const zipName = `${(opts.name || entry.name || '').trim().replace(/\s+/g, '-')}-win.zip`;
+  const zipName = `${nomFichier(opts.name || entry.name).replace(/\s+/g, '-')}-win.zip`;
   let { rel, asset } = await findAsset({ ...cur, tag: tag || null, asset: zipName });
   if (!rel) throw new Error(`Release ${tag || 'la plus récente'} introuvable dans ${cur.owner}/${cur.repo}`);
   if (!asset) asset = (rel.assets || []).find((a) => a.name === cur.asset) || null;
@@ -86,7 +89,7 @@ async function updateEntry(catalogFile, id, tag, changelog, opts = {}) {
   // Paquet léger (modeles/release.yml) : seulement les fichiers modifiés depuis la version précédente
   const patch = await patchOf(cur, rel, asset);
   // Version Mac de la même Release (job « mac » de modeles/release.yml), s'il y en a une
-  const mac = await macOf(cur, rel, asset, opts.name || entry.name);
+  const mac = await macOf(cur, rel, asset, nomFichier(opts.name || entry.name));
   // date ET heure de publication (affichées dans la Boutique et les Actualités)
   const date = isoSeconds(rel.published_at || rel.created_at || new Date());
   const isBeta = !!opts.beta || V.isPrerelease(version);
@@ -226,4 +229,4 @@ function addNews(newsFile, item) {
   return n;
 }
 
-module.exports = { parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews, patchOf, macOf, readNotes, resetNotes, NOTES_TEMPLATE };
+module.exports = { nomFichier, parseReleaseUrl, ghApi, findAsset, sha256Of, updateEntry, addNews, patchOf, macOf, readNotes, resetNotes, NOTES_TEMPLATE };

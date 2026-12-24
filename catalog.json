@@ -435,6 +435,62 @@
       }
     },
     {
+      "id": "virtual-gba-ds",
+      "kind": "software",
+      "name": "Virtual GBA / DS",
+      "tagline": "Joue à tes jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS",
+      "description": "L'émulateur d'Ednid Factory.\n\n• Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS\n• Reprise automatique là où tu t'es arrêté, et 4 sauvegardes rapides par jeu\n• Sauvegardes .sav à importer ou exporter\n• Clavier, manette ou boutons à l'écran, touches au choix\n• Vitesse accélérée, captures d'écran et écrans DS disposés comme tu veux\n\nAucun jeu n'est fourni : ajoute les copies de tes propres cartouches.",
+      "color": "#8b6cff",
+      "executable": "Virtual GBA DS.exe",
+      "changelog": "Première version : jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS, sur Windows, Mac et Android.",
+      "screenshots": [
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-1.png",
+          "caption": "Tes jeux"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-2.png",
+          "caption": "Les deux écrans de la DS"
+        },
+        {
+          "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-3.png",
+          "caption": "Menu et sauvegardes rapides"
+        }
+      ],
+      "requirements": {
+        "os": "Windows 10 ou 11 (64 bits)",
+        "ram": "4 Go",
+        "storage": "350 Mo"
+      },
+      "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-icone.png",
+      "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-win.zip",
+      "version": "1.0.0",
+      "sha256": "6cf872725c5b5331591fb26c47c3ce5394fdea2941019cb3b41a99e37ad366c5",
+      "date": "2026-12-24T14:27:16Z",
+      "size": "114 Mo",
+      "mac": {
+        "version": "1.0.0",
+        "executable": "Virtual GBA DS.app",
+        "arm64": {
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-mac-arm64.zip",
+          "sha256": "7c2cf418defe05f711fa8a2e0bc439ffdfad00d294dd7feb0c1dc4f703b1bd50",
+          "size": "95 Mo"
+        },
+        "x64": {
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-mac-x64.zip",
+          "sha256": "ef4d38d2befe6a709b8e015ce63a6685b62f041d3a325cbf734bd1d1486441d4",
+          "size": "101 Mo"
+        }
+      },
+      "android": {
+        "version": "1.0.0",
+        "package": "com.ednidfactory.virtualgbads",
+        "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.0/Virtual-GBA-DS-1.0.0.apk",
+        "sha256": "5d0203c255d6b28eb819b457d730bda2d006d2ca24b2fc0127c16ac9a73c3667",
+        "size": "1 Mo"
+      }
+    },
+    {
       "id": "aniquizz",
       "kind": "game",
       "name": "AniQuizz",
