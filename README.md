@@ -64,6 +64,15 @@ GitHub construit aussi le launcher pour Mac (macOS 11 ou plus récent) : `Ednid-
 
 Ce qui change d'un système à l'autre est dans `plateforme.js`. Test : `node scripts/test-mac.js` (complet sur un Mac, en partie sous Windows).
 
+## Sur Android
+
+Télécharge `Ednid-Factory-X.Y.Z.apk` dans la dernière Release avec ton téléphone (Android 8 ou plus récent) et accepte l'installation d'applications inconnues. Les logiciels s'installent ensuite depuis la Boutique ; Android demande une confirmation pour chacun.
+
+- Le launcher est dans `android/app`, la base commune des logiciels dans `android/coque`, et ce qui est propre à chaque logiciel dans le dossier `android/` de son dépôt.
+- Construire un logiciel : `node scripts/android-app.js <dossier du logiciel>`. Le launcher et tous les logiciels doivent être signés avec la même clé (jamais dans un dépôt).
+- Champ `android` du catalogue : version, `package`, lien du `.apk`, `sha256` et taille. Sans lui, le logiciel apparaît « Pas encore sur Android ». `android.json` annonce les mises à jour du launcher.
+- Pas de temps de jeu, de succès ni de mise à jour en arrière-plan sur Android.
+
 ## Profils et amis
 
 Le launcher utilise **le même compte et les mêmes amis que Midcord** (même projet Supabase).

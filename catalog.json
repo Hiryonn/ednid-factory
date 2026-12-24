@@ -146,6 +146,13 @@
           "sha256": "56644714855aba36fa00ec320fd612bc99d9d335b5551d471f30eff27b184628",
           "size": "124 Mo"
         }
+      },
+      "android": {
+        "version": "1.5.1",
+        "package": "com.ednidfactory.spoton",
+        "download": "https://github.com/Hiryonn/Ednid-Music/releases/download/v1.5.1/Spot-On-1.5.1.apk",
+        "sha256": "f326e934aa2bb72caaedfcbf937b249fe3306b690c208e09346b358ec6696026",
+        "size": "0,2 Mo"
       }
     },
     {
@@ -262,6 +269,13 @@
           "sha256": "cc20a4eba1fd28187758a355dca6ca0cee3860a35810eab04bdb53e515aeaa51",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.9.0",
+        "package": "com.ednidfactory.aniwatch",
+        "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-1.9.0.apk",
+        "sha256": "bce0e54fb126a56dd5aa417253b7f7cc862f7d8380ebc6e6b6328c6a53e73cf2",
+        "size": "0,3 Mo"
       }
     },
     {
@@ -343,6 +357,13 @@
           "sha256": "25840cd13cd16dab2acfd80d2e1574e88bc97757add3b37b2eda345f9fc9c054",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.5.0",
+        "package": "com.ednidfactory.anirate",
+        "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-1.5.0.apk",
+        "sha256": "ebd99076037fede2808262d297830654eb91ccf4605bb90518c1a2f97358d060",
+        "size": "0,3 Mo"
       }
     },
     {
@@ -399,6 +420,13 @@
           "sha256": "20804d02aa9dc052b6eed97352b6bb34fc3a38992636c98db244166f850973da",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.1.0",
+        "package": "com.ednidfactory.gamerate",
+        "download": "https://github.com/Hiryonn/GameRate/releases/download/v1.1.0/GameRate-1.1.0.apk",
+        "sha256": "8e02bd0dac4da72339f3dda4a2d130a4e913d9f18ea8db5be80f2dae336e970e",
+        "size": "0,6 Mo"
       }
     },
     {
@@ -510,6 +538,13 @@
           "sha256": "54f8eedd95de4fbc31a5bf4979a1c60ae7164165ab8303cc0f04de21592bd5db",
           "size": "125 Mo"
         }
+      },
+      "android": {
+        "version": "1.7.0",
+        "package": "com.ednidfactory.aniquizz",
+        "download": "https://github.com/Hiryonn/AniQuizz/releases/download/v1.7.0/AniQuizz-1.7.0.apk",
+        "sha256": "e45a2ea723fe5568fb85a2f323ae5c908b557805ad7dbf50a3a59cacc5787f24",
+        "size": "28 Mo"
       }
     },
     {
@@ -616,6 +651,13 @@
           "sha256": "91f561e486c088921150ec67be94f569a6f9476d0d77feaac709f1d835102220",
           "size": "101 Mo"
         }
+      },
+      "android": {
+        "version": "1.5.0",
+        "package": "com.ednidfactory.anideck",
+        "download": "https://github.com/Hiryonn/AniDeck/releases/download/v1.5.0/AniDeck-1.5.0.apk",
+        "sha256": "a8395ed536478ce126c77a43ce8a3b1b6ae6f8b1f429a9a42e3834cc5880eaf2",
+        "size": "1,9 Mo"
       }
     },
     {
@@ -783,6 +825,13 @@
           "sha256": "078d672cffeea239c2aaad6d5df93731dc2da8805aa5f614513418dce4c28b2e",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.10.0",
+        "package": "com.ednidfactory.midcord",
+        "download": "https://github.com/Hiryonn/Ednid-Chat/releases/download/v1.10.0/Midcord-1.10.0.apk",
+        "sha256": "5c8d89efdb9285fa9e2cf499b512abf65daddd0dc60bf175358d5aa311031285",
+        "size": "0,6 Mo"
       }
     },
     {
@@ -844,6 +893,13 @@
           "sha256": "e293de3a45bd7fb1aba0eca246edd955324fd9ccc6650b3c5ab3f98aca59c4fd",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.1.0",
+        "package": "com.ednidfactory.bettermidcord",
+        "download": "https://github.com/Hiryonn/Better-Midcord/releases/download/v1.1.0/Better-Midcord-1.1.0.apk",
+        "sha256": "443edfb64d1ee438eb3532edf8b6e77727fbd636c2d4eb23c65cb96707cad4c3",
+        "size": "0,2 Mo"
       }
     },
     {
@@ -901,6 +957,13 @@
           "sha256": "cd743add2fd7a483f987530f72b743e173ab6aa54459d9a98483b50b02334062",
           "size": "107 Mo"
         }
+      },
+      "android": {
+        "version": "1.2.0",
+        "package": "com.ednidfactory.sheets",
+        "download": "https://github.com/Hiryonn/Ednid-Sheet/releases/download/v1.2.0/Ednid-Sheets-1.2.0.apk",
+        "sha256": "8660fa7482f87f130977a719c57cc00a8da31c05338628b5370752a6abd22435",
+        "size": "0,6 Mo"
       }
     },
     {
@@ -948,6 +1011,13 @@
           "sha256": "40b4413bd22fbf8d5d391b5d32085f05539d06ba3349dd112f27e0dc3fa140b4",
           "size": "106 Mo"
         }
+      },
+      "android": {
+        "version": "1.2.0",
+        "package": "com.ednidfactory.writer",
+        "download": "https://github.com/Hiryonn/Ednid-Writer/releases/download/v1.2.0/Ednid-Writer-1.2.0.apk",
+        "sha256": "1ae51359e46146bcdd70938c655b02e67301f1a08033316578a14f824ed25afb",
+        "size": "0,5 Mo"
       }
     },
     {
@@ -995,6 +1065,13 @@
           "sha256": "ea65dbd1a05889b554f12854314902720e60c8f41047de1def35767a6ec1d718",
           "size": "100 Mo"
         }
+      },
+      "android": {
+        "version": "1.1.0",
+        "package": "com.ednidfactory.notes",
+        "download": "https://github.com/Hiryonn/Ednid-Note/releases/download/v1.1.0/Ednid-Notes-1.1.0.apk",
+        "sha256": "7561e4e69d6b3fee5378c77041708c7ae38eff9c60466964f5a8580db9dc67f5",
+        "size": "0,3 Mo"
       }
     },
     {
@@ -1081,6 +1158,13 @@
         "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-patch-1.4.0.zip",
         "sha256": "a9f9da9dabeaaf8681914c9da1450e173ecc02b2af515552ceb127f8cccd7334",
         "size": "82 Mo"
+      },
+      "android": {
+        "version": "1.4.1",
+        "package": "com.ednidfactory.banquepokemon",
+        "download": "https://github.com/Hiryonn/PokeBank/releases/download/v1.4.1/Banque-Pokemon-1.4.1.apk",
+        "sha256": "40ac24817a85492cd3fda172574c8abc107ff0796c969cb987cb416ccac2458b",
+        "size": "30 Mo"
       }
     }
   ],

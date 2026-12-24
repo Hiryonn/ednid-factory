@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "date": "2026-12-24T08:49:32Z",
+      "type": "announce",
+      "title": "Ednid Factory arrive sur Android",
+      "text": "Le launcher et 12 logiciels s'installent sur téléphone (Android 8 ou plus récent). Télécharge Ednid-Factory-1.13.0.apk dans la Release du launcher, puis installe tes logiciels depuis la Boutique. Rien ne change sur PC et Mac.",
+      "link": "https://github.com/Hiryonn/ednid-factory/releases/latest"
+    },
+    {
       "date": "2026-12-23T18:30:28Z",
       "type": "update",
       "app": "banque-pokemon",

@@ -246,6 +246,7 @@ async function checkOnline(apps) {
     // Paquets légers : même contrôle (lien qui répond, empreinte identique)
     if (a.patch && typeof a.patch === 'object') targets.push({ a, i, label: ` (mise à jour légère depuis ${a.patch.from})`, version: a.version, download: a.patch.download, sha256: a.patch.sha256 });
     if (a.beta && a.beta.patch && typeof a.beta.patch === 'object') targets.push({ a, i, label: ` (version de test, légère depuis ${a.beta.patch.from})`, version: a.beta.version, download: a.beta.patch.download, sha256: a.beta.patch.sha256 });
+    if (a.android && typeof a.android === 'object') targets.push({ a, i, label: ' (Android)', version: a.android.version, download: a.android.download, sha256: a.android.sha256 });
     for (const [m, label] of [[a.mac, ''], [a.beta && a.beta.mac, 'version de test, ']]) {
       for (const arch of ['arm64', 'x64']) if (m && m[arch]) targets.push({ a, i, label: ` (${label}Mac ${arch})`, version: m.version, download: m[arch].download, sha256: m[arch].sha256 });
     }
