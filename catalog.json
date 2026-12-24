@@ -161,14 +161,19 @@
       "name": "AniWatch",
       "tagline": "Lecteur d'animés local façon Crunchyroll",
       "description": "Lecteur d'animés local pour la suite Ednid Factory. Indique ton dossier d'animés : il les classe en séries, saisons et épisodes, récupère affiches et synopsis, et retient où tu t'es arrêté.\n\n• Bibliothèque : séries et saisons détectées depuis les noms de dossiers et de fichiers, plusieurs disques, rescan au démarrage\n• Infos AniList : affiches, bannières, synopsis, genres, titres (corrigeables), fonctionne aussi hors ligne\n• Accueil et catalogue : bannière, « Reprendre », watchlist, ajouts récents, genres, recherche, tris et filtres\n• Reprise par épisode : vu à 90 % ou au générique de fin\n• Sous-titres .ass, .ssa, .srt, .vtt et intégrés aux .mkv, pistes audio multiples\n• Passer l'intro : chapitres, AniSkip ou réglage manuel\n• Favoris, historique, statistiques, raccourcis clavier\n• Données en local, tes vidéos ne sont jamais modifiées",
-      "version": "1.9.0",
-      "date": "2026-12-22T18:47:52Z",
+      "version": "1.9.1",
+      "date": "2026-12-24T23:02:22Z",
       "color": "#f47521",
-      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-win.zip",
+      "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.1/AniWatch-win.zip",
       "executable": "AniWatch.exe",
-      "changelog": "AniWatch arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
-      "sha256": "57caa672f35b844f07e1ee5176511fad0be90585a15136417f1428454b368c5f",
+      "changelog": "Titres d'épisodes en français officiels pour A Certain Scientific Accelerator et A Certain Dark Item, à la place de la traduction automatique.",
+      "sha256": "545b2119db9deb2dab7dea837eaa4799dc918d46a5ae3e93e5fa14c2820aeb4c",
       "history": [
+        {
+          "version": "1.9.0",
+          "date": "2026-12-22T18:47:52Z",
+          "changelog": "AniWatch arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows."
+        },
         {
           "version": "1.8.0",
           "date": "2026-12-12T18:52:47Z",
@@ -257,24 +262,24 @@
         "network": "Facultatif (affiches et synopsis via AniList)"
       },
       "mac": {
-        "version": "1.9.0",
+        "version": "1.9.1",
         "executable": "AniWatch.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-mac-arm64.zip",
-          "sha256": "1af64830850122818b47d108bda92c6d6dc5109c4b0442b8961a6c7a1a82b7ae",
+          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.1/AniWatch-mac-arm64.zip",
+          "sha256": "f70a341eae95854d7672df4669d2a086c0db8857253a858f617f6c2f978757dd",
           "size": "94 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-mac-x64.zip",
-          "sha256": "cc20a4eba1fd28187758a355dca6ca0cee3860a35810eab04bdb53e515aeaa51",
+          "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.1/AniWatch-mac-x64.zip",
+          "sha256": "6a353f7721d63059249bc1c3235456d8b711622e0dd4a2824a3a78b193130178",
           "size": "100 Mo"
         }
       },
       "android": {
-        "version": "1.9.0",
+        "version": "1.9.1",
         "package": "com.ednidfactory.aniwatch",
-        "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.0/AniWatch-1.9.0.apk",
-        "sha256": "bce0e54fb126a56dd5aa417253b7f7cc862f7d8380ebc6e6b6328c6a53e73cf2",
+        "download": "https://github.com/Hiryonn/Ednid-Anim/releases/download/v1.9.1/AniWatch-1.9.1.apk",
+        "sha256": "6e55bcfab10d97f5cfb309efa079beac4c0dba89e3a78c313ff033e20ee86cc1",
         "size": "0,3 Mo"
       }
     },

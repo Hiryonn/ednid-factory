@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T23:02:22Z",
+      "type": "update",
+      "app": "ednid-anime",
+      "version": "1.9.1",
+      "title": "AniWatch 1.9.1",
+      "text": "Titres d'épisodes en français officiels pour A Certain Scientific Accelerator et A Certain Dark Item, à la place de la traduction automatique."
+    },
+    {
       "date": "2026-12-24T21:54:31Z",
       "type": "new",
       "app": "ednid-roms",
@@ -310,14 +318,6 @@
       "version": "1.12.0",
       "title": "Ednid Factory 1.12.0",
       "text": "## Premier lancement guidé\n\n- Un **écran d'accueil en 3 étapes** pour les nouveaux : compte Midcord, choix des logiciels, thème et couleur.\n- Des **packs à cocher** : *Animés*, *Bureau* et *Entre amis*. Tout s'installe en une fois, avec **une seule barre de progression**.\n- Déjà utilisateur ? Retrouve cet écran dans *Paramètres → Launcher → Revoir*.\n\n## Rapports de plantage anonymes\n\n- Quand un logiciel ou le launcher plante, un **rapport anonyme** peut être envoyé pour corriger le problème plus vite. Jamais ton compte, ton nom ni tes fichiers.\n- Tu peux le désactiver dans *Paramètres → Confidentialité*."
-    },
-    {
-      "date": "2026-12-11T23:09:00Z",
-      "type": "update",
-      "app": "anirate",
-      "version": "1.4.0",
-      "title": "AniRate 1.4.0",
-      "text": "Les animés ajoutés à « Ma liste » dans AniWatch arrivent dans « À voir »."
     }
   ]
 }
