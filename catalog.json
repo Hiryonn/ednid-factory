@@ -283,14 +283,14 @@
       "kind": "software",
       "name": "AniRate",
       "tagline": "Note tes animés, range-les dans tes listes et découvre tes stats",
-      "description": "Le carnet d'animés d'Ednid Factory, qui va avec AniWatch.\n\n• Note chaque animé (sur 10, sur 100 ou en étoiles) et suis tes épisodes vus\n• Statuts : en cours, terminé, à voir, en pause, abandonné, je revois, plus tes favoris et tes propres listes\n• Fiches complètes : résumé, personnages et voix, équipe, animés liés, recommandations, bande-annonce\n• Découvrir et Parcourir : tendances, saison en cours, recherche par genre, année et format\n• Profil : jours regardés, note moyenne, genres préférés, favoris, répartition de tes notes, activité\n• Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
-      "version": "1.5.0",
-      "date": "2026-12-22T20:42:01Z",
+      "description": "Le carnet d'animés d'Ednid Factory, qui va avec AniWatch.\n\n• Note chaque animé (sur 10, sur 100 ou en étoiles) et suis tes épisodes vus\n• Statuts : en cours, terminé, à voir, en pause, abandonné, je revois, plus tes favoris et tes propres listes\n• Fiches complètes : résumé, personnages et voix, équipe, animés liés, recommandations, bande-annonce\n• Découvrir et Parcourir : tendances, saison en cours, recherche par genre, année et format\n• Sorties : les prochains animés, saison par saison, avec date et compte à rebours\n• Profil : jours regardés, note moyenne, genres préférés, favoris, répartition de tes notes, activité\n• Relié à AniWatch : ce que tu regardes avance tout seul dans ta liste\n• Avec ton compte Ednid, ta liste te suit d'un PC à l'autre et tes amis voient tes notes",
+      "version": "1.6.0",
+      "date": "2026-12-24T14:21:20Z",
       "color": "#ff5c8a",
-      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-win.zip",
+      "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.6.0/AniRate-win.zip",
       "executable": "AniRate.exe",
-      "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows.",
-      "sha256": "56f1c7ae055aa21aeecaa1cdc855f98b957b3b2b260855e33f92e16e9ef6cd26",
+      "changelog": "Nouvel onglet « Sorties » : les prochains animés, saison par saison, avec leur date de sortie, un compte à rebours et un bouton pour les ajouter à ta liste.",
+      "sha256": "f8453c0e72a840036b2f6c5b469719363c0d7d9f8c89e814d0e476a84856d8fb",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/anirate-1.png",
@@ -313,6 +313,11 @@
       },
       "size": "113 Mo",
       "history": [
+        {
+          "version": "1.5.0",
+          "date": "2026-12-22T20:42:01Z",
+          "changelog": "Arrive sur Mac (Apple Silicon et Intel). Rien ne change sous Windows."
+        },
         {
           "version": "1.4.0",
           "date": "2026-12-11T23:09:00Z",
@@ -359,10 +364,10 @@
         }
       },
       "android": {
-        "version": "1.5.0",
+        "version": "1.6.0",
         "package": "com.ednidfactory.anirate",
-        "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.5.0/AniRate-1.5.0.apk",
-        "sha256": "ebd99076037fede2808262d297830654eb91ccf4605bb90518c1a2f97358d060",
+        "download": "https://github.com/Hiryonn/AniRate/releases/download/v1.6.0/AniRate-1.6.0.apk",
+        "sha256": "97da7423555120f8fd3203818a1d636447df3692124a0c1653c8579683388708",
         "size": "0,3 Mo"
       }
     },

@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T14:21:20Z",
+      "type": "update",
+      "app": "anirate",
+      "version": "1.6.0",
+      "title": "AniRate 1.6.0",
+      "text": "Nouvel onglet « Sorties » : les prochains animés, saison par saison, avec leur date de sortie, un compte à rebours et un bouton pour les ajouter à ta liste."
+    },
+    {
       "date": "2026-12-24T08:49:32Z",
       "type": "announce",
       "title": "Ednid Factory arrive sur Android",
@@ -310,22 +318,6 @@
       "version": "1.6.0",
       "title": "AniQuizz 1.6.0",
       "text": "Expédition : la tour du Nexus (difficultés Facile, Moyen, Difficile, étages à débloquer avec leurs règles, mode Infini) ; les ennemis annoncent leur cible ; réponses des joueurs au-dessus de leur perso ; suggestions des autres joueurs en room"
-    },
-    {
-      "date": "2026-12-10T22:30:19Z",
-      "type": "update",
-      "app": "aniquizz",
-      "version": "1.5.1",
-      "title": "AniQuizz 1.5.1",
-      "text": "Expédition : les ennemis n'avancent leur compte à rebours que sur un extrait raté ; les choix des événements répondent de nouveau"
-    },
-    {
-      "date": "2026-12-10T22:03:47Z",
-      "type": "update",
-      "app": "ednid-writer",
-      "version": "1.1.0",
-      "title": "Ednid Writer 1.1.0",
-      "text": "Ctrl+Z réparé, tableaux, images, mise en page, fichiers Word (.docx), impression, correcteur orthographique et nouvelle icône"
     }
   ]
 }
