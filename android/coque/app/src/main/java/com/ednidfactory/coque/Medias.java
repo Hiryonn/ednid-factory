@@ -128,7 +128,7 @@ final class Medias {
         }
         h.put("Content-Range", "bytes " + debut + "-" + fin + "/" + taille);
         h.put("Content-Length", String.valueOf(fin - debut + 1));
-        return new WebResourceResponse(t, null, 206, "Partie", h, natif.lire(p));
+        return new WebResourceResponse(t, null, 206, "Partie", h, new Entier(natif.lire(p)));
     }
 
     /** Les .mkv sont annoncés comme .webm : le lecteur de Chrome les ouvre alors, comme sur PC. */
@@ -137,6 +137,19 @@ final class Medias {
         if (s.endsWith(".mkv")) return "video/webm";
         if (s.endsWith(".opus")) return "audio/ogg";
         return Natif.mime(p);
+    }
+
+    /** WebView refuse les parties au-delà de la taille annoncée ici, limitée à 2 Go : 0 veut dire « inconnue ». */
+    private static final class Entier extends java.io.FilterInputStream {
+        Entier(InputStream in) {
+            super(in);
+        }
+
+        @Override
+        public int available() throws IOException {
+            int n = in.available();
+            return n == Integer.MAX_VALUE ? 0 : n;
+        }
     }
 
     /** Réponse d'un serveur commençant à « debut » : on fait semblant de sauter ce qui précède. */
@@ -153,7 +166,7 @@ final class Medias {
 
         @Override
         public int available() {
-            return (int) Math.min(Integer.MAX_VALUE, total);
+            return total > Integer.MAX_VALUE ? 0 : (int) total;
         }
 
         @Override

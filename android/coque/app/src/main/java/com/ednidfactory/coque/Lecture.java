@@ -113,6 +113,7 @@ public class Lecture extends Service {
         } catch (IllegalStateException | SecurityException refuse) {
             stopSelf();
         }
+        if (!etat.optBoolean("actif")) stopSelf(); // arrêté avant même d'avoir commencé
         return START_NOT_STICKY;
     }
 
