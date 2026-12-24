@@ -2,6 +2,7 @@
 import { Buffer } from 'buffer';
 import electron from 'electron';
 import { direct } from './natif.js';
+import { Response } from './reponse.js';
 
 const infos = direct('infos');
 const env = { EDNID_LAUNCHER_KEY: 'android', EDNID_LANG: 'fr' };
@@ -31,4 +32,4 @@ export const process = {
 };
 const fetch = electron.net.fetch; // sans les limites des pages web (CORS)
 const setImmediate = (f, ...a) => setTimeout(f, 0, ...a);
-export { Buffer, fetch, setImmediate };
+export { Buffer, Response, fetch, setImmediate };

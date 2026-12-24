@@ -4,6 +4,7 @@
 //   /documents  fichiers choisis par l'utilisateur (/documents/<numéro>/<nom>)
 'use strict';
 const { Buffer } = require('buffer');
+const EventEmitter = require('events');
 const path = require('path');
 const { direct } = require('./natif.js');
 
@@ -43,6 +44,7 @@ function readFileSync(p, options) {
 function write(p, data, options, ajouter) {
   p = norm(p);
   if (inApp(p)) throw err('EROFS', p);
+  if (options && options.flag === 'wx' && existsSync(p)) throw err('EEXIST', p);
   const enc = encodingOf(options) || 'utf8';
   const text = typeof data === 'string' && /^utf-?8$/i.test(enc);
   if (isDoc(p) && !existsSync(p)) {
@@ -111,14 +113,73 @@ function rmSync(p, options) {
   if (!direct('fsSupprimer', { p }) && !(options && options.force)) throw err('ENOENT', p);
 }
 const unlinkSync = (p) => rmSync(p);
-const copyFileSync = (a, b) => writeFileSync(b, readFileSync(a));
+const copyFileSync = (a, b) => (inApp(norm(a)) || pending.has(norm(a)) || isDoc(norm(b)) ? writeFileSync(b, readFileSync(a)) : direct('fsCopier', { a: norm(a), b: norm(b) }));
 const accessSync = (p) => {
   if (!existsSync(p)) throw err('ENOENT', p);
 };
 
-const sync = { readFile: readFileSync, writeFile: writeFileSync, appendFile: appendFileSync, stat: statSync, lstat: statSync, readdir: readdirSync, rename: renameSync, mkdir: mkdirSync, rm: rmSync, unlink: unlinkSync, copyFile: copyFileSync, access: accessSync };
+/* Lecture par morceaux et écriture au fil de l'eau (musique, vidéos) */
+const open = new Map();
+let nextFd = 3;
+function openSync(p) {
+  p = norm(p);
+  if (!existsSync(p)) throw err('ENOENT', p);
+  open.set(nextFd, p);
+  return nextFd++;
+}
+function readSync(fd, target, offset, length, position) {
+  return Buffer.from(direct('fsMorceau', { p: open.get(fd), de: position, n: length }), 'base64').copy(target, offset);
+}
+const fstatSync = (fd) => statSync(open.get(fd));
+const closeSync = (fd) => void open.delete(fd);
+
+// Réponse à une demande media:// : la partie Android lira elle-même le fichier (voir protocol dans electron.js)
+const createReadStream = (p, o = {}) => ({ fichier: norm(p), start: o.start || 0, end: o.end });
+class WriteStream extends EventEmitter {
+  constructor(p) {
+    super();
+    this.path = norm(p);
+    this.vide = true;
+    writeFileSync(this.path, '');
+  }
+  write(d) {
+    this.vide = false;
+    try {
+      appendFileSync(this.path, d);
+    } catch (e) {
+      queueMicrotask(() => this.emit('error', e));
+    }
+    return true;
+  }
+  end(...a) {
+    const cb = a.pop();
+    if (a[0] && typeof a[0] !== 'string') this.write(a[0]);
+    queueMicrotask(() => {
+      if (typeof cb === 'function') cb();
+      this.emit('finish');
+      this.emit('close');
+    });
+  }
+}
+const createWriteStream = (p) => new WriteStream(p);
+function mkdtempSync(prefix) {
+  const p = norm(prefix) + Math.random().toString(36).slice(2, 8);
+  mkdirSync(p);
+  return p;
+}
+
+const sync = { readFile: readFileSync, writeFile: writeFileSync, appendFile: appendFileSync, stat: statSync, lstat: statSync, readdir: readdirSync, rename: renameSync, mkdir: mkdirSync, rm: rmSync, unlink: unlinkSync, copyFile: copyFileSync, access: accessSync, mkdtemp: mkdtempSync };
 const promises = {};
-module.exports = { existsSync, promises, constants: { F_OK: 0, R_OK: 4, W_OK: 2 }, watch: () => ({ close() {}, on() {} }) };
+promises.open = async (p) => {
+  const fd = openSync(p);
+  return {
+    fd,
+    read: async (target, offset, length, position) => ({ bytesRead: readSync(fd, target, offset, length, position), buffer: target }),
+    stat: async () => fstatSync(fd),
+    close: async () => closeSync(fd),
+  };
+};
+module.exports = { existsSync, promises, openSync, readSync, fstatSync, closeSync, createReadStream, createWriteStream, constants: { F_OK: 0, R_OK: 4, W_OK: 2 }, watch: () => ({ close() {}, on() {} }) };
 for (const [name, f] of Object.entries(sync)) {
   module.exports[name + 'Sync'] = f;
   promises[name] = async (...a) => f(...a);

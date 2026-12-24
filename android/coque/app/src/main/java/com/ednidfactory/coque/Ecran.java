@@ -2,6 +2,7 @@ package com.ednidfactory.coque;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -39,6 +40,7 @@ public class Ecran extends Activity {
     private WebView web;
     private Natif natif;
     private View pleinEcran;
+    private int orientation; // celle du manifeste, reprise en sortant du plein écran
     private WebChromeClient.CustomViewCallback finPleinEcran;
 
     @Override
@@ -166,6 +168,7 @@ public class Ecran extends Activity {
             if (!HOTE.equals(u.getHost())) return null;
             String chemin = u.getPath() == null ? "" : u.getPath();
             try {
+                if (chemin.startsWith("/__p/")) return natif.medias.repondre(r, u.getEncodedPath().substring(5));
                 if (chemin.contains("..")) throw new IOException("chemin refusé");
                 InputStream f = getAssets().open("www" + chemin);
                 if (chemin.equals("/renderer/index.html")) {
@@ -199,6 +202,24 @@ public class Ecran extends Activity {
     }
 
     private final class Chrome extends WebChromeClient {
+        private boolean demander(String texte, android.webkit.JsResult r, boolean choix) {
+            android.app.AlertDialog.Builder d = new android.app.AlertDialog.Builder(Ecran.this).setMessage(texte)
+                    .setPositiveButton("OK", (x, n) -> r.confirm()).setOnCancelListener(x -> r.cancel());
+            if (choix) d.setNegativeButton("Annuler", (x, n) -> r.cancel());
+            d.show();
+            return true;
+        }
+
+        @Override
+        public boolean onJsAlert(WebView v, String url, String texte, android.webkit.JsResult r) {
+            return demander(texte, r, false);
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView v, String url, String texte, android.webkit.JsResult r) {
+            return demander(texte, r, true);
+        }
+
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> retour, FileChooserParams p) {
             return natif.choisirPourLaPage(retour, p);
@@ -217,11 +238,13 @@ public class Ecran extends Activity {
         public void onShowCustomView(View v, CustomViewCallback fin) {
             onHideCustomView();
             pleinEcran = v;
+            orientation = getRequestedOrientation();
             finPleinEcran = fin;
             v.setBackgroundColor(Color.BLACK);
             racine.addView(v, new FrameLayout.LayoutParams(-1, -1));
             web.setVisibility(View.INVISIBLE);
             cacherBarres(true);
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); // une vidéo se regarde couché
         }
 
         @Override
@@ -231,6 +254,7 @@ public class Ecran extends Activity {
             pleinEcran = null;
             web.setVisibility(View.VISIBLE);
             cacherBarres(false);
+            setRequestedOrientation(orientation);
             finPleinEcran.onCustomViewHidden();
         }
     }

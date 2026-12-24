@@ -3,6 +3,7 @@
 const EventEmitter = require('events');
 const path = require('path');
 const { Buffer } = require('buffer');
+const { Response } = require('./reponse.js');
 const { natif, direct, on } = require('./natif.js');
 
 const quiet = () => {};
@@ -146,6 +147,7 @@ class BrowserWindow extends EventEmitter {
     return mainWindow;
   }
   async loadURL(url) {
+    if (/^http:\/\/127\.0\.0\.1[:/]/.test(url)) return void require('./http.js').open(url);
     const m = /^data:text\/html[^,]*?(;base64)?,(.*)$/s.exec(url);
     if (m) this.html = m[1] ? Buffer.from(m[2], 'base64').toString('utf8') : decodeURIComponent(m[2]);
   }
@@ -199,6 +201,26 @@ class BrowserWindow extends EventEmitter {
 for (const m of ['show', 'hide', 'focus', 'restore', 'minimize', 'maximize', 'unmaximize', 'removeMenu', 'setMenu', 'setMenuBarVisibility', 'setIcon', 'setOverlayIcon', 'setBackgroundColor', 'setTitleBarOverlay', 'flashFrame', 'setProgressBar', 'setBounds', 'setSize', 'setMinimumSize', 'center', 'setAlwaysOnTop', 'setSkipTaskbar']) BrowserWindow.prototype[m] = quiet;
 
 /* -------------------------------- Réseau -------------------------------- */
+// Grosse réponse : la suite reste côté Android et arrive par morceaux, ou va droit dans un fichier (stream-promises.js)
+function streamOf(res, signal) {
+  const close = () => natif('fluxFermer', { flux: res.flux }).catch(quiet);
+  if (signal) signal.addEventListener('abort', close, { once: true });
+  const s = new ReadableStream(
+    {
+      async pull(c) {
+        if (signal && signal.aborted) return c.error(signal.reason || new DOMException('Aborted', 'AbortError'));
+        const d = await natif('fluxLire', { flux: res.flux });
+        if (d) c.enqueue(new Uint8Array(Buffer.from(d, 'base64')));
+        else c.close();
+      },
+      cancel: close,
+    },
+    { highWaterMark: 0 },
+  );
+  s.flux = res.flux;
+  s.recu = res.entetes;
+  return s;
+}
 async function netFetch(input, init = {}) {
   const r = new Request(input, { ...init, signal: undefined });
   const signal = init.signal;
@@ -214,16 +236,34 @@ async function netFetch(input, init = {}) {
   if (type && !headers['content-type']) headers['content-type'] = type;
   if (!headers['user-agent']) headers['user-agent'] = navigator.userAgent;
   const body = init.body == null ? null : Buffer.from(await r.arrayBuffer()).toString('base64');
-  const call = natif('requete', { url: r.url, methode: (init.method || 'GET').toUpperCase(), entetes: headers, corps: body });
+  const call = natif('requete', { url: r.url, methode: (init.method || 'GET').toUpperCase(), entetes: headers, corps: body, redirection: init.redirect || 'follow' });
   const res = await (signal ? Promise.race([call, new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason || new DOMException('Aborted', 'AbortError')), { once: true }))]) : call).catch((e) => {
     stop();
     throw e instanceof DOMException ? e : new TypeError('net::' + e.message);
   });
   const empty = [204, 205, 304].includes(res.status);
-  const out = new Response(empty ? null : Buffer.from(res.corps, 'base64'), { status: res.status, headers: res.entetes });
+  const out = new Response(empty ? null : res.flux ? streamOf(res, signal) : Buffer.from(res.corps, 'base64'), { status: res.status, headers: res.entetes });
   Object.defineProperty(out, 'url', { value: res.url });
   return out;
 }
+/* ------------------- Adresses propres au logiciel (media://, aqart://) ------------------- */
+// À l'assemblage, media://hôte/chemin devient /__p/media/hôte/chemin. Ecran.java sert seul les fichiers
+// (media://local) et demande le reste ici, au même code que sur PC.
+const protocols = new Map();
+on('protocole', async ({ id, scheme, suite, entetes }) => {
+  let r;
+  try {
+    r = await protocols.get(scheme)({ url: `${scheme}://${suite}`, method: 'GET', headers: new Headers(entetes) });
+  } catch (e) {
+    r = new Response(String(e), { status: 502 });
+  }
+  const source = r.source || {};
+  const out = { id, status: r.status, entetes: Object.fromEntries(r.headers) };
+  if (source.fichier) Object.assign(out, { fichier: source.fichier });
+  else if (source.flux && !source.locked) Object.assign(out, { flux: source.flux });
+  else out.corps = Buffer.from(await r.arrayBuffer()).toString('base64');
+  natif('protocole', out);
+});
 const net = { fetch: netFetch, isOnline: () => navigator.onLine };
 
 /* --------------------------------- Fichiers --------------------------------- */
@@ -233,8 +273,8 @@ const dialog = {
     const o = a[a.length - 1] || {};
     const props = o.properties || [];
     if (props.includes('openDirectory')) {
-      await dialog.showMessageBox({ message: 'Choisir un dossier n\'est pas possible sur Android.' });
-      return { canceled: true, filePaths: [] };
+      const p = await natif('ouvrirDossier');
+      return { canceled: !p, filePaths: p ? [p] : [] };
     }
     const list = await natif('ouvrirDocument', { extensions: extensions(o), plusieurs: props.includes('multiSelections') });
     return { canceled: !list.length, filePaths: list };
@@ -336,7 +376,7 @@ module.exports = {
   app, BrowserWindow, ipcMain, ipcRenderer, contextBridge, dialog, shell, net, nativeImage, clipboard, Notification, session, Menu, powerSaveBlocker,
   MenuItem: class {},
   Tray: class extends EventEmitter { setToolTip() {} setContextMenu() {} destroy() {} },
-  protocol: { registerSchemesAsPrivileged: quiet, handle: quiet },
+  protocol: { registerSchemesAsPrivileged: quiet, handle: (scheme, f) => void protocols.set(scheme, f) },
   globalShortcut: { register: () => false, unregisterAll: quiet },
   screen: { getPrimaryDisplay: () => ({ workAreaSize: { width: screen.width, height: screen.height }, scaleFactor: devicePixelRatio }) },
   systemPreferences: { getMediaAccessStatus: () => 'granted', askForMediaAccess: async () => true },

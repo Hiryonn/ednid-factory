@@ -12,11 +12,16 @@ def cle = System.getenv('EDNID_CLE') // voir android/app/build.gradle (launcher)
 
 layout.buildDirectory = new File(dossier, 'gradle/app')
 
+// Musique ou appel qui continue écran éteint (Lecture.java)
+def typeService = [lecture: 'mediaPlayback', appel: 'microphone'][logiciel.service]
+if (typeService) logiciel.permissions += ['FOREGROUND_SERVICE', typeService == 'microphone' ? 'FOREGROUND_SERVICE_MICROPHONE' : 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK']
+
 // Permissions propres au logiciel (micro, caméra…)
 def manifeste = new File(dossier, 'gradle/AndroidManifest.xml')
 manifeste.parentFile.mkdirs()
 manifeste.text = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' +
-        logiciel.permissions.collect { "<uses-permission android:name=\"android.permission.${it}\" />" }.join('') + '</manifest>'
+        logiciel.permissions.collect { "<uses-permission android:name=\"android.permission.${it}\" />" }.join('') +
+        (typeService ? "<application><service android:name=\"com.ednidfactory.coque.Lecture\" android:exported=\"false\" android:foregroundServiceType=\"${typeService}\" /></application>" : '') + '</manifest>'
 
 android {
     namespace 'com.ednidfactory.coque'
@@ -28,7 +33,9 @@ android {
         targetSdk 35
         versionCode majeur * 10000 + mineur * 100 + correctif
         versionName logiciel.version
-        manifestPlaceholders = [nom: logiciel.nom, orientation: logiciel.paysage ? 'sensorLandscape' : 'unspecified']
+        manifestPlaceholders = [nom: logiciel.nom, orientation: logiciel.paysage ? 'sensorLandscape' : 'unspecified', http: logiciel.http ? 'true' : 'false']
+        buildConfigField 'boolean', 'HTTP', logiciel.http ? 'true' : 'false'
+        buildConfigField 'String', 'SERVICE', "\"${logiciel.service ?: ''}\""
     }
     buildFeatures {
         buildConfig true

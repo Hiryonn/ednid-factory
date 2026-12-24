@@ -61,7 +61,7 @@ import java.util.concurrent.Executors;
 
 /** Ce que la page (android/coque/node/*.js) demande à Android. */
 final class Natif {
-    private static final int CODE_OUVRIR = 1, CODE_CREER = 2, CODE_PAGE = 3, CODE_NOTIFICATIONS = 4, CODE_MEDIAS = 5;
+    private static final int CODE_OUVRIR = 1, CODE_CREER = 2, CODE_PAGE = 3, CODE_NOTIFICATIONS = 4, CODE_MEDIAS = 5, CODE_DOSSIER = 6;
     private static final Uri LAUNCHER = Uri.parse("content://com.ednidfactory.launcher.lien");
 
     private final Ecran ecran;
@@ -70,13 +70,15 @@ final class Natif {
     private final Handler principal = new Handler(Looper.getMainLooper());
     private final ExecutorService taches = Executors.newCachedThreadPool();
     private final SharedPreferences documents; // numéro -> adresse Android d'un fichier choisi
+    private final Dossiers dossiers;
+    final Medias medias = new Medias(this);
     private final List<String> enAttente = new ArrayList<>();
     private boolean pagePrete;
     private volatile boolean ferme;
     private int numeroNotification = 1;
 
     // Demandes qui attendent un écran d'Android
-    private int demandeOuvrir, demandeCreer;
+    private int demandeOuvrir, demandeCreer, demandeDossier;
     private ValueCallback<Uri[]> demandePage;
     private PermissionRequest demandeMedias;
 
@@ -84,6 +86,7 @@ final class Natif {
         ecran = e;
         web = w;
         documents = e.getSharedPreferences("documents", 0);
+        dossiers = new Dossiers(e.getContentResolver());
         byte[] b = new byte[24];
         new SecureRandom().nextBytes(b);
         jeton = Base64.encodeToString(b, Base64.NO_WRAP | Base64.URL_SAFE | Base64.NO_PADDING);
@@ -196,6 +199,14 @@ final class Natif {
             }
             case "fsInfos": {
                 String p = a.getString("p");
+                if (dansUnDossier(p)) {
+                    try {
+                        Dossiers.Element e = dossiers.trouver(racine(p), p);
+                        return new JSONObject().put("fichier", !e.dossier).put("taille", e.taille).put("date", e.date);
+                    } catch (FileNotFoundException e) {
+                        return null;
+                    }
+                }
                 if (p.startsWith("/documents/")) {
                     try (android.os.ParcelFileDescriptor f = ecran.getContentResolver().openFileDescriptor(document(p), "r")) {
                         return new JSONObject().put("fichier", true).put("taille", f == null ? 0 : f.getStatSize()).put("date", System.currentTimeMillis());
@@ -207,6 +218,7 @@ final class Natif {
                 return f.exists() ? new JSONObject().put("fichier", f.isFile()).put("taille", f.length()).put("date", f.lastModified()) : null;
             }
             case "fsListe": {
+                if (dansUnDossier(a.getString("p"))) return new JSONArray(dossiers.lister(racine(a.getString("p")), a.getString("p")));
                 String[] noms = fichier(a.getString("p")).list();
                 if (noms == null) throw new FileNotFoundException(a.getString("p"));
                 return new JSONArray(noms);
@@ -224,6 +236,13 @@ final class Natif {
                 if (!de.renameTo(fichier(a.getString("b")))) throw new IOException("Enregistrement impossible");
                 return null;
             }
+            case "fsMorceau":
+                return base64(morceau(a.getString("p"), a.getLong("de"), a.getInt("n")));
+            case "fsCopier":
+                try (InputStream in = lire(a.getString("a")); OutputStream o = ecrire(a.getString("b"), false)) {
+                    copier(in, o);
+                }
+                return null;
             case "fsDossier": {
                 File d = fichier(a.getString("p"));
                 if (!d.isDirectory() && !d.mkdirs()) throw new IOException("Dossier impossible à créer");
@@ -249,6 +268,46 @@ final class Natif {
         switch (methode) {
             case "requete":
                 enFond(id, () -> requete(a));
+                break;
+            case "fluxLire":
+                enFond(id, () -> {
+                    byte[] b = Flux.trouver(a.getInt("flux")).lire();
+                    return b == null ? null : base64(b);
+                });
+                break;
+            case "fluxFermer":
+                enFond(id, () -> {
+                    Flux.fermer(a.getInt("flux"));
+                    return null;
+                });
+                break;
+            case "fluxVersFichier":
+                enFond(id, () -> {
+                    try (InputStream in = Flux.trouver(a.getInt("flux")).entree(); OutputStream o = ecrire(a.getString("p"), false)) {
+                        copier(in, o);
+                    }
+                    return null;
+                });
+                break;
+            case "protocole":
+                medias.reponse(a);
+                repondre(id, null);
+                break;
+            case "resoudre":
+                enFond(id, () -> {
+                    JSONArray l = new JSONArray();
+                    for (java.net.InetAddress x : java.net.InetAddress.getAllByName(a.getString("nom"))) l.put(x.getHostAddress());
+                    return l;
+                });
+                break;
+            case "ouvrirDossier":
+                if (demandeDossier != 0) repondre(demandeDossier, null);
+                demandeDossier = id;
+                lancer(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), CODE_DOSSIER);
+                break;
+            case "activite":
+                Lecture.changer(ecran, this, a);
+                repondre(id, null);
                 break;
             case "launcher":
                 enFond(id, () -> launcher(a.getString("demande")));
@@ -341,14 +400,52 @@ final class Natif {
         return f;
     }
 
-    private Uri document(String p) throws IOException {
+    private Uri racine(String p) throws IOException {
         String[] m = p.split("/");
-        String u = m.length == 4 ? documents.getString(m[2], null) : null;
+        String u = m.length >= 4 ? documents.getString(m[2], null) : null;
         if (u == null) throw new FileNotFoundException(p);
         return Uri.parse(u);
     }
 
-    private InputStream lire(String p) throws IOException {
+    /** Dossier choisi par l'utilisateur, ou élément dedans. */
+    private boolean dansUnDossier(String p) {
+        try {
+            return p.startsWith("/documents/") && Dossiers.estUnDossier(racine(p));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private Uri document(String p) throws IOException {
+        Uri u = racine(p);
+        if (Dossiers.estUnDossier(u)) return dossiers.trouver(u, p).adresse;
+        if (p.split("/").length != 4) throw new FileNotFoundException(p);
+        return u;
+    }
+
+    long taille(String p) throws IOException {
+        if (!p.startsWith("/documents/")) return fichier(p).length();
+        try (android.os.ParcelFileDescriptor f = ecran.getContentResolver().openFileDescriptor(document(p), "r")) {
+            return f == null ? 0 : Math.max(0, f.getStatSize());
+        } catch (SecurityException e) {
+            throw new FileNotFoundException(p);
+        }
+    }
+
+    private byte[] morceau(String p, long de, int n) throws IOException {
+        try (InputStream in = lire(p)) {
+            for (long reste = de; reste > 0; ) {
+                long k = in.skip(reste);
+                if (k <= 0) return new byte[0];
+                reste -= k;
+            }
+            byte[] b = new byte[n];
+            int lu = Flux.remplir(in, b);
+            return lu == n ? b : java.util.Arrays.copyOf(b, lu);
+        }
+    }
+
+    InputStream lire(String p) throws IOException {
         if (!p.startsWith("/documents/")) return new FileInputStream(fichier(p));
         try {
             InputStream in = ecran.getContentResolver().openInputStream(document(p));
@@ -388,7 +485,8 @@ final class Natif {
             documents.edit().putString(numero, u.toString()).apply();
         }
         String nom = "fichier";
-        try (android.database.Cursor c = ecran.getContentResolver().query(u, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+        Uri decrit = Dossiers.estUnDossier(u) ? android.provider.DocumentsContract.buildDocumentUriUsingTree(u, android.provider.DocumentsContract.getTreeDocumentId(u)) : u;
+        try (android.database.Cursor c = ecran.getContentResolver().query(decrit, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && c.getString(0) != null) nom = c.getString(0).replace('/', '_');
         } catch (RuntimeException e) {
             // nom inconnu
@@ -439,6 +537,7 @@ final class Natif {
         } catch (ActivityNotFoundException e) {
             if (code == CODE_OUVRIR) demandeOuvrir = 0;
             if (code == CODE_CREER) demandeCreer = 0;
+            if (code == CODE_DOSSIER) demandeDossier = 0;
             throw new IOException("Ce téléphone n'a pas de gestionnaire de fichiers.");
         }
     }
@@ -463,6 +562,10 @@ final class Natif {
         if (code == CODE_CREER && demandeCreer != 0) {
             repondre(demandeCreer, uris.isEmpty() ? null : cheminDocument(uris.get(0), true));
             demandeCreer = 0;
+        }
+        if (code == CODE_DOSSIER && demandeDossier != 0) {
+            repondre(demandeDossier, uris.isEmpty() ? null : cheminDocument(uris.get(0), false));
+            demandeDossier = 0;
         }
         if (code == CODE_PAGE && demandePage != null) {
             demandePage.onReceiveValue(uris.isEmpty() ? null : uris.toArray(new Uri[0]));
@@ -493,9 +596,11 @@ final class Natif {
     // -------------------------------------------------------------------------
     private static JSONObject requete(JSONObject a) throws Exception {
         URL url = new URL(a.getString("url"));
-        if (!"https".equals(url.getProtocol())) throw new IOException("Adresse refusée : " + url.getProtocol());
+        if (!"https".equals(url.getProtocol()) && !(BuildConfig.HTTP && "http".equals(url.getProtocol()))) throw new IOException("Adresse refusée : " + url.getProtocol());
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        boolean suite = false;
         try {
+            if ("manual".equals(a.optString("redirection"))) c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
             c.setRequestMethod(a.getString("methode"));
@@ -518,14 +623,21 @@ final class Natif {
                 if (e.getKey() != null && !e.getKey().equalsIgnoreCase("set-cookie")) entetes.put(e.getKey(), String.join(", ", e.getValue()));
             }
             InputStream in = etat >= 400 ? c.getErrorStream() : c.getInputStream();
-            byte[] corps = in == null ? new byte[0] : toutLire(in);
+            byte[] corps = new byte[1 << 20];
+            int lu = in == null ? 0 : Flux.remplir(in, corps);
+            if (lu == corps.length) { // plus de 1 Mo : la suite sera lue à la demande
+                Flux f = new Flux(c, corps, in);
+                suite = true;
+                return new JSONObject().put("status", etat).put("url", c.getURL().toString()).put("entetes", entetes).put("flux", f.numero);
+            }
+            corps = java.util.Arrays.copyOf(corps, lu);
             return new JSONObject().put("status", etat).put("url", c.getURL().toString()).put("entetes", entetes).put("corps", base64(corps));
         } catch (java.net.UnknownHostException | java.net.ConnectException e) {
             throw new IOException("ERR_INTERNET_DISCONNECTED");
         } catch (java.net.SocketTimeoutException e) {
             throw new IOException("ERR_TIMED_OUT");
         } finally {
-            c.disconnect();
+            if (!suite) c.disconnect();
         }
     }
 
@@ -541,7 +653,7 @@ final class Natif {
     }
 
     void ouvrirLien(String url) {
-        if (!url.startsWith("https://") && !url.startsWith("mailto:")) return;
+        if (!url.startsWith("https://") && !url.startsWith("mailto:") && !url.startsWith("ednid-factory://")) return;
         try {
             ecran.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException e) {
@@ -725,6 +837,7 @@ final class Natif {
 
     void fermer() {
         ferme = true;
+        Lecture.arreter(ecran);
         taches.shutdown();
     }
 }

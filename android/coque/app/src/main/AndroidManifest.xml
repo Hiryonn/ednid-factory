@@ -19,7 +19,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="${nom}"
         android:theme="@style/Ednid"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="${http}">
         <activity
             android:name="com.ednidfactory.coque.Ecran"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
