@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-24T15:39:49Z",
+      "type": "update",
+      "app": "launcher",
+      "version": "1.13.1",
+      "title": "Ednid Factory 1.13.1",
+      "text": "Banque Pokemon et Virtual GBA / DS sont maintenant rangés dans les jeux et gardent leurs trophées de temps d'utilisation (1 h, 10 h, 50 h et platine), dates comprises."
+    },
+    {
       "date": "2026-12-24T15:34:13Z",
       "type": "update",
       "app": "virtual-gba-ds",
@@ -29,7 +37,7 @@
       "type": "announce",
       "title": "Ednid Factory arrive sur Android",
       "text": "Le launcher et 12 logiciels s'installent sur téléphone (Android 8 ou plus récent). Télécharge Ednid-Factory-1.13.0.apk dans la Release du launcher, puis installe tes logiciels depuis la Boutique. Rien ne change sur PC et Mac.",
-      "link": "https://github.com/Hiryonn/ednid-factory/releases/latest"
+      "link": "https://github.com/Hiryonn/ednid-factory/releases/tag/v1.13.0"
     },
     {
       "date": "2026-12-23T18:30:28Z",
@@ -310,14 +318,6 @@
       "version": "1.7.0",
       "title": "AniWatch 1.7.0",
       "text": "Les saisons sont mieux reconnues (la fiche part toujours de la saison 1), les titres d'épisodes sont en français, les OAV et épisodes peuvent recevoir leurs titres depuis le catalogue, et « Choisir l'affiche » permet de prendre l'affiche d'une autre saison."
-    },
-    {
-      "date": "2026-12-11T20:26:18Z",
-      "type": "update",
-      "app": "launcher",
-      "version": "1.11.0",
-      "title": "Ednid Factory 1.11.0",
-      "text": "## Lancement plus fiable et préparation de la signature\n\n- Quand Windows bloque l'ouverture d'un logiciel, le launcher **réessaie automatiquement**. Si le blocage continue, un **message clair** explique pourquoi (antivirus, *Contrôle intelligent des applications*…) et quoi faire.\n- Les onglets **Atelier** et **Développeur** sont maintenant réservés au **mode développeur**, pour une interface plus simple au quotidien.\n- Ednid Factory passe sous **licence MIT** et se prépare à la **signature du code**, pour que Windows le reconnaisse comme un logiciel de confiance."
     }
   ]
 }

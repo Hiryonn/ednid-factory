@@ -66,7 +66,7 @@ Ce qui change d'un système à l'autre est dans `plateforme.js`. Test : `node sc
 
 ## Sur Android
 
-Télécharge `Ednid-Factory-X.Y.Z.apk` dans la dernière Release avec ton téléphone (Android 8 ou plus récent) et accepte l'installation d'applications inconnues. Les logiciels s'installent ensuite depuis la Boutique ; Android demande une confirmation pour chacun.
+Télécharge [`Ednid-Factory-1.13.0.apk`](https://github.com/Hiryonn/ednid-factory/releases/download/v1.13.0/Ednid-Factory-1.13.0.apk) (dernière version Android, lien aussi dans `android.json`) avec ton téléphone (Android 8 ou plus récent) et accepte l'installation d'applications inconnues. Les logiciels s'installent ensuite depuis la Boutique ; Android demande une confirmation pour chacun.
 
 - Le launcher est dans `android/app`, la base commune des logiciels dans `android/coque`, et ce qui est propre à chaque logiciel dans le dossier `android/` de son dépôt.
 - Construire un logiciel : `node scripts/android-app.js <dossier du logiciel>`. Le launcher et tous les logiciels doivent être signés avec la même clé (jamais dans un dépôt).
