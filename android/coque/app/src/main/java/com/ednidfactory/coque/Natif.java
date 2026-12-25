@@ -630,6 +630,10 @@ final class Natif {
                 suite = true;
                 return new JSONObject().put("status", etat).put("url", c.getURL().toString()).put("entetes", entetes).put("flux", f.numero);
             }
+            if (in != null) { // tout est lu : la connexion reste ouverte pour la suite (la BnF y tient)
+                in.close();
+                suite = true;
+            }
             corps = java.util.Arrays.copyOf(corps, lu);
             return new JSONObject().put("status", etat).put("url", c.getURL().toString()).put("entetes", entetes).put("corps", base64(corps));
         } catch (java.net.UnknownHostException | java.net.ConnectException e) {
