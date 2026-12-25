@@ -21,7 +21,9 @@ def manifeste = new File(dossier, 'gradle/AndroidManifest.xml')
 manifeste.parentFile.mkdirs()
 manifeste.text = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">' +
         logiciel.permissions.collect { "<uses-permission android:name=\"android.permission.${it}\" />" }.join('') +
-        (typeService ? "<application><service android:name=\"com.ednidfactory.coque.Lecture\" android:exported=\"false\" android:foregroundServiceType=\"${typeService}\" /></application>" : '') + '</manifest>'
+        (typeService ? "<application><service android:name=\"com.ednidfactory.coque.Lecture\" android:exported=\"false\" android:foregroundServiceType=\"${typeService}\" /></application>" : '') +
+        // Programme Java du logiciel (Programme.java), dans son propre processus
+        (logiciel.programme ? '<application android:largeHeap="true"><service android:name="com.ednidfactory.coque.Programme" android:exported="false" android:process=":programme" /></application>' : '') + '</manifest>'
 
 android {
     namespace 'com.ednidfactory.coque'
@@ -35,6 +37,7 @@ android {
         versionName logiciel.version
         manifestPlaceholders = [nom: logiciel.nom, orientation: logiciel.paysage ? 'sensorLandscape' : 'unspecified', http: logiciel.http ? 'true' : 'false']
         buildConfigField 'boolean', 'HTTP', logiciel.http ? 'true' : 'false'
+        buildConfigField 'String', 'PROGRAMME', "\"${logiciel.programme?.classe ?: ''}\""
         buildConfigField 'String', 'SERVICE', "\"${logiciel.service ?: ''}\""
     }
     buildFeatures {
@@ -66,4 +69,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    if (logiciel.programme) implementation files(logiciel.programme.jar)
 }

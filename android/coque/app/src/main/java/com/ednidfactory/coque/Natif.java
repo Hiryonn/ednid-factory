@@ -58,6 +58,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /** Ce que la page (android/coque/node/*.js) demande à Android. */
 final class Natif {
@@ -289,6 +291,15 @@ final class Natif {
                     return null;
                 });
                 break;
+            case "fsCopier": // gros fichiers : sans bloquer la page
+                enFond(id, () -> executerDirect(methode, a));
+                break;
+            case "extraire":
+                enFond(id, () -> extraire(a.getString("p"), a.getString("vers"), a.getJSONArray("extensions")));
+                break;
+            case "programme":
+                enFond(id, () -> programme(a));
+                break;
             case "protocole":
                 medias.reponse(a);
                 repondre(id, null);
@@ -492,6 +503,50 @@ final class Natif {
             // nom inconnu
         }
         return "/documents/" + numero + "/" + nom;
+    }
+
+    /** Copie un fichier choisi, ou le premier fichier d'un .zip qui a une de ces extensions : « vers » + extension. */
+    private String extraire(String p, String vers, JSONArray extensions) throws IOException, JSONException {
+        String e = extension(p);
+        try (InputStream in = lire(p)) {
+            if (!e.equals("zip")) return copie(in, vers + "." + e);
+            ZipInputStream z = new ZipInputStream(in);
+            for (ZipEntry x; (x = z.getNextEntry()) != null; ) {
+                String nom = x.getName().substring(x.getName().lastIndexOf('/') + 1);
+                for (int i = 0; i < extensions.length(); i++) if (!nom.startsWith(".") && extension(nom).equals(extensions.getString(i))) return copie(z, vers + "." + extension(nom));
+            }
+        }
+        return null;
+    }
+
+    private String copie(InputStream in, String p) throws IOException {
+        try (OutputStream o = ecrire(p, false)) {
+            copier(in, o);
+        }
+        return p;
+    }
+
+    private static String extension(String nom) {
+        return nom.substring(nom.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+    }
+
+    /** Programme.java : les chemins « /data/… » deviennent ceux d'Android. */
+    private JSONObject programme(JSONObject a) throws Exception {
+        JSONArray l = a.getJSONArray("arguments");
+        String[] arguments = new String[l.length()];
+        for (int i = 0; i < arguments.length; i++) arguments[i] = vrai(l.getString(i));
+        JSONObject o = a.getJSONObject("proprietes");
+        Bundle proprietes = new Bundle();
+        for (Iterator<String> i = o.keys(); i.hasNext(); ) {
+            String k = i.next();
+            proprietes.putString(k, vrai(o.getString(k)));
+        }
+        Bundle r = Programme.lancer(ecran, arguments, proprietes);
+        return r == null ? null : new JSONObject().put("reponse", r.getString("reponse")).put("journal", r.getString("journal"));
+    }
+
+    private String vrai(String p) throws IOException {
+        return p.startsWith("/data/") ? fichier(p).getPath() : p;
     }
 
     private Uri copiePartagee(File f) throws IOException {

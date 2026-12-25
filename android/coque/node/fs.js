@@ -6,7 +6,7 @@
 const { Buffer } = require('buffer');
 const EventEmitter = require('events');
 const path = require('path');
-const { direct } = require('./natif.js');
+const { direct, natif } = require('./natif.js');
 
 const err = (code, p) => Object.assign(new Error(`${code}: ${p}`), { code, path: p });
 const norm = (p) => path.normalize(String(p));
@@ -179,10 +179,16 @@ promises.open = async (p) => {
     close: async () => closeSync(fd),
   };
 };
+// Copie d'un gros fichier : la page reste vivante (copyFileSync la bloquerait)
+promises.copyFile = async (a, b) => {
+  [a, b] = [norm(a), norm(b)];
+  if (inApp(a) || pending.has(a) || (isDoc(b) && !existsSync(b))) copyFileSync(a, b);
+  else await natif('fsCopier', { a, b });
+};
 module.exports = { existsSync, promises, openSync, readSync, fstatSync, closeSync, createReadStream, createWriteStream, constants: { F_OK: 0, R_OK: 4, W_OK: 2 }, watch: () => ({ close() {}, on() {} }) };
 for (const [name, f] of Object.entries(sync)) {
   module.exports[name + 'Sync'] = f;
-  promises[name] = async (...a) => f(...a);
+  promises[name] ||= async (...a) => f(...a);
   module.exports[name] = (...a) => {
     const cb = a.pop();
     promises[name](...a).then((v) => cb(null, v), cb);

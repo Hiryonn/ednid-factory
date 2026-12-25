@@ -6,6 +6,8 @@
 //                couleur aux barres du téléphone), "fichiers" (en plus de ceux de package.json),
 //                "sans" (à ne pas embarquer), "remplace" { "module": "fichier de android/" },
 //                "permissions" [], "paysage", "http" (serveurs sans https), "adresses" ["media"] (protocol.handle),
+//                "programme" { "jar", "classe" } (programme Java lancé par natif('programme'), voir Programme.java),
+//                "avant" (script node à lancer d'abord),
 //                "service" ("lecture" ou "appel" : continue écran éteint), "ouvriers" [fichiers worker_threads],
 //                "page" (si ce n'est pas renderer/index.html), "copies" { "dossier": "nom servi" },
 //                "local" [adresses auxquelles répond le serveur http du logiciel], "textes" { "à remplacer": "par" }
@@ -27,6 +29,8 @@ const shim = (f) => path.join(COQUE, 'node', f);
 
 if (!/^com\.ednidfactory\.[a-z][a-z0-9_]*$/.test(conf.package)) throw new Error('config.json : « package » doit être com.ednidfactory.<nom>');
 
+if (conf.avant && spawnSync(process.execPath, [path.join(APP, conf.avant)], { stdio: 'inherit' }).status !== 0) throw new Error(`${conf.avant} a échoué`);
+
 // --- Fichiers du logiciel -----------------------------------------------------
 fs.rmSync(path.join(OUT, 'assets'), { recursive: true, force: true });
 fs.rmSync(path.join(OUT, 'res'), { recursive: true, force: true });
@@ -46,7 +50,7 @@ if (conf.page) {
 }
 
 // --- Code du processus principal ------------------------------------------------
-const nodeModules = { electron: 'electron.js', fs: 'fs.js', os: 'os.js', crypto: 'crypto.js', http: 'http.js', stream: 'stream.js', 'stream/promises': 'stream-promises.js', zlib: 'zlib.js', dns: 'dns.js', net: 'net.js', child_process: 'child_process.js', worker_threads: 'worker_threads.js' };
+const nodeModules = { 'ednid-natif': 'natif.js', electron: 'electron.js', fs: 'fs.js', os: 'os.js', crypto: 'crypto.js', http: 'http.js', stream: 'stream.js', 'stream/promises': 'stream-promises.js', zlib: 'zlib.js', dns: 'dns.js', net: 'net.js', child_process: 'child_process.js', worker_threads: 'worker_threads.js' };
 const alias = Object.fromEntries(Object.entries(conf.remplace || {}).map(([m, f]) => [m, path.join(APP, 'android', f)]));
 const makePlugin = (modules) => ({
   name: 'ednid',
@@ -167,7 +171,7 @@ async function main() {
   fs.copyFileSync(path.join(APP, conf.icone || 'build/icon.png'), path.join(OUT, 'res', 'drawable-nodpi', 'icone.png'));
 
   const nom = conf.nom || pkg.productName;
-  fs.writeFileSync(path.join(OUT, 'app.json'), JSON.stringify({ package: conf.package, nom, version: pkg.version, fond: conf.fond, permissions: conf.permissions || [], paysage: !!conf.paysage, http: !!conf.http, service: conf.service || '' }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'app.json'), JSON.stringify({ package: conf.package, nom, version: pkg.version, fond: conf.fond, permissions: conf.permissions || [], paysage: !!conf.paysage, http: !!conf.http, service: conf.service || '', programme: conf.programme && { ...conf.programme, jar: path.join(APP, conf.programme.jar) } }, null, 2));
   console.log(`${nom} ${pkg.version} : fichiers Android prêts (${(Object.values(files).reduce((a, b) => a + b, 0) / 1e6).toFixed(1)} Mo)`);
   if (process.argv.includes('--sans-apk')) return;
 
@@ -180,7 +184,7 @@ async function main() {
   if (r.status !== 0) process.exit(r.status || 1);
   const signed = path.join(OUT, 'gradle', 'app', 'outputs', 'apk', 'release', 'app-release.apk');
   if (!fs.existsSync(signed)) throw new Error('APK non signé : renseigne EDNID_CLE et EDNID_CLE_MOT_DE_PASSE.');
-  const apk = path.join(OUT, `${nom.replace(/[^A-Za-z0-9]+/g, '-')}-${pkg.version}.apk`);
+  const apk = path.join(OUT, `${nom.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-')}-${pkg.version}.apk`);
   fs.copyFileSync(signed, apk);
   console.log(apk, (fs.statSync(apk).size / 1e6).toFixed(1) + ' Mo');
 }
