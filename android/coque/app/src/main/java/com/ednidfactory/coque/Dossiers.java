@@ -31,7 +31,7 @@ final class Dossiers {
     }
 
     static boolean estUnDossier(Uri u) {
-        return DocumentsContract.isTreeUri(u);
+        return DocumentsContract.isTreeUri(u) && u.getPathSegments().size() == 2; // « tree/…/document/… » : un fichier donné par un autre logiciel
     }
 
     /** racine : le dossier choisi ; chemin : /documents/3/Animés/One Piece/01.mkv */

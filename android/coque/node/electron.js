@@ -296,6 +296,8 @@ const dialog = {
   showErrorBox: (titre, texte) => void natif('message', { titre, texte, boutons: ['OK'] }),
 };
 const shell = {
+  // Seulement sur Android : ouvrir un fichier dans un autre logiciel Ednid (false s'il n'est pas installé)
+  ouvrirAvec: (logiciel, p, id) => natif('ouvrirAvec', { package: logiciel, p: String(p), id: String(id || '') }),
   openExternal: async (url) => void (await natif('ouvrirLien', { url: String(url) })),
   openPath: async (p) => natif('ouvrirFichier', { p: String(p) }).then(() => '', (e) => e.message),
   showItemInFolder: (p) => void natif('ouvrirFichier', { p: String(p) }).catch(quiet),

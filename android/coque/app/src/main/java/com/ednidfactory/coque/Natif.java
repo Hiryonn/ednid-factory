@@ -351,6 +351,9 @@ final class Natif {
                 repondre(id, null);
                 break;
             }
+            case "ouvrirAvec":
+                enFond(id, () -> ouvrirAvec(a));
+                break;
             case "partagerImage": {
                 File f = new File(Partage.dossier(ecran), "image.png");
                 try (OutputStream o = new FileOutputStream(f)) {
@@ -520,6 +523,23 @@ final class Natif {
         return Partage.adresse(ecran, copie.getName());
     }
 
+    /** Ouvre un fichier dans un autre logiciel Ednid : false s'il n'est pas installé. */
+    private boolean ouvrirAvec(JSONObject a) throws Exception {
+        String p = a.getString("p"), logiciel = a.getString("package");
+        if (!logiciel.startsWith("com.ednidfactory.")) throw new IOException("Logiciel refusé");
+        Uri u = p.startsWith("/documents/") ? document(p) : copiePartagee(fichier(p));
+        // L'action correspond au filtre du manifeste, exigé depuis Android 13 ; l'adresse va dans clipData, que le filtre ignore
+        Intent i = new Intent("com.ednidfactory.LOGICIEL").setClassName(logiciel, Ecran.class.getName()).putExtra("ednid.ouvrir", a.optString("id"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(ClipData.newRawUri(null, u));
+        try {
+            ecran.startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        }
+    }
+
     private static boolean supprimer(File f) {
         File[] dedans = f.listFiles();
         if (dedans != null) for (File x : dedans) supprimer(x);
@@ -680,14 +700,20 @@ final class Natif {
     }
 
     // -------------------------------------------------------------------------
-    // Arguments donnés par le launcher (« Rejoindre », « Reprendre »)
+    // Arguments donnés par le launcher (« Rejoindre », « Reprendre ») ou par ROM Library (jeu à ouvrir)
     // -------------------------------------------------------------------------
-    private static JSONArray arguments(Intent i) {
+    private JSONArray arguments(Intent i) {
         JSONArray r = new JSONArray();
         if (i == null) return r;
         String join = i.getStringExtra("ednid.join"), resume = i.getStringExtra("ednid.resume");
         if (join != null) r.put("--ednid-join=" + join);
         if (resume != null) r.put("--ednid-resume=" + resume);
+        String jeu = i.getStringExtra("ednid.ouvrir");
+        ClipData c = i.getClipData();
+        if (jeu != null && c != null && c.getItemCount() > 0 && c.getItemAt(0).getUri() != null) {
+            r.put("--ednid-ouvrir=" + jeu.replace("|", "") + "|" + cheminDocument(c.getItemAt(0).getUri(), false));
+        }
+        i.removeExtra("ednid.ouvrir");
         i.removeExtra("ednid.join");
         i.removeExtra("ednid.resume");
         return r;
