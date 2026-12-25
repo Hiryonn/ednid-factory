@@ -16,6 +16,8 @@ import android.os.RemoteException;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Programme Java fourni avec un logiciel (config.json, « programme ») : l'équivalent de « java -jar … » sur PC.
@@ -67,6 +69,7 @@ public final class Programme extends Service {
     /** Attend la réponse : à appeler hors du fil principal. null si le programme s'est arrêté avant la fin. */
     static Bundle lancer(Context c, String[] arguments, Bundle proprietes) throws Exception {
         CompletableFuture<Bundle> reponse = new CompletableFuture<>();
+        CountDownLatch fini = new CountDownLatch(1);
         ServiceConnection lien = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName n, IBinder b) {
@@ -77,6 +80,7 @@ public final class Programme extends Service {
                 m.setData(d);
                 m.replyTo = new Messenger(new Handler(Looper.getMainLooper(), r -> reponse.complete(r.getData())));
                 try {
+                    b.linkToDeath(fini::countDown, 0);
                     new Messenger(b).send(m);
                 } catch (RemoteException e) {
                     reponse.complete(null);
@@ -93,6 +97,8 @@ public final class Programme extends Service {
             return reponse.get();
         } finally {
             c.unbindService(lien);
+            // Une demande qui suivrait aussitôt tomberait dans le processus en train de se fermer
+            fini.await(5, TimeUnit.SECONDS);
         }
     }
 }
