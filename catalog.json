@@ -443,12 +443,12 @@
       "id": "virtual-gba-ds",
       "kind": "game",
       "timeTrophies": true,
-      "name": "Virtual GBA / DS",
+      "name": "Virtual GBA / NDS",
       "tagline": "Joue à tes jeux Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS",
       "description": "L'émulateur d'Ednid Factory.\n\n• Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS\n• Reprise automatique là où tu t'es arrêté, et 4 sauvegardes rapides par jeu\n• Sauvegardes .sav à importer ou exporter\n• Clavier, manette ou boutons à l'écran, touches au choix\n• Vitesse accélérée, captures d'écran et écrans DS disposés comme tu veux\n\nAucun jeu n'est fourni : ajoute les copies de tes propres cartouches.",
       "color": "#8b6cff",
-      "executable": "Virtual GBA DS.exe",
-      "changelog": "- Les gros jeux DS (512 Mo) s'ouvrent : ils s'arrêtaient avec le message « Aborted ».\n- Message d'erreur en français quand un jeu ne peut pas être lu.",
+      "executable": "Virtual GBA NDS.exe",
+      "changelog": "- Virtual GBA / DS s'appelle maintenant Virtual GBA / NDS. Tes jeux et tes sauvegardes sont conservés.\n- Le mode accéléré des jeux DS ne ralentit plus : l'image reste fluide et le son ne se coupe plus.\n- Les jeux DS demandent moins de calcul à l'appareil.",
       "screenshots": [
         {
           "src": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-1.png",
@@ -469,33 +469,38 @@
         "storage": "350 Mo"
       },
       "cover": "https://raw.githubusercontent.com/Hiryonn/ednid-factory/main/media/boutique/virtual-gba-ds-icone.png",
-      "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-win.zip",
-      "version": "1.0.1",
-      "sha256": "4e504d943f7da6218d64f9d3556d83fa4b4b535aafbd84c012e8ebb52f2801ec",
-      "date": "2026-12-24T15:28:37Z",
+      "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.2/Virtual-GBA-NDS-win.zip",
+      "version": "1.0.2",
+      "sha256": "90555baa67a43099099fa8be3c473842e2966e6198e69fe4ec4426ff67a5e0c4",
+      "date": "2026-12-25T01:25:47Z",
       "size": "114 Mo",
       "mac": {
-        "version": "1.0.1",
-        "executable": "Virtual GBA DS.app",
+        "version": "1.0.2",
+        "executable": "Virtual GBA NDS.app",
         "arm64": {
-          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-mac-arm64.zip",
-          "sha256": "1c1fc7d293897ac374baf0028178d3097b37640d25bcc59862f4bb1346ea34b6",
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.2/Virtual-GBA-NDS-mac-arm64.zip",
+          "sha256": "ab40ac2f8d6f28bd7fbb6650b3052d1412623d82076d9da3d4a4244bcd470148",
           "size": "95 Mo"
         },
         "x64": {
-          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-mac-x64.zip",
-          "sha256": "199d52fb4743012334b3a71f562f625be8c72b88b4f4e687523ab76786e238a2",
+          "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.2/Virtual-GBA-NDS-mac-x64.zip",
+          "sha256": "cd8cbd762b5beff5113494318bbbc9d6ce6bf66326286af13e4f455390451644",
           "size": "101 Mo"
         }
       },
       "android": {
-        "version": "1.0.1",
+        "version": "1.0.2",
         "package": "com.ednidfactory.virtualgbads",
-        "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.1/Virtual-GBA-DS-1.0.1.apk",
-        "sha256": "039a4c1f311054d32e43b601a12d9c554ed41b147d1667cf280d38713a482eb3",
+        "download": "https://github.com/Hiryonn/Virtual-GBA-DS/releases/download/v1.0.2/Virtual-GBA-NDS-1.0.2.apk",
+        "sha256": "3cb80f1f173dd58480577d62ce511a8fb6939d912ba4c9c13fe39deaaca7fced",
         "size": "1 Mo"
       },
       "history": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-24T15:28:37Z",
+          "changelog": "- Les gros jeux DS (512 Mo) s'ouvrent : ils s'arrêtaient avec le message « Aborted ».\n- Message d'erreur en français quand un jeu ne peut pas être lu."
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-24T14:27:16Z",
@@ -559,7 +564,7 @@
       "timeTrophies": true,
       "name": "Pokémon Randomizer",
       "tagline": "Mélange tes jeux Pokémon pour les redécouvrir",
-      "description": "Crée une copie mélangée de ton jeu Pokémon.\n\n• De Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises\n• Pokémon sauvages, Dresseurs, départs, évolutions, capacités, objets…\n• Trois modes tout prêts et plus de cent options\n• Une solution pour savoir où trouver chaque Pokémon\n• Un code à partager pour jouer la même partie qu'un ami\n• Romhacks acceptées, à titre expérimental : les réglages qui ne conviennent pas sont retirés\n\nAucun jeu n'est fourni : utilise la copie de ta propre cartouche. À jouer ensuite dans Virtual GBA / DS.",
+      "description": "Crée une copie mélangée de ton jeu Pokémon.\n\n• De Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises\n• Pokémon sauvages, Dresseurs, départs, évolutions, capacités, objets…\n• Trois modes tout prêts et plus de cent options\n• Une solution pour savoir où trouver chaque Pokémon\n• Un code à partager pour jouer la même partie qu'un ami\n• Romhacks acceptées, à titre expérimental : les réglages qui ne conviennent pas sont retirés\n\nAucun jeu n'est fourni : utilise la copie de ta propre cartouche. À jouer ensuite dans Virtual GBA / NDS.",
       "color": "#ef4a50",
       "executable": "Pokemon Randomizer.exe",
       "changelog": "Première version.\n\n- Jeux de Rouge et Bleu à Noir 2 et Blanc 2, versions françaises comprises.\n- Trois modes tout prêts (Découverte, Classique, Chaos) et plus de cent options.\n- Solution de chaque partie, et code à partager pour jouer la même partie.\n- Romhacks : prise en charge **expérimentale**. Les réglages que la romhack ne permet pas sont retirés. Une romhack peut encore planter plus loin dans l'aventure : garde ton fichier d'origine et plusieurs sauvegardes.\n- Essayé avec HeartGold (France) et une romhack de Noir 2, jusqu'au début de la partie. Les autres jeux n'ont pas encore été essayés.",
