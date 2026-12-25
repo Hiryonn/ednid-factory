@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "date": "2026-12-25T04:05:47Z",
+      "type": "update",
+      "app": "virtual-gba-ds",
+      "version": "1.0.2",
+      "title": "Virtual GBA / NDS 1.0.2",
+      "text": "- Virtual GBA / DS s'appelle maintenant Virtual GBA / NDS. Tes jeux et tes sauvegardes sont conservés.\n- Le mode accéléré des jeux DS ne ralentit plus : l'image reste fluide et le son ne se coupe plus.\n- Les jeux DS demandent moins de calcul à l'appareil."
+    },
+    {
       "date": "2026-12-24T23:14:16Z",
       "type": "new",
       "app": "pokemon-randomizer",
@@ -310,14 +318,6 @@
       "version": "1.0.0",
       "title": "Nouveau : AniDeck",
       "text": "Ouvre des paquets et collectionne plus de 12 000 personnages d'animés. Un paquet gratuit toutes les 2 heures, un album par série, et des échanges avec tes amis Midcord."
-    },
-    {
-      "date": "2026-12-12T18:52:47Z",
-      "type": "update",
-      "app": "ednid-anime",
-      "version": "1.8.0",
-      "title": "AniWatch 1.8.0",
-      "text": "La note affichée est toujours celle des membres d'AniRate. Les fiches et les affiches des nouveaux animés s'enregistrent correctement (Index, Railgun). Les films ont leur catégorie « Films », et les miniatures d'épisodes d'une autre saison ne sont plus affichées."
     }
   ]
 }
