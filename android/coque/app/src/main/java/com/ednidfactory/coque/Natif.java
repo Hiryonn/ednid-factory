@@ -79,6 +79,7 @@ final class Natif {
 
     // Demandes qui attendent un écran d'Android
     private int demandeOuvrir, demandeCreer, demandeDossier;
+    private boolean dossierEcriture;
     private ValueCallback<Uri[]> demandePage;
     private PermissionRequest demandeMedias;
 
@@ -244,14 +245,19 @@ final class Natif {
                 }
                 return null;
             case "fsDossier": {
+                if (dansUnDossier(a.getString("p"))) {
+                    dossiers.creerDossiers(racine(a.getString("p")), a.getString("p"));
+                    return null;
+                }
                 File d = fichier(a.getString("p"));
                 if (!d.isDirectory() && !d.mkdirs()) throw new IOException("Dossier impossible à créer");
                 return null;
             }
             case "fsSupprimer":
+                if (dansUnDossier(a.getString("p"))) return dossiers.supprimer(racine(a.getString("p")), a.getString("p"));
                 return supprimer(fichier(a.getString("p")));
             case "empreinte":
-                return base64(MessageDigest.getInstance(a.getString("nom").replaceAll("(?i)^sha-?(\\d+)$", "SHA-$1")).digest(Base64.decode(a.getString("d"), Base64.DEFAULT)));
+                return base64(algorithme(a.getString("nom")).digest(Base64.decode(a.getString("d"), Base64.DEFAULT)));
             case "copier":
                 ecran.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Ednid", a.getString("texte")));
                 return null;
@@ -289,6 +295,16 @@ final class Natif {
                     return null;
                 });
                 break;
+            case "empreinteFichier":
+                enFond(id, () -> {
+                    MessageDigest h = algorithme(a.getString("nom"));
+                    try (InputStream in = lire(a.getString("p"))) {
+                        byte[] t = new byte[65536];
+                        for (int n; (n = in.read(t)) > 0; ) h.update(t, 0, n);
+                    }
+                    return base64(h.digest());
+                });
+                break;
             case "protocole":
                 medias.reponse(a);
                 repondre(id, null);
@@ -303,6 +319,7 @@ final class Natif {
             case "ouvrirDossier":
                 if (demandeDossier != 0) repondre(demandeDossier, null);
                 demandeDossier = id;
+                dossierEcriture = a.optBoolean("ecriture");
                 lancer(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), CODE_DOSSIER);
                 break;
             case "activite":
@@ -458,8 +475,9 @@ final class Natif {
 
     private OutputStream ecrire(String p, boolean ajouter) throws IOException {
         if (!p.startsWith("/documents/")) return new FileOutputStream(fichier(p), ajouter);
+        boolean dossier = dansUnDossier(p);
         try {
-            OutputStream o = ecran.getContentResolver().openOutputStream(document(p), ajouter ? "wa" : "wt");
+            OutputStream o = ecran.getContentResolver().openOutputStream(dossier ? dossiers.fichier(racine(p), p) : document(p), ajouter ? "wa" : "wt");
             if (o == null) throw new FileNotFoundException(p);
             return o;
         } catch (SecurityException e) {
@@ -564,7 +582,7 @@ final class Natif {
             demandeCreer = 0;
         }
         if (code == CODE_DOSSIER && demandeDossier != 0) {
-            repondre(demandeDossier, uris.isEmpty() ? null : cheminDocument(uris.get(0), false));
+            repondre(demandeDossier, uris.isEmpty() ? null : cheminDocument(uris.get(0), dossierEcriture));
             demandeDossier = 0;
         }
         if (code == CODE_PAGE && demandePage != null) {
@@ -818,6 +836,10 @@ final class Natif {
     }
 
     // -------------------------------------------------------------------------
+    private static MessageDigest algorithme(String nom) throws java.security.NoSuchAlgorithmException {
+        return MessageDigest.getInstance(nom.replaceAll("(?i)^sha-?(\\d+)$", "SHA-$1"));
+    }
+
     private static String base64(byte[] b) {
         return Base64.encodeToString(b, Base64.NO_WRAP);
     }

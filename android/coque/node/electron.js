@@ -273,7 +273,7 @@ const dialog = {
     const o = a[a.length - 1] || {};
     const props = o.properties || [];
     if (props.includes('openDirectory')) {
-      const p = await natif('ouvrirDossier');
+      const p = await natif('ouvrirDossier', { ecriture: props.includes('createDirectory') });
       return { canceled: !p, filePaths: p ? [p] : [] };
     }
     const list = await natif('ouvrirDocument', { extensions: extensions(o), plusieurs: props.includes('multiSelections') });

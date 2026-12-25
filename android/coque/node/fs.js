@@ -1,7 +1,8 @@
 // fs de Node, pour trois dossiers :
 //   /app        fichiers fournis avec le logiciel (lecture seule)
 //   /data       données du logiciel, gardées par Android
-//   /documents  fichiers choisis par l'utilisateur (/documents/<numéro>/<nom>)
+//   /documents  fichiers choisis par l'utilisateur (/documents/<numéro>/<nom>), et dossiers choisis
+//               (on peut y écrire si showOpenDialog a reçu « createDirectory »)
 'use strict';
 const { Buffer } = require('buffer');
 const EventEmitter = require('events');
@@ -12,6 +13,7 @@ const err = (code, p) => Object.assign(new Error(`${code}: ${p}`), { code, path:
 const norm = (p) => path.normalize(String(p));
 const inApp = (p) => p === '/app' || p.startsWith('/app/');
 const isDoc = (p) => p.startsWith('/documents/');
+const inTree = (p) => isDoc(p) && p.split('/').length > 4; // dans un dossier choisi
 const encodingOf = (o) => (typeof o === 'string' ? o : o && o.encoding) || null;
 // « fichier.tmp » écrit à côté d'un document puis renommé : gardé en mémoire jusque-là
 const pending = new Map();
@@ -47,7 +49,7 @@ function write(p, data, options, ajouter) {
   if (options && options.flag === 'wx' && existsSync(p)) throw err('EEXIST', p);
   const enc = encodingOf(options) || 'utf8';
   const text = typeof data === 'string' && /^utf-?8$/i.test(enc);
-  if (isDoc(p) && !existsSync(p)) {
+  if (isDoc(p) && !inTree(p) && !existsSync(p)) {
     pending.set(p, Buffer.from(data, enc));
     return;
   }
@@ -113,7 +115,7 @@ function rmSync(p, options) {
   if (!direct('fsSupprimer', { p }) && !(options && options.force)) throw err('ENOENT', p);
 }
 const unlinkSync = (p) => rmSync(p);
-const copyFileSync = (a, b) => (inApp(norm(a)) || pending.has(norm(a)) || isDoc(norm(b)) ? writeFileSync(b, readFileSync(a)) : direct('fsCopier', { a: norm(a), b: norm(b) }));
+const copyFileSync = (a, b) => (inApp(norm(a)) || pending.has(norm(a)) || (isDoc(norm(b)) && !inTree(norm(b))) ? writeFileSync(b, readFileSync(a)) : direct('fsCopier', { a: norm(a), b: norm(b) }));
 const accessSync = (p) => {
   if (!existsSync(p)) throw err('ENOENT', p);
 };

@@ -1,6 +1,6 @@
 'use strict';
 const { Buffer } = require('buffer');
-const { direct } = require('./natif.js');
+const { direct, natif } = require('./natif.js');
 const randomBytes = (n) => Buffer.from(crypto.getRandomValues(new Uint8Array(n)));
 
 module.exports = {
@@ -16,6 +16,8 @@ module.exports = {
       if (v < limit) return min + (v % range);
     }
   },
+  // Fichier entier, lu par Android sans passer par la page
+  empreinteFichier: async (name, p) => Buffer.from(await natif('empreinteFichier', { nom: name, p }), 'base64').toString('hex'),
   createHash(name) {
     const parts = [];
     return {

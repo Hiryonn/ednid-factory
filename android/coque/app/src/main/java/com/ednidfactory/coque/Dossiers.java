@@ -7,12 +7,15 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Dossiers choisis par l'utilisateur, vus comme des chemins : /documents/<numéro>/<nom du dossier>/... (lecture seule). */
+/** Dossiers choisis par l'utilisateur, vus comme des chemins : /documents/<numéro>/<nom du dossier>/... Lecture seule, sauf si le logiciel demande à y écrire. */
 final class Dossiers {
     static final class Element {
         Uri adresse;
@@ -68,9 +71,60 @@ final class Dossiers {
                 connus.put(chemin + "/" + nom, e);
                 noms.add(nom);
             }
+            // Éléments supprimés depuis la dernière lecture
+            String debut = chemin + "/";
+            Set<String> vus = new HashSet<>(noms);
+            connus.keySet().removeIf(k -> k.startsWith(debut) && !vus.contains(k.substring(debut.length()).split("/")[0]));
         } catch (RuntimeException e) {
             throw new FileNotFoundException(chemin); // dossier supprimé, ou accès retiré
         }
         return noms;
+    }
+
+    /** Le fichier où écrire, créé s'il n'existe pas. */
+    Uri fichier(Uri racine, String chemin) throws IOException {
+        try {
+            return trouver(racine, chemin).adresse;
+        } catch (FileNotFoundException absent) {
+            String nom = chemin.substring(chemin.lastIndexOf('/') + 1);
+            return creer(trouver(racine, chemin.substring(0, chemin.lastIndexOf('/'))).adresse, Natif.mime(nom), nom);
+        } finally {
+            connus.remove(chemin); // taille et date à relire
+        }
+    }
+
+    void creerDossiers(Uri racine, String chemin) throws IOException {
+        try {
+            if (!trouver(racine, chemin).dossier) throw new IOException("Dossier impossible à créer");
+        } catch (FileNotFoundException absent) {
+            int fin = chemin.lastIndexOf('/');
+            String parent = chemin.substring(0, fin);
+            if (parent.split("/").length < 4) throw absent;
+            creerDossiers(racine, parent);
+            creer(trouver(racine, parent).adresse, Document.MIME_TYPE_DIR, chemin.substring(fin + 1));
+        }
+    }
+
+    boolean supprimer(Uri racine, String chemin) throws IOException {
+        if (chemin.split("/").length < 5) return false; // jamais le dossier choisi lui-même
+        try {
+            return DocumentsContract.deleteDocument(resolveur, trouver(racine, chemin).adresse);
+        } catch (FileNotFoundException absent) {
+            return false;
+        } catch (RuntimeException e) {
+            throw new IOException("Android ne permet pas de supprimer dans ce dossier.");
+        } finally {
+            connus.remove(chemin);
+        }
+    }
+
+    private Uri creer(Uri parent, String type, String nom) throws IOException {
+        try {
+            Uri u = DocumentsContract.createDocument(resolveur, parent, type, nom);
+            if (u != null) return u;
+        } catch (RuntimeException e) {
+            android.util.Log.w("Ednid", e); // écriture refusée
+        }
+        throw new IOException("Android ne permet pas d'écrire dans ce dossier.");
     }
 }
